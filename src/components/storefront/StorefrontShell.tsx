@@ -1,0 +1,1082 @@
+import { useMemo, useState } from 'react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  Check,
+  FolderArchive,
+  Menu,
+  Minus,
+  Package,
+  Plus,
+  Ruler,
+  Search,
+  ShieldCheck,
+  ShoppingBag,
+  Sparkles,
+  Trash2,
+  X,
+} from 'lucide-react';
+import {
+  findPublicProductBySlug,
+  getPublicCategories,
+  getPublicProducts,
+  HERO_EDITORIAL_IMAGE,
+  type SeedProduct,
+  type SeedVariant,
+} from '../../data/seed-catalog-preview.ts';
+import { formatInrMinor, type AppRoute } from '../../lib/format-inr.ts';
+import { Button, PriceDisplay, SectionHeader, StatusIndicator } from '../ui/Primitives.tsx';
+
+export interface BagLineItem {
+  productId: string;
+  productSlug: string;
+  productTitle: string;
+  categoryName: string;
+  image: string;
+  variantId: string;
+  variantLabel: string;
+  sku: string;
+  unitPriceMinor: number;
+  stockState: SeedVariant['stockState'];
+  quantity: number;
+}
+
+export interface StorefrontShellProps {
+  route: Extract<AppRoute, { view: 'storefront-home' | 'storefront-shop' | 'storefront-product' }>;
+  bagItems: BagLineItem[];
+  bagOpen: boolean;
+  onSetBagOpen: (open: boolean) => void;
+  onAddToBag: (product: SeedProduct, variant: SeedVariant, quantity: number) => void;
+  onUpdateBagQty: (variantId: string, delta: number) => void;
+  onRemoveBagItem: (variantId: string) => void;
+  onNavigate: (path: string) => void;
+}
+
+const FREE_SHIPPING_THRESHOLD_MINOR = 149900; // ₹1,499 post-discount threshold
+
+export function StorefrontShell({
+  route,
+  bagItems,
+  bagOpen,
+  onSetBagOpen,
+  onAddToBag,
+  onUpdateBagQty,
+  onRemoveBagItem,
+  onNavigate,
+}: StorefrontShellProps) {
+  const [bannerVisible, setBannerVisible] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const categories = useMemo(() => getPublicCategories(), []);
+  const allPublicProducts = useMemo(() => getPublicProducts(), []);
+
+  const totalBagCount = useMemo(
+    () => bagItems.reduce((sum, item) => sum + item.quantity, 0),
+    [bagItems],
+  );
+  const bagSubtotalMinor = useMemo(
+    () => bagItems.reduce((sum, item) => sum + item.unitPriceMinor * item.quantity, 0),
+    [bagItems],
+  );
+
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return allPublicProducts;
+    return allPublicProducts.filter(
+      (p) =>
+        p.title.toLowerCase().includes(q) ||
+        p.categoryName.toLowerCase().includes(q) ||
+        p.materialSummary.toLowerCase().includes(q) ||
+        p.occasionTags.some((tag) => tag.toLowerCase().includes(q)),
+    );
+  }, [allPublicProducts, searchQuery]);
+
+  const navigateAndClose = (path: string) => {
+    setMobileMenuOpen(false);
+    setSearchOpen(false);
+    onNavigate(path);
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#1C1714]">
+      {/* Slim Dismissible Top Bar (<= 36px — strict promotional restraint) */}
+      {bannerVisible && (
+        <div className="bg-[#1C1714] text-[#FAF7F2] text-[11px] tracking-[0.06em]">
+          <div className="mx-auto flex h-9 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+            <span className="hidden sm:inline text-[#C6B9A6]">
+              India D2C &middot; INR
+            </span>
+            <p className="mx-auto sm:mx-0 text-center truncate">
+              Free pan-India shipping above ₹1,499 &middot; Tax-inclusive MRP
+            </p>
+            <button
+              type="button"
+              aria-label="Dismiss announcement"
+              onClick={() => setBannerVisible(false)}
+              className="ml-3 p-1 text-[#C6B9A6] hover:text-white cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Single-Row Architectural Header */}
+      <header className="sticky top-0 z-30 border-b border-[#DFD6C7] bg-[#FAF7F2]/95 backdrop-blur-sm">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+          {/* Left Navigation */}
+          <div className="flex items-center gap-6">
+            <button
+              type="button"
+              aria-label="Open menu"
+              onClick={() => setMobileMenuOpen(true)}
+              className="md:hidden p-1.5 text-[#1C1714] hover:text-[#7C2D12] cursor-pointer"
+            >
+              <Menu className="h-5 w-5" />
+            </button>
+            <nav className="hidden md:flex items-center gap-6 text-[13px] font-medium tracking-wide text-[#3E352F]" aria-label="Primary">
+              <button
+                type="button"
+                onClick={() => navigateAndClose('/shop')}
+                className={`hover:text-[#7C2D12] transition-colors cursor-pointer ${
+                  route.view === 'storefront-shop' ? 'text-[#7C2D12] font-semibold' : ''
+                }`}
+              >
+                Shop All
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateAndClose('/shop?category=rudraksha-mala')}
+                className="hover:text-[#7C2D12] transition-colors cursor-pointer"
+              >
+                Rudraksha
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateAndClose('/shop?category=brass-diya')}
+                className="hover:text-[#7C2D12] transition-colors cursor-pointer"
+              >
+                Brass Craft
+              </button>
+            </nav>
+          </div>
+
+          {/* Centered Brand Wordmark */}
+          <button
+            type="button"
+            onClick={() => navigateAndClose('/')}
+            className="font-display text-2xl sm:text-[28px] font-semibold tracking-[0.18em] text-[#7C2D12] hover:opacity-90 transition-opacity cursor-pointer"
+          >
+            CHINTAMANI
+          </button>
+
+          {/* Right Utility Layer */}
+          <div className="flex items-center gap-3 sm:gap-5">
+            <button
+              type="button"
+              aria-label="Search catalog"
+              onClick={() => setSearchOpen((prev) => !prev)}
+              className="p-1.5 text-[#3E352F] hover:text-[#7C2D12] transition-colors cursor-pointer"
+            >
+              <Search className="h-[18px] w-[18px]" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigateAndClose('/admin')}
+              className="hidden sm:inline-flex items-center text-[12px] font-medium tracking-wide text-[#5A4F47] hover:text-[#7C2D12] transition-colors cursor-pointer"
+            >
+              Admin
+            </button>
+
+            <button
+              type="button"
+              aria-label={`Shopping bag with ${totalBagCount} items`}
+              onClick={() => onSetBagOpen(true)}
+              className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#1C1714] hover:text-[#7C2D12] transition-colors cursor-pointer"
+            >
+              <ShoppingBag className="h-[18px] w-[18px]" />
+              <span className="font-mono tabular-nums text-xs">({totalBagCount})</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Inline Search Drawer */}
+        {searchOpen && (
+          <div className="border-t border-[#DFD6C7] bg-white">
+            <div className="mx-auto max-w-4xl px-4 sm:px-6 py-5 space-y-4">
+              <div className="flex items-center gap-3 border-b border-[#C6B9A6] pb-2">
+                <Search className="h-4 w-4 text-[#786B60] shrink-0" />
+                <input
+                  type="search"
+                  autoFocus
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search Rudraksha Mala, Brass Diya, Puja Thali, Amulets, or occasion..."
+                  aria-label="Search products"
+                  className="w-full bg-transparent text-sm text-[#1C1714] placeholder:text-[#786B60] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSearchOpen(false);
+                  }}
+                  aria-label="Close search"
+                  className="text-[#5A4F47] hover:text-[#1C1714] cursor-pointer"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {searchResults.map((product) => (
+                  <button
+                    key={product.id}
+                    type="button"
+                    onClick={() => navigateAndClose(`/product/${product.slug}`)}
+                    className="flex items-center gap-3.5 border border-[#E6DDD0] bg-[#FAF7F2] p-2.5 text-left hover:border-[#9A6B2F] transition-colors cursor-pointer"
+                  >
+                    <img
+                      src={product.image}
+                      alt={product.imageAlt}
+                      className="h-14 w-16 object-cover bg-[#F3ECE1] shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9A6B2F]">
+                        {product.categoryName}
+                      </p>
+                      <p className="text-sm font-medium text-[#1C1714] truncate">{product.title}</p>
+                      <p className="font-mono tabular-nums text-xs text-[#5A4F47]">
+                        {formatInrMinor(product.variants[0].mrpMinor)}
+                      </p>
+                    </div>
+                  </button>
+                ))}
+                {searchResults.length === 0 && (
+                  <p className="col-span-full text-sm text-[#5A4F47] py-2">
+                    No active items matched &ldquo;{searchQuery}&rdquo;.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {/* Mobile Navigation Drawer */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 md:hidden flex">
+          <div className="w-72 max-w-[85vw] bg-white h-full border-r border-[#DFD6C7] flex flex-col">
+            <div className="flex h-16 items-center justify-between border-b border-[#DFD6C7] px-5">
+              <span className="font-display text-xl font-semibold tracking-[0.16em] text-[#7C2D12]">
+                CHINTAMANI
+              </span>
+              <button
+                type="button"
+                aria-label="Close mobile menu"
+                onClick={() => setMobileMenuOpen(false)}
+                className="p-1 text-[#5A4F47] cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <nav className="flex-1 px-5 py-6 space-y-4 text-sm font-medium text-[#1C1714]">
+              <button type="button" onClick={() => navigateAndClose('/')} className="block w-full text-left py-1.5 cursor-pointer">
+                Home
+              </button>
+              <button type="button" onClick={() => navigateAndClose('/shop')} className="block w-full text-left py-1.5 cursor-pointer">
+                Shop All Sacred Craft
+              </button>
+              <div className="border-t border-[#E6DDD0] pt-4 space-y-2.5">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9A6B2F]">
+                  Categories
+                </p>
+                {categories.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => navigateAndClose(`/shop?category=${cat.slug}`)}
+                    className="block w-full text-left py-1 text-[#3E352F] cursor-pointer"
+                  >
+                    {cat.name}
+                  </button>
+                ))}
+              </div>
+              <div className="border-t border-[#E6DDD0] pt-4 space-y-2.5">
+                <button type="button" onClick={() => navigateAndClose('/admin')} className="block w-full text-left py-1 text-[#7C2D12] cursor-pointer">
+                  Owner Admin Console
+                </button>
+                <button type="button" onClick={() => navigateAndClose('/downloads')} className="block w-full text-left py-1 text-[#5A4F47] cursor-pointer">
+                  Patch Downloads (.zip)
+                </button>
+              </div>
+            </nav>
+          </div>
+          <button
+            type="button"
+            aria-label="Close mobile overlay"
+            onClick={() => setMobileMenuOpen(false)}
+            className="flex-1 bg-black/30 cursor-pointer"
+          />
+        </div>
+      )}
+
+      {/* Main Content View */}
+      <main className="flex-1">
+        {route.view === 'storefront-home' && (
+          <HomePageView
+            products={allPublicProducts}
+            onNavigate={navigateAndClose}
+            onQuickAdd={(product) => onAddToBag(product, product.variants[0], 1)}
+          />
+        )}
+
+        {route.view === 'storefront-shop' && (
+          <ShopCatalogView
+            selectedCategory={route.category}
+            onNavigate={navigateAndClose}
+            onQuickAdd={(product) => onAddToBag(product, product.variants[0], 1)}
+          />
+        )}
+
+        {route.view === 'storefront-product' && (
+          <ProductDetailView
+            slug={route.slug}
+            onNavigate={navigateAndClose}
+            onAddToBag={onAddToBag}
+          />
+        )}
+      </main>
+
+      {/* Architectural Footer */}
+      <footer className="border-t border-[#DFD6C7] bg-[#F3ECE1] text-[#3E352F] mt-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 md:grid-cols-4 gap-10">
+          <div className="md:col-span-2 space-y-3">
+            <p className="font-display text-2xl font-semibold tracking-[0.18em] text-[#7C2D12]">
+              CHINTAMANI
+            </p>
+            <p className="text-sm leading-relaxed text-[#5A4F47] max-w-md">
+              Contemporary Indian sacred craft and devotional essentials prepared with honest material disclosure, tax-inclusive INR pricing, and Mon–Sat dispatch clarity.
+            </p>
+            <p className="text-xs text-[#786B60]">
+              Stage 2A Preview · Seed product specifications &amp; prices are conceptual placeholders pending owner catalogue finalization.
+            </p>
+          </div>
+
+          <div className="space-y-3">
+            <h3 className="font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9A6B2F]">
+              Sacred Craft
+            </h3>
+            <ul className="space-y-2 text-sm">
+              {categories.map((cat) => (
+                <li key={cat.id}>
+                  <button
+                    type="button"
+                    onClick={() => navigateAndClose(`/shop?category=${cat.slug}`)}
+                    className="hover:text-[#7C2D12] transition-colors cursor-pointer"
+                  >
+                    {cat.name}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="space-y-3">
+            <h3 className="font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9A6B2F]">
+              Workspace &amp; Sync
+            </h3>
+            <ul className="space-y-2 text-sm">
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigateAndClose('/admin')}
+                  className="hover:text-[#7C2D12] transition-colors cursor-pointer"
+                >
+                  Owner Admin Console (20 Modules)
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigateAndClose('/downloads')}
+                  className="inline-flex items-center gap-1.5 hover:text-[#7C2D12] transition-colors cursor-pointer"
+                >
+                  <FolderArchive className="h-3.5 w-3.5 text-[#9A6B2F]" />
+                  <span>Changed Files Patch (.zip) &amp; Blueprint</span>
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
+        <div className="border-t border-[#DFD6C7]">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-[#5A4F47]">
+            <span>&copy; {new Date().getFullYear()} CHINTAMANI. Built for India (INR · Asia/Kolkata).</span>
+            <span>All orders ship whole-order in protective packaging.</span>
+          </div>
+        </div>
+      </footer>
+
+      {/* Slide-Over Shopping Bag Drawer */}
+      {bagOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end" role="dialog" aria-modal="true" aria-label="Shopping Bag">
+          <button
+            type="button"
+            aria-label="Close shopping bag overlay"
+            onClick={() => onSetBagOpen(false)}
+            className="flex-1 bg-black/35 cursor-pointer"
+          />
+          <div className="w-full max-w-md bg-white h-full border-l border-[#DFD6C7] flex flex-col shadow-xl">
+            <div className="flex h-16 items-center justify-between border-b border-[#DFD6C7] px-6">
+              <h2 className="font-display text-2xl font-semibold text-[#1C1714]">
+                Shopping Bag <span className="font-mono text-sm text-[#5A4F47]">({totalBagCount})</span>
+              </h2>
+              <button
+                type="button"
+                aria-label="Close shopping bag"
+                onClick={() => onSetBagOpen(false)}
+                className="p-1 text-[#5A4F47] hover:text-[#1C1714] cursor-pointer"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            {/* Subtle Post-Discount Free-Shipping Progress Bar (Blueprint v3.3) */}
+            <div className="border-b border-[#E6DDD0] bg-[#FAF7F2] px-6 py-3.5">
+              {bagSubtotalMinor >= FREE_SHIPPING_THRESHOLD_MINOR ? (
+                <p className="text-xs font-medium text-[#2D5A3D] flex items-center gap-1.5">
+                  <Check className="h-3.5 w-3.5 shrink-0" />
+                  <span>Your order qualifies for complimentary pan-India shipping.</span>
+                </p>
+              ) : (
+                <p className="text-xs text-[#3E352F]">
+                  Add{' '}
+                  <span className="font-mono tabular-nums font-medium text-[#1C1714]">
+                    {formatInrMinor(FREE_SHIPPING_THRESHOLD_MINOR - bagSubtotalMinor)}
+                  </span>{' '}
+                  more for complimentary pan-India shipping (threshold ₹1,499).
+                </p>
+              )}
+              <div className="mt-2 h-1 w-full bg-[#E6DDD0] overflow-hidden">
+                <div
+                  className="h-full bg-[#7C2D12] transition-all duration-300"
+                  style={{
+                    width: `${Math.min(100, Math.round((bagSubtotalMinor / FREE_SHIPPING_THRESHOLD_MINOR) * 100))}%`,
+                  }}
+                />
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto px-6 py-5 divide-y divide-[#E6DDD0]">
+              {bagItems.length === 0 ? (
+                <div className="py-16 text-center space-y-4">
+                  <p className="font-display text-2xl text-[#1C1714]">Your bag is empty</p>
+                  <p className="text-sm text-[#5A4F47]">
+                    Explore our four foundational craft families prepared for home altars and gifting.
+                  </p>
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      onSetBagOpen(false);
+                      onNavigate('/shop');
+                    }}
+                  >
+                    Explore Sacred Craft
+                  </Button>
+                </div>
+              ) : (
+                bagItems.map((item) => (
+                  <div key={item.variantId} className="py-4 first:pt-0 flex gap-4">
+                    <img
+                      src={item.image}
+                      alt={item.productTitle}
+                      className="h-20 w-20 object-cover bg-[#F3ECE1] border border-[#E6DDD0] shrink-0"
+                    />
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9A6B2F]">
+                        {item.categoryName}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onSetBagOpen(false);
+                          onNavigate(`/product/${item.productSlug}`);
+                        }}
+                        className="mt-0.5 text-sm font-semibold text-[#1C1714] hover:text-[#7C2D12] text-left cursor-pointer"
+                      >
+                        {item.productTitle}
+                      </button>
+                      <p className="text-xs text-[#5A4F47] mt-0.5">{item.variantLabel}</p>
+                      {item.stockState === 'backorderable' && (
+                        <p className="mt-1 text-[11px] font-medium text-[#B45309]">
+                          Prepaid backorder item · Ships whole-order when ready
+                        </p>
+                      )}
+
+                      <div className="mt-3 flex items-center justify-between gap-2">
+                        <div className="inline-flex items-center border border-[#DFD6C7]">
+                          <button
+                            type="button"
+                            aria-label={`Decrease quantity for ${item.productTitle}`}
+                            onClick={() => onUpdateBagQty(item.variantId, -1)}
+                            className="p-1.5 text-[#3E352F] hover:bg-[#FAF7F2] cursor-pointer"
+                          >
+                            <Minus className="h-3 w-3" />
+                          </button>
+                          <span className="px-3 font-mono tabular-nums text-xs text-[#1C1714]">
+                            {item.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`Increase quantity for ${item.productTitle}`}
+                            onClick={() => onUpdateBagQty(item.variantId, 1)}
+                            className="p-1.5 text-[#3E352F] hover:bg-[#FAF7F2] cursor-pointer"
+                          >
+                            <Plus className="h-3 w-3" />
+                          </button>
+                        </div>
+
+                        <div className="flex items-center gap-3">
+                          <span className="font-mono tabular-nums text-sm font-medium text-[#1C1714]">
+                            {formatInrMinor(item.unitPriceMinor * item.quantity)}
+                          </span>
+                          <button
+                            type="button"
+                            aria-label={`Remove ${item.productTitle}`}
+                            onClick={() => onRemoveBagItem(item.variantId)}
+                            className="text-[#786B60] hover:text-[#B91C1C] cursor-pointer"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            {bagItems.length > 0 && (
+              <div className="border-t border-[#DFD6C7] bg-[#FAF7F2] px-6 py-5 space-y-3">
+                <div className="flex items-baseline justify-between">
+                  <span className="text-sm text-[#5A4F47]">Subtotal (Tax-inclusive MRP)</span>
+                  <span className="font-mono tabular-nums text-lg font-medium text-[#1C1714]">
+                    {formatInrMinor(bagSubtotalMinor)}
+                  </span>
+                </div>
+                <p className="text-[11px] text-[#5A4F47]">
+                  India PIN serviceability, Phone OTP verification, Gift Note preview, and UPI/COD checkout connect in Stages 3–7.
+                </p>
+                <Button variant="primary" size="lg" className="w-full" disabled>
+                  Checkout Connects in Stage 7
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
+ * 3-Section Storefront Homepage (Hero -> Featured Sacred Craft -> Material Clarity Standard)
+ * Strictly respects the section ceiling so the sanctuary aesthetic breathes cleanly.
+ */
+function HomePageView({
+  products,
+  onNavigate,
+  onQuickAdd,
+}: {
+  products: SeedProduct[];
+  onNavigate: (path: string) => void;
+  onQuickAdd: (product: SeedProduct) => void;
+}) {
+  return (
+    <>
+      {/* Section 1: Architectural Split Hero */}
+      <section className="border-b border-[#DFD6C7] bg-[#F3ECE1]">
+        <div className="mx-auto max-w-7xl grid grid-cols-1 lg:grid-cols-12 items-stretch">
+          <div className="lg:col-span-6 flex flex-col justify-center px-6 py-14 sm:px-10 lg:px-12 lg:py-20">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#9A6B2F]">
+              Contemporary Indian Sacred Craft
+            </p>
+            <h1 className="mt-4 font-display text-4xl sm:text-5xl lg:text-[54px] font-semibold leading-[1.08] tracking-tight text-[#1C1714]">
+              Objects of quiet devotion, shaped for daily ritual.
+            </h1>
+            <p className="mt-5 text-sm sm:text-[15px] leading-relaxed text-[#5A4F47] max-w-lg">
+              Hand-cast solid brass, knotted natural Rudraksha malas, and ceremonial altar vessels presented with transparent specifications and tax-inclusive INR pricing.
+            </p>
+            <div className="mt-8 flex flex-wrap items-center gap-3.5">
+              <Button variant="primary" size="lg" onClick={() => onNavigate('/shop')}>
+                <span>Explore the Collection</span>
+                <ArrowRight className="h-4 w-4" />
+              </Button>
+              <Button
+                variant="secondary"
+                size="lg"
+                onClick={() => onNavigate('/product/cast-solid-brass-sandhya-diya')}
+              >
+                Inspect Sandhya Diya
+              </Button>
+            </div>
+          </div>
+
+          <div className="lg:col-span-6 relative bg-[#E6DDD0] aspect-[16/10] lg:aspect-auto lg:min-h-[520px] overflow-hidden">
+            <img
+              src={HERO_EDITORIAL_IMAGE}
+              alt="Handcrafted solid brass diya resting on warm travertine sandstone beside handloom cotton cloth and fresh marigolds"
+              className="h-full w-full object-cover"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Section 2: Featured Sacred Craft Grid (4 Uniform 4:3 Cards) */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-16 sm:pt-20">
+        <SectionHeader
+          eyebrow="Foundational Seed Families"
+          title="Prepared for Home Sanctums & Gifting"
+          description="Four active craft families with exact box contents, physical dimensions, and honest stock availability. Conceptual placeholder pricing shown for Stage 2A review."
+          action={
+            <Button variant="secondary" onClick={() => onNavigate('/shop')}>
+              <span>View Full Catalogue</span>
+              <ArrowRight className="h-4 w-4" />
+            </Button>
+          }
+        />
+
+        <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-7">
+          {products.map((product) => (
+            <ProductCard
+              key={product.id}
+              product={product}
+              onOpen={() => onNavigate(`/product/${product.slug}`)}
+              onQuickAdd={() => onQuickAdd(product)}
+            />
+          ))}
+        </div>
+      </section>
+
+      {/* Section 3: Craftsmanship, Packaging & Honest Dispatch Standards */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-20">
+        <div className="border border-[#DFD6C7] bg-white grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-[#DFD6C7]">
+          <div className="p-8 space-y-3">
+            <Ruler className="h-5 w-5 text-[#9A6B2F]" />
+            <h3 className="font-display text-2xl font-semibold text-[#1C1714]">
+              Honest Scale &amp; Box Clarity
+            </h3>
+            <p className="text-sm leading-relaxed text-[#5A4F47]">
+              Every product page states exact millimeter dimensions, gram weight, Legal Metrology disclosures, and every piece included in the box—never exaggerated claims.
+            </p>
+          </div>
+
+          <div className="p-8 space-y-3">
+            <Package className="h-5 w-5 text-[#9A6B2F]" />
+            <h3 className="font-display text-2xl font-semibold text-[#1C1714]">
+              Protective Gifting &amp; Care
+            </h3>
+            <p className="text-sm leading-relaxed text-[#5A4F47]">
+              Solid brass and natural seed beads ship in double-walled kraft protection with care notes. Gift orders include price-free editorial packing slips.
+            </p>
+          </div>
+
+          <div className="p-8 space-y-3">
+            <ShieldCheck className="h-5 w-5 text-[#9A6B2F]" />
+            <h3 className="font-display text-2xl font-semibold text-[#1C1714]">
+              Mon–Sat Dispatch Honesty
+            </h3>
+            <p className="text-sm leading-relaxed text-[#5A4F47]">
+              Working-day dispatch estimates respect Sundays, Indian holidays, and our 2:00 PM IST cutoff. Backorders allocate strictly in FIFO order when artisan batches arrive.
+            </p>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function ProductCard({
+  product,
+  onOpen,
+  onQuickAdd,
+}: {
+  product: SeedProduct;
+  onOpen: () => void;
+  onQuickAdd: () => void;
+}) {
+  const defaultVariant = product.variants[0];
+  const isBackorder = defaultVariant.stockState === 'backorderable';
+
+  return (
+    <article className="group flex flex-col border border-[#DFD6C7] bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#9A6B2F]">
+      <button
+        type="button"
+        onClick={onOpen}
+        className="block w-full aspect-[4/3] bg-[#F3ECE1] overflow-hidden cursor-pointer"
+      >
+        <img
+          src={product.image}
+          alt={product.imageAlt}
+          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+        />
+      </button>
+
+      <div className="flex flex-1 flex-col p-5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+            {product.categoryName}
+          </span>
+          <StatusIndicator
+            tone={isBackorder ? 'warning' : 'nominal'}
+            label={isBackorder ? 'Backorder' : 'In Stock'}
+          />
+        </div>
+
+        <button
+          type="button"
+          onClick={onOpen}
+          className="mt-2 text-left font-sans text-base font-semibold leading-snug text-[#1C1714] group-hover:text-[#7C2D12] transition-colors cursor-pointer"
+        >
+          {product.title}
+        </button>
+
+        <p className="mt-1.5 text-xs leading-relaxed text-[#5A4F47] line-clamp-2">
+          {product.materialSummary}
+        </p>
+
+        <div className="mt-auto pt-4 flex items-center justify-between gap-3 border-t border-[#E6DDD0]">
+          <PriceDisplay minorPaise={defaultVariant.mrpMinor} />
+          <button
+            type="button"
+            onClick={onQuickAdd}
+            className="text-xs font-semibold uppercase tracking-[0.12em] text-[#7C2D12] hover:underline cursor-pointer"
+          >
+            + Add
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function ShopCatalogView({
+  selectedCategory,
+  onNavigate,
+  onQuickAdd,
+}: {
+  selectedCategory?: string;
+  onNavigate: (path: string) => void;
+  onQuickAdd: (product: SeedProduct) => void;
+}) {
+  const categories = useMemo(() => getPublicCategories(), []);
+  const products = useMemo(() => getPublicProducts(selectedCategory), [selectedCategory]);
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-12 space-y-8">
+      <SectionHeader
+        eyebrow="CHINTAMANI Catalogue"
+        title={
+          selectedCategory
+            ? categories.find((c) => c.slug === selectedCategory)?.name ?? 'Sacred Craft'
+            : 'All Sacred Craft'
+        }
+        description="Filter across our four active devotional product families. Draft categories remain hidden until owner publication."
+      />
+
+      {/* Architectural Hairline Filter Bar (Zero Pill Spam) */}
+      <div className="flex flex-wrap items-center gap-2 border-b border-[#DFD6C7] pb-4" role="tablist" aria-label="Filter by category">
+        <button
+          type="button"
+          onClick={() => onNavigate('/shop')}
+          className={`px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.12em] border transition-colors cursor-pointer ${
+            !selectedCategory
+              ? 'border-[#7C2D12] bg-[#7C2D12] text-white'
+              : 'border-[#DFD6C7] bg-white text-[#3E352F] hover:border-[#9A6B2F]'
+          }`}
+        >
+          All ({getPublicProducts().length})
+        </button>
+        {categories.map((cat) => {
+          const active = selectedCategory === cat.slug;
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => onNavigate(`/shop?category=${cat.slug}`)}
+              className={`px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.12em] border transition-colors cursor-pointer ${
+                active
+                  ? 'border-[#7C2D12] bg-[#7C2D12] text-white'
+                  : 'border-[#DFD6C7] bg-white text-[#3E352F] hover:border-[#9A6B2F]'
+              }`}
+            >
+              {cat.name}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-7">
+        {products.map((product) => (
+          <ProductCard
+            key={product.id}
+            product={product}
+            onOpen={() => onNavigate(`/product/${product.slug}`)}
+            onQuickAdd={() => onQuickAdd(product)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Contiguous Purchase Module PDP (Sticky 4:3 Gallery Left + Sticky Purchase Module Right)
+ * Incorporates Blueprint v3.3 clarity blocks: What's in the Box, Scale/Weight, Packaging & Care, Legal Metrology.
+ */
+function ProductDetailView({
+  slug,
+  onNavigate,
+  onAddToBag,
+}: {
+  slug: string;
+  onNavigate: (path: string) => void;
+  onAddToBag: (product: SeedProduct, variant: SeedVariant, quantity: number) => void;
+}) {
+  const product = useMemo(() => findPublicProductBySlug(slug), [slug]);
+  const [selectedVariantId, setSelectedVariantId] = useState<string>(
+    product?.variants[0]?.id ?? '',
+  );
+  const [quantity, setQuantity] = useState(1);
+
+  if (!product) {
+    return (
+      <div className="mx-auto max-w-3xl px-6 py-20 text-center space-y-4">
+        <h1 className="font-display text-3xl font-semibold text-[#1C1714]">Item not found</h1>
+        <p className="text-sm text-[#5A4F47]">
+          This product is unavailable or remains in draft review.
+        </p>
+        <Button variant="primary" onClick={() => onNavigate('/shop')}>
+          Return to Catalogue
+        </Button>
+      </div>
+    );
+  }
+
+  const activeVariant =
+    product.variants.find((v) => v.id === selectedVariantId) ?? product.variants[0];
+  const isBackorder = activeVariant.stockState === 'backorderable';
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-8">
+      <button
+        type="button"
+        onClick={() => onNavigate('/shop')}
+        className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#5A4F47] hover:text-[#7C2D12] cursor-pointer"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" />
+        Back to {product.categoryName}
+      </button>
+
+      <div className="mt-6 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+        {/* Sticky Gallery Column */}
+        <div className="lg:col-span-7 lg:sticky lg:top-24 space-y-4">
+          <div className="aspect-[4/3] w-full border border-[#DFD6C7] bg-[#F3ECE1] overflow-hidden">
+            <img
+              src={product.image}
+              alt={product.imageAlt}
+              className="h-full w-full object-cover"
+            />
+          </div>
+
+          <div className="grid grid-cols-3 border border-[#DFD6C7] bg-white divide-x divide-[#DFD6C7] text-center">
+            <div className="p-3.5">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+                Weight
+              </p>
+              <p className="mt-1 font-mono tabular-nums text-sm font-medium text-[#1C1714]">
+                {activeVariant.weightGrams} g
+              </p>
+            </div>
+            <div className="p-3.5">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+                SKU
+              </p>
+              <p className="mt-1 font-mono text-xs font-medium text-[#1C1714] truncate">
+                {activeVariant.sku}
+              </p>
+            </div>
+            <div className="p-3.5">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+                Budget Band
+              </p>
+              <p className="mt-1 font-mono tabular-nums text-xs font-medium text-[#1C1714]">
+                {product.budgetBand}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Contiguous Purchase Module */}
+        <div className="lg:col-span-5 space-y-6">
+          <div className="border border-[#DFD6C7] bg-white p-6 sm:p-7 space-y-5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9A6B2F]">
+                {product.categoryName}
+              </span>
+              <StatusIndicator
+                tone={isBackorder ? 'warning' : 'nominal'}
+                label={
+                  isBackorder
+                    ? 'Prepaid Backorder Open'
+                    : `In Stock · ${activeVariant.availableQty} Available`
+                }
+              />
+            </div>
+
+            <div>
+              <h1 className="font-display text-3xl sm:text-4xl font-semibold leading-tight text-[#1C1714]">
+                {product.title}
+              </h1>
+              <p className="mt-2 text-sm text-[#5A4F47]">{product.subtitle}</p>
+            </div>
+
+            <div className="border-y border-[#E6DDD0] py-4">
+              <PriceDisplay minorPaise={activeVariant.mrpMinor} showTaxNote size="lg" />
+              <p className="mt-1.5 text-xs text-[#5A4F47]">{product.dispatchNote}</p>
+            </div>
+
+            {/* Variant Selector */}
+            <div className="space-y-2.5">
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#3E352F]">
+                Select Specification
+              </p>
+              <div className="grid grid-cols-1 gap-2">
+                {product.variants.map((variant) => {
+                  const selected = variant.id === activeVariant.id;
+                  return (
+                    <button
+                      key={variant.id}
+                      type="button"
+                      onClick={() => setSelectedVariantId(variant.id)}
+                      className={`flex items-center justify-between border px-4 py-3 text-left text-sm transition-colors cursor-pointer ${
+                        selected
+                          ? 'border-[#7C2D12] bg-[#F9F0EC] text-[#1C1714]'
+                          : 'border-[#DFD6C7] bg-white text-[#3E352F] hover:border-[#9A6B2F]'
+                      }`}
+                    >
+                      <span className="font-medium">{variant.label}</span>
+                      <span className="font-mono tabular-nums text-xs font-medium">
+                        {formatInrMinor(variant.mrpMinor)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Quantity + Primary CTA */}
+            <div className="flex items-stretch gap-3 pt-1">
+              <div className="inline-flex items-center border border-[#DFD6C7] bg-[#FAF7F2]">
+                <button
+                  type="button"
+                  aria-label="Decrease quantity"
+                  onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                  className="px-3 py-3 text-[#3E352F] hover:text-[#1C1714] cursor-pointer"
+                >
+                  <Minus className="h-3.5 w-3.5" />
+                </button>
+                <span className="px-3 font-mono tabular-nums text-sm text-[#1C1714]">
+                  {quantity}
+                </span>
+                <button
+                  type="button"
+                  aria-label="Increase quantity"
+                  onClick={() => setQuantity((q) => Math.min(10, q + 1))}
+                  className="px-3 py-3 text-[#3E352F] hover:text-[#1C1714] cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              <Button
+                variant="primary"
+                size="lg"
+                className="flex-1"
+                onClick={() => onAddToBag(product, activeVariant, quantity)}
+              >
+                {isBackorder ? 'Add Prepaid Backorder to Bag' : 'Add to Shopping Bag'}
+              </Button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#5A4F47] pt-1">
+              <span className="inline-flex items-center gap-1">
+                <Sparkles className="h-3.5 w-3.5 text-[#9A6B2F]" />
+                Occasions: {product.occasionTags.join(' · ')}
+              </span>
+            </div>
+          </div>
+
+          {/* Structured PDP Clarity Blocks (Blueprint v3.3) */}
+          <div className="border border-[#DFD6C7] bg-white divide-y divide-[#E6DDD0]">
+            <div className="p-5 space-y-2.5">
+              <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.16em] text-[#9A6B2F]">
+                What&rsquo;s in the Box
+              </h2>
+              <ul className="space-y-1.5 text-sm text-[#3E352F]">
+                {product.whatsInTheBox.map((line) => (
+                  <li key={line} className="flex items-start gap-2">
+                    <span className="text-[#9A6B2F]">&mdash;</span>
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="p-5 space-y-2">
+              <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.16em] text-[#9A6B2F]">
+                Scale, Dimensions &amp; Weight
+              </h2>
+              <p className="text-sm text-[#3E352F]">
+                Dimensions: <span className="font-mono text-xs text-[#1C1714]">{activeVariant.dimensionsMm}</span>
+              </p>
+              <p className="text-sm text-[#3E352F]">
+                Approximate Weight: <span className="font-mono tabular-nums text-xs text-[#1C1714]">{activeVariant.weightGrams} grams</span>
+              </p>
+            </div>
+
+            <div className="p-5 space-y-2.5">
+              <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.16em] text-[#9A6B2F]">
+                Packaging &amp; Care
+              </h2>
+              <ul className="space-y-1.5 text-sm text-[#3E352F]">
+                {product.packagingAndCare.map((line) => (
+                  <li key={line} className="flex items-start gap-2">
+                    <span className="text-[#9A6B2F]">&mdash;</span>
+                    <span>{line}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="p-5 space-y-1.5 bg-[#FAF7F2]">
+              <h2 className="font-sans text-xs font-semibold uppercase tracking-[0.16em] text-[#5A4F47]">
+                Legal Metrology Disclosure
+              </h2>
+              <p className="text-xs text-[#3E352F]">
+                <strong>Net Quantity:</strong> {product.legalMetrology.netQuantity}
+              </p>
+              <p className="text-xs text-[#3E352F]">
+                <strong>Country of Origin:</strong> {product.legalMetrology.countryOfOrigin}
+              </p>
+              <p className="text-xs text-[#5A4F47]">{product.legalMetrology.packerNote}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

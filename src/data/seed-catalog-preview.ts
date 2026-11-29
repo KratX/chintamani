@@ -1,0 +1,312 @@
+import heroSanctuaryImg from '../assets/images/hero-sanctuary.jpg';
+import rudrakshaMalaImg from '../assets/images/rudraksha-mala.jpg';
+import brassDiyaImg from '../assets/images/brass-diya.jpg';
+import pujaThaliImg from '../assets/images/puja-thali-set.jpg';
+import hinduAmuletImg from '../assets/images/hindu-amulet.jpg';
+
+export type CategoryStatus = 'active' | 'draft';
+export type StockState = 'in_stock' | 'backorderable' | 'out_of_stock';
+
+export interface SeedCategory {
+  id: string;
+  slug: string;
+  name: string;
+  status: CategoryStatus;
+  description: string;
+}
+
+export interface SeedVariant {
+  id: string;
+  sku: string;
+  label: string;
+  mrpMinor: number; // Integer paise, tax-inclusive MRP (conceptual placeholder)
+  stockState: StockState;
+  availableQty: number;
+  weightGrams: number;
+  dimensionsMm: string;
+}
+
+export interface SeedProduct {
+  id: string;
+  slug: string;
+  categorySlug: string;
+  categoryName: string;
+  title: string;
+  subtitle: string;
+  image: string;
+  imageAlt: string;
+  status: 'active' | 'draft';
+  isConceptualPlaceholder: true;
+  occasionTags: string[];
+  budgetBand: string;
+  materialSummary: string;
+  dispatchNote: string;
+  whatsInTheBox: string[];
+  packagingAndCare: string[];
+  legalMetrology: {
+    netQuantity: string;
+    countryOfOrigin: string;
+    packerNote: string;
+  };
+  variants: SeedVariant[];
+}
+
+export const HERO_EDITORIAL_IMAGE = heroSanctuaryImg;
+
+export const SEED_CATEGORIES: SeedCategory[] = [
+  {
+    id: 'cat-rudraksha',
+    slug: 'rudraksha-mala',
+    name: 'Rudraksha Mala',
+    status: 'active',
+    description: 'Hand-knotted bead malas prepared for daily japa and quiet personal practice.',
+  },
+  {
+    id: 'cat-brass-diya',
+    slug: 'brass-diya',
+    name: 'Brass Diya',
+    status: 'active',
+    description: 'Heavy-gauge cast brass oil lamps finished for daily home sanctum lighting.',
+  },
+  {
+    id: 'cat-puja-thali',
+    slug: 'puja-thali-set',
+    name: 'Puja Thali Set',
+    status: 'active',
+    description: 'Coordinated hammered brass ritual vessels sized for home altars and gifting.',
+  },
+  {
+    id: 'cat-amulets',
+    slug: 'hindu-amulets',
+    name: 'Hindu Amulets',
+    status: 'active',
+    description: 'Engraved metal pendants finished on natural braided cotton cords.',
+  },
+  {
+    id: 'cat-decor-draft',
+    slug: 'temple-home-decor',
+    name: 'Temple & Home Decor',
+    status: 'draft',
+    description: 'Hidden draft category reserved for future owner-approved catalog expansion.',
+  },
+];
+
+/**
+ * Conceptual placeholder seed items matching Blueprint v3.3.
+ * Strict truthfulness invariant: zero fabricated origin claims, certifications,
+ * spiritual efficacy promises, or synthetic customer ratings.
+ */
+export const SEED_PRODUCTS: SeedProduct[] = [
+  {
+    id: 'prod-rudraksha-108',
+    slug: 'hand-knotted-panchmukhi-rudraksha-mala',
+    categorySlug: 'rudraksha-mala',
+    categoryName: 'Rudraksha Mala',
+    title: 'Hand-Knotted 108-Bead Rudraksha Mala',
+    subtitle: 'Traditional knotted natural seed mala with raw silk tassel — conceptual placeholder spec',
+    image: rudrakshaMalaImg,
+    imageAlt: 'Hand-knotted 108-bead natural brown Rudraksha mala coiled on warm sandstone linen',
+    status: 'active',
+    isConceptualPlaceholder: true,
+    occasionTags: ['Daily Japa', 'Thoughtful Gifting'],
+    budgetBand: '₹1,000 – ₹2,500',
+    materialSummary: 'Natural Rudraksha beads hand-knotted on braided cotton cord with unbleached silk tassel.',
+    dispatchNote: 'Dispatches within 2 working days (Mon–Sat, 2:00 PM IST cutoff)',
+    whatsInTheBox: [
+      '1 × Hand-knotted 108 + 1 sumeru bead Rudraksha mala',
+      '1 × Unbleached breathable cotton storage pouch',
+      '1 × Printed care & handling card',
+    ],
+    packagingAndCare: [
+      'Packed inside a rigid recyclable kraft box with dry cotton cushioning.',
+      'Remove before bathing or applying soaps/oils; wipe gently with a dry soft cloth.',
+      'Store in the included breathable cotton pouch away from prolonged dampness.',
+    ],
+    legalMetrology: {
+      netQuantity: '1 Unit (108 + 1 beads)',
+      countryOfOrigin: 'India (Placeholder — verify per final supplier batch)',
+      packerNote: 'Packed & marketed by CHINTAMANI (Final registered address added prior to launch)',
+    },
+    variants: [
+      {
+        id: 'var-rudra-7mm',
+        sku: 'CHM-RUD-108-7MM',
+        label: '7 mm Bead · Standard Length',
+        mrpMinor: 165000,
+        stockState: 'in_stock',
+        availableQty: 14,
+        weightGrams: 52,
+        dimensionsMm: 'Approx. 820 mm full loop (7 mm bead dia.)',
+      },
+      {
+        id: 'var-rudra-8mm',
+        sku: 'CHM-RUD-108-8MM',
+        label: '8 mm Bead · Extended Length',
+        mrpMinor: 195000,
+        stockState: 'in_stock',
+        availableQty: 8,
+        weightGrams: 68,
+        dimensionsMm: 'Approx. 910 mm full loop (8 mm bead dia.)',
+      },
+    ],
+  },
+  {
+    id: 'prod-brass-diya',
+    slug: 'cast-solid-brass-sandhya-diya',
+    categorySlug: 'brass-diya',
+    categoryName: 'Brass Diya',
+    title: 'Cast Solid Brass Sandhya Diya',
+    subtitle: 'Heavy-base hammered solid brass oil lamp for daily morning and evening lighting',
+    image: brassDiyaImg,
+    imageAlt: 'Heavy hand-cast solid brass Indian oil diya lamp with hammered antique patina on sandstone',
+    status: 'active',
+    isConceptualPlaceholder: true,
+    occasionTags: ['Daily Aarti', 'Griha Pravesh', 'Diwali'],
+    budgetBand: 'Under ₹1,500',
+    materialSummary: 'Heavy-gauge sand-cast solid brass with hand-burnished matte antique finish.',
+    dispatchNote: 'Dispatches within 2 working days (Mon–Sat, 2:00 PM IST cutoff)',
+    whatsInTheBox: [
+      '1 × Cast solid brass Sandhya Diya',
+      '1 × Cotton wick starter bundle (10 hand-rolled wicks)',
+      '1 × Brass care guide',
+    ],
+    packagingAndCare: [
+      'Wrapped in acid-free tissue and double-walled corrugated protection for transit.',
+      'Clean cooled brass with mild tamarind or gentle pitambari paste; dry immediately to reduce water spots.',
+      'Natural brass develops a warm patina over time; polish lightly if a brighter sheen is preferred.',
+    ],
+    legalMetrology: {
+      netQuantity: '1 Unit',
+      countryOfOrigin: 'India',
+      packerNote: 'Packed & marketed by CHINTAMANI (Final registered address added prior to launch)',
+    },
+    variants: [
+      {
+        id: 'var-diya-medium',
+        sku: 'CHM-DIY-SND-MED',
+        label: 'Medium · 95 mm Dia.',
+        mrpMinor: 129000,
+        stockState: 'in_stock',
+        availableQty: 22,
+        weightGrams: 340,
+        dimensionsMm: '95 × 95 × 58 mm',
+      },
+      {
+        id: 'var-diya-large',
+        sku: 'CHM-DIY-SND-LRG',
+        label: 'Large · 120 mm Dia.',
+        mrpMinor: 179000,
+        stockState: 'in_stock',
+        availableQty: 9,
+        weightGrams: 510,
+        dimensionsMm: '120 × 120 × 72 mm',
+      },
+    ],
+  },
+  {
+    id: 'prod-puja-thali',
+    slug: 'hammered-brass-puja-thali-set',
+    categorySlug: 'puja-thali-set',
+    categoryName: 'Puja Thali Set',
+    title: 'Hammered Brass 6-Piece Puja Thali Set',
+    subtitle: 'Coordinated brass plate, ghanti bell, incense holder, kumkum katoris, and diya',
+    image: pujaThaliImg,
+    imageAlt: 'Hammered solid brass Puja Thali set with matching bell, bowls, incense holder, and oil lamp',
+    status: 'active',
+    isConceptualPlaceholder: true,
+    occasionTags: ['Festive Ritual', 'Wedding Gift', 'Griha Pravesh'],
+    budgetBand: '₹2,500 – ₹5,000',
+    materialSummary: 'Hand-hammered solid brass thali paired with matching heavy-cast ritual vessels.',
+    dispatchNote: 'Prepaid backorder window open — next artisan batch due in 7 working days',
+    whatsInTheBox: [
+      '1 × Hammered solid brass thali plate (260 mm)',
+      '1 × Cast brass hand bell (ghanti)',
+      '2 × Brass kumkum / haldi katoris',
+      '1 × Brass incense stick holder',
+      '1 × Small brass aarti diya',
+    ],
+    packagingAndCare: [
+      'Individually compartmented inside a rigid presentation box with protective foam-free paper dividers.',
+      'Wash gently with warm water and mild dish soap after use; wipe completely dry with cotton cloth.',
+      'Avoid abrasive steel scrubbers to preserve the hand-hammered surface texture.',
+    ],
+    legalMetrology: {
+      netQuantity: '1 Set (6 Pieces)',
+      countryOfOrigin: 'India',
+      packerNote: 'Packed & marketed by CHINTAMANI (Final registered address added prior to launch)',
+    },
+    variants: [
+      {
+        id: 'var-thali-10in',
+        sku: 'CHM-THL-6PC-260',
+        label: '260 mm Thali · 6-Piece Set',
+        mrpMinor: 389000,
+        stockState: 'backorderable',
+        availableQty: 0,
+        weightGrams: 1180,
+        dimensionsMm: '260 × 260 × 85 mm (assembled)',
+      },
+    ],
+  },
+  {
+    id: 'prod-amulet-kavach',
+    slug: 'engraved-copper-brass-sacred-pendant',
+    categorySlug: 'hindu-amulets',
+    categoryName: 'Hindu Amulets',
+    title: 'Engraved Copper & Brass Sacred Pendant',
+    subtitle: 'Fine-engraved geometric pendant finished on a braided unbleached cotton cord',
+    image: hinduAmuletImg,
+    imageAlt: 'Engraved matte antique brass and copper geometric pendant on natural braided cotton cord',
+    status: 'active',
+    isConceptualPlaceholder: true,
+    occasionTags: ['Personal Keepsake', 'Thoughtful Gifting'],
+    budgetBand: 'Under ₹1,500',
+    materialSummary: 'Solid copper core with hand-engraved antique brass bezel and adjustable cotton cord.',
+    dispatchNote: 'Dispatches within 2 working days (Mon–Sat, 2:00 PM IST cutoff)',
+    whatsInTheBox: [
+      '1 × Engraved copper & brass pendant on adjustable braided cotton cord',
+      '1 × Soft cotton protective drawstring pouch',
+      '1 × Care & material note',
+    ],
+    packagingAndCare: [
+      'Delivered in a compact rigid kraft keepsake box with zero plastic sleeves.',
+      'Copper naturally oxidizes on contact with skin and humidity; clean lightly with lemon juice and soft cloth if desired.',
+      'Keep cord dry when possible to preserve natural cotton weave strength.',
+    ],
+    legalMetrology: {
+      netQuantity: '1 Unit (Pendant with cord)',
+      countryOfOrigin: 'India',
+      packerNote: 'Packed & marketed by CHINTAMANI (Final registered address added prior to launch)',
+    },
+    variants: [
+      {
+        id: 'var-amulet-std',
+        sku: 'CHM-AMU-GEO-01',
+        label: '28 mm Pendant · Adjustable Cord',
+        mrpMinor: 115000,
+        stockState: 'in_stock',
+        availableQty: 19,
+        weightGrams: 24,
+        dimensionsMm: '28 × 28 × 4 mm (cord 420–620 mm adjustable)',
+      },
+    ],
+  },
+];
+
+export function getPublicCategories(): SeedCategory[] {
+  return SEED_CATEGORIES.filter((cat) => cat.status === 'active');
+}
+
+export function getPublicProducts(categorySlug?: string): SeedProduct[] {
+  const activeCategorySlugs = new Set(getPublicCategories().map((c) => c.slug));
+  return SEED_PRODUCTS.filter(
+    (product) =>
+      product.status === 'active' &&
+      activeCategorySlugs.has(product.categorySlug) &&
+      (!categorySlug || product.categorySlug === categorySlug),
+  );
+}
+
+export function findPublicProductBySlug(slug: string): SeedProduct | undefined {
+  return getPublicProducts().find((p) => p.slug === slug);
+}

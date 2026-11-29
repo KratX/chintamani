@@ -1,0 +1,152 @@
+import { useEffect, useState } from 'react';
+import { ArrowLeft, Download, FileCode2, FileText, FolderArchive, ShieldCheck } from 'lucide-react';
+import { Button } from '../ui/Primitives.tsx';
+
+const DOCX_URL = '/hindu_spiritual_ecommerce_master_blueprint_v3_3.docx';
+const DOCX_FILENAME = 'hindu_spiritual_ecommerce_master_blueprint_v3_3.docx';
+
+const PATCH_ZIP_URL = '/chintamani-changes.zip';
+const PATCH_ZIP_FILENAME = 'chintamani-changes.zip';
+
+interface PatchManifest {
+  label: string;
+  archiveName: string;
+  fileCount: number;
+  bytes: number;
+  files: string[];
+  updatedAt: string;
+}
+
+export function DownloadsView({ onNavigate }: { onNavigate: (path: string) => void }) {
+  const [manifest, setManifest] = useState<PatchManifest | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/latest-patch.json', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: PatchManifest | null) => {
+        if (active && data) setManifest(data);
+      })
+      .catch(() => {
+        // Non-fatal in preview
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return (
+    <div className="min-h-screen bg-[#FAF7F2] text-[#1C1714]">
+      <header className="border-b border-[#DFD6C7] bg-white">
+        <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-6">
+          <button
+            type="button"
+            onClick={() => onNavigate('/')}
+            className="inline-flex items-center gap-2 text-sm font-medium text-[#5A4F47] hover:text-[#1C1714] cursor-pointer"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            Back to Storefront
+          </button>
+          <span className="font-display text-xl font-semibold tracking-[0.14em] text-[#7C2D12]">
+            CHINTAMANI
+          </span>
+          <Button variant="secondary" size="sm" onClick={() => onNavigate('/admin')}>
+            Admin Console
+          </Button>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-4xl px-6 py-12 space-y-6">
+        <div className="border-b border-[#DFD6C7] pb-5">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
+            Local Repository Sync &middot; pnpm Workflow
+          </p>
+          <h1 className="mt-2 font-display text-3xl md:text-4xl font-semibold text-[#1C1714]">
+            Changed Files &amp; Blueprint Downloads
+          </h1>
+          <p className="mt-2 text-sm text-[#5A4F47]">
+            Extract <span className="font-mono text-xs text-[#1C1714]">{PATCH_ZIP_FILENAME}</span> directly over your local repository root to apply only the changed and affected files from the latest build step.
+          </p>
+        </div>
+
+        <section className="border border-[#DFD6C7] bg-white p-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex items-start gap-4">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-[#DFD6C7] bg-[#FAF7F2] text-[#7C2D12]">
+                <FolderArchive className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#9A6B2F]">
+                  {manifest?.label ?? 'Latest Delta Patch'}
+                </p>
+                <p className="mt-0.5 text-base font-semibold text-[#1C1714] font-mono">
+                  {PATCH_ZIP_FILENAME}
+                </p>
+                <p className="mt-1 text-xs text-[#5A4F47]">
+                  {manifest ? `${manifest.fileCount} changed files · ${Math.max(1, Math.round(manifest.bytes / 1024))} KB` : 'Changed & affected files only'} &middot; Zero secrets or lockfiles bundled
+                </p>
+              </div>
+            </div>
+
+            <a
+              href={PATCH_ZIP_URL}
+              download={PATCH_ZIP_FILENAME}
+              className="inline-flex items-center justify-center gap-2 rounded-[2px] bg-[#7C2D12] px-5 py-2.5 text-sm font-medium text-white whitespace-nowrap shrink-0 hover:bg-[#62220C] transition-colors"
+            >
+              <Download className="h-4 w-4" />
+              Download Patch (.zip)
+            </a>
+          </div>
+
+          {manifest && manifest.files.length > 0 && (
+            <div className="border-t border-[#E6DDD0] pt-4">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47] mb-3">
+                Included Changed &amp; Affected Files
+              </p>
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {manifest.files.map((file) => (
+                  <li key={file} className="flex items-center gap-2 font-mono text-xs text-[#3E352F]">
+                    <FileCode2 className="h-3.5 w-3.5 shrink-0 text-[#9A6B2F]" />
+                    <span className="truncate">{file}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+
+        <section className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border border-[#DFD6C7] bg-white p-6">
+          <div className="flex items-start gap-4">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-[#DFD6C7] bg-[#FAF7F2] text-[#2D5A3D]">
+              <FileText className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-base font-semibold text-[#1C1714] font-mono break-all">
+                {DOCX_FILENAME}
+              </p>
+              <p className="mt-1 text-xs text-[#5A4F47]">
+                Master Engineering &amp; Product Blueprint v3.3 (.docx) &middot; Full 12-Stage Architecture Reference
+              </p>
+            </div>
+          </div>
+
+          <a
+            href={DOCX_URL}
+            download={DOCX_FILENAME}
+            className="inline-flex items-center justify-center gap-2 rounded-[2px] border border-[#7C2D12] bg-white px-5 py-2.5 text-sm font-medium text-[#7C2D12] whitespace-nowrap shrink-0 hover:bg-[#F9F0EC] transition-colors"
+          >
+            <Download className="h-4 w-4" />
+            Download .docx
+          </a>
+        </section>
+
+        <div className="flex items-center gap-2 text-xs text-[#5A4F47]">
+          <ShieldCheck className="h-4 w-4 text-[#2D5A3D] shrink-0" />
+          <span>
+            Export guard strictly excludes <span className="font-mono">.env</span>, <span className="font-mono">node_modules</span>, <span className="font-mono">dist</span>, and non-<span className="font-mono">pnpm</span> lockfiles.
+          </span>
+        </div>
+      </main>
+    </div>
+  );
+}

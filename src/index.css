@@ -1,1 +1,58 @@
 @import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* CHINTAMANI Warm Sandstone & Sacred Craft Palette */
+  --color-sandstone-50: #FAF7F2;
+  --color-sandstone-100: #F3ECE1;
+  --color-sandstone-200: #E6DDD0;
+  --color-sandstone-300: #DFD6C7;
+  --color-sandstone-400: #C6B9A6;
+
+  --color-umber-900: #1C1714;
+  --color-umber-700: #3E352F;
+  --color-umber-600: #5A4F47;
+  --color-umber-500: #786B60;
+
+  --color-sindoor-700: #7C2D12;
+  --color-sindoor-800: #62220C;
+  --color-sindoor-50: #F9F0EC;
+
+  --color-brass-600: #9A6B2F;
+  --color-brass-500: #B38140;
+
+  --color-tulsi-700: #2D5A3D;
+  --color-ochre-700: #B45309;
+  --color-crimson-700: #B91C1C;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-sandstone-50);
+    color: var(--color-umber-900);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    background-color: var(--color-sandstone-50);
+    color: var(--color-umber-900);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  button, a, input, select, textarea {
+    outline-color: var(--color-brass-600);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
