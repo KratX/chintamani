@@ -134,7 +134,7 @@ async function startServer() {
   }
 
   const server = app.listen(env.PORT, '0.0.0.0', () => {
-    logger.info({ port: env.PORT, env: env.APP_ENV }, 'Server started');
+    logger.info({ port: env.PORT }, 'Server started');
   });
 
   // Graceful SIGTERM/SIGINT shutdown (drains Neon pg.Pool cleanly)
