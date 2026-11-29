@@ -6,13 +6,14 @@ import {
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
 
 /**
- * Stage 1 Foundation Tables
- * Subsequent stages add Identity, Catalogue, Inventory, Cart, Orders,
- * Payments, Fulfilment, Support, Reviews, CMS, AI, and Kafka Outbox/Inbox.
+ * CHINTAMANI PostgreSQL Schema (Drizzle ORM — Neon PostgreSQL)
+ * Stage 1: Foundation (`store_settings`, `audit_events`)
+ * Stage 3: Identity, Sessions, OAuth Accounts, Phone OTP, Owner MFA & Customer Addresses
  */
 
 export const storeSettings = pgTable('store_settings', {
@@ -54,4 +55,124 @@ export const auditEvents = pgTable(
     index('idx_audit_events_created_at').on(table.createdAt),
     index('idx_audit_events_target').on(table.targetType, table.targetId),
   ],
+);
+
+// ============================================================================
+// Stage 3 — Identity, Better-Auth-Compatible Sessions, Phone OTP & Owner MFA
+// ============================================================================
+
+export const users = pgTable(
+  'users',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    role: text('role').notNull().default('customer'), // 'customer' | 'owner_admin'
+    name: text('name').notNull(),
+    email: text('email'),
+    emailVerified: boolean('email_verified').notNull().default(false),
+    phoneE164: text('phone_e164'),
+    phoneVerified: boolean('phone_verified').notNull().default(false),
+    passwordHash: text('password_hash'),
+    status: text('status').notNull().default('active'), // 'active' | 'suspended' | 'deleted'
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('uq_users_email').on(table.email),
+    uniqueIndex('uq_users_phone_e164').on(table.phoneE164),
+    index('idx_users_role').on(table.role),
+  ],
+);
+
+export const sessions = pgTable(
+  'sessions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    tokenHash: text('token_hash').notNull(),
+    roleSnapshot: text('role_snapshot').notNull(), // 'customer' | 'owner_admin'
+    mfaVerifiedAt: timestamp('mfa_verified_at', { withTimezone: true }),
+    reauthenticatedAt: timestamp('reauthenticated_at', { withTimezone: true }),
+    ipAddress: text('ip_address'),
+    userAgent: text('user_agent'),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('uq_sessions_token_hash').on(table.tokenHash),
+    index('idx_sessions_user_id').on(table.userId),
+    index('idx_sessions_expires_at').on(table.expiresAt),
+  ],
+);
+
+export const accounts = pgTable(
+  'accounts',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    providerId: text('provider_id').notNull(), // 'google' | 'credential' | 'phone_otp'
+    providerAccountId: text('provider_account_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('uq_accounts_provider').on(table.providerId, table.providerAccountId),
+    index('idx_accounts_user_id').on(table.userId),
+  ],
+);
+
+export const phoneOtpChallenges = pgTable(
+  'phone_otp_challenges',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    phoneE164: text('phone_e164').notNull(),
+    purpose: text('purpose').notNull().default('customer_login'), // 'customer_login' | 'cod_confirm'
+    codeHash: text('code_hash').notNull(),
+    attempts: integer('attempts').notNull().default(0),
+    maxAttempts: integer('max_attempts').notNull().default(5),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    consumedAt: timestamp('consumed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('idx_phone_otp_phone_purpose').on(table.phoneE164, table.purpose),
+    index('idx_phone_otp_expires_at').on(table.expiresAt),
+  ],
+);
+
+export const adminMfaConfigs = pgTable('admin_mfa_configs', {
+  userId: uuid('user_id')
+    .primaryKey()
+    .references(() => users.id, { onDelete: 'cascade' }),
+  secretEncrypted: text('secret_encrypted').notNull(),
+  enabled: boolean('enabled').notNull().default(false),
+  recoveryCodeHashes: jsonb('recovery_code_hashes').$type<string[]>().notNull().default([]),
+  verifiedAt: timestamp('verified_at', { withTimezone: true }),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const customerAddresses = pgTable(
+  'customer_addresses',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    label: text('label').notNull().default('Home'),
+    recipientName: text('recipient_name').notNull(),
+    phoneE164: text('phone_e164').notNull(),
+    line1: text('line1').notNull(),
+    line2: text('line2'),
+    landmark: text('landmark'),
+    city: text('city').notNull(),
+    stateCode: text('state_code').notNull(), // 2-letter Indian state/UT code (e.g. MH, DL, KA)
+    pinCode: text('pin_code').notNull(), // 6-digit Indian PIN code
+    isDefault: boolean('is_default').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('idx_customer_addresses_user_id').on(table.userId)],
 );

@@ -31,11 +31,14 @@ export const envSchema = z
     DATABASE_URL: optionalString(),
     MIGRATION_DATABASE_URL: optionalString(),
 
-    // Auth (Better Auth)
+    // Auth & Private Owner Admin MFA
     BETTER_AUTH_SECRET: optionalString(),
     BETTER_AUTH_URL: optionalString(),
     GOOGLE_CLIENT_ID: optionalString(),
     GOOGLE_CLIENT_SECRET: optionalString(),
+    OWNER_ADMIN_EMAIL: z.preprocess(emptyToUndefined, z.string().email().optional()),
+    OWNER_ADMIN_PASSWORD: optionalString(),
+    ADMIN_MFA_ISSUER: z.string().min(1).default('CHINTAMANI'),
 
     // Public Media (ImageKit) & Private Storage (Backblaze B2 S3)
     IMAGEKIT_PUBLIC_KEY: optionalString(),

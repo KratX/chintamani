@@ -5,9 +5,13 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { parseAppRoute, type AppRoute } from './lib/format-inr.ts';
+import { authApi, type AuthSessionUser } from './lib/auth-client.ts';
 import type { SeedProduct, SeedVariant } from './data/seed-catalog-preview.ts';
 import { StorefrontShell, type BagLineItem } from './components/storefront/StorefrontShell.tsx';
 import { AdminShell } from './components/admin/AdminShell.tsx';
+import { AdminAuthGate } from './components/admin/AdminAuthGate.tsx';
+import { AccountView } from './components/auth/AccountView.tsx';
+import { CustomerAuthModal } from './components/auth/CustomerAuthModal.tsx';
 import { DownloadsView } from './components/dev/DownloadsView.tsx';
 
 function getCurrentRoute(): AppRoute {
@@ -21,6 +25,11 @@ export default function App() {
   const [route, setRoute] = useState<AppRoute>(() => getCurrentRoute());
   const [bagItems, setBagItems] = useState<BagLineItem[]>([]);
   const [bagOpen, setBagOpen] = useState(false);
+
+  // Strictly in-memory session state (never written to localStorage or sessionStorage)
+  const [authToken, setAuthToken] = useState<string | null>(null);
+  const [authUser, setAuthUser] = useState<AuthSessionUser | null>(null);
+  const [authModalOpen, setAuthModalOpen] = useState(false);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -38,6 +47,26 @@ export default function App() {
       setRoute(parseAppRoute(url.pathname, url.search));
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
+  }, []);
+
+  const handleSessionChange = useCallback(
+    (token: string | null, user: AuthSessionUser | null) => {
+      setAuthToken(token);
+      setAuthUser(user);
+    },
+    [],
+  );
+
+  const handleSignOut = useCallback(async () => {
+    if (authToken) {
+      await authApi.logout(authToken).catch(() => undefined);
+    }
+    setAuthToken(null);
+    setAuthUser(null);
+  }, [authToken]);
+
+  const handleUserUpdated = useCallback((patch: Partial<AuthSessionUser>) => {
+    setAuthUser((prev) => (prev ? { ...prev, ...patch } : prev));
   }, []);
 
   const handleAddToBag = useCallback(
@@ -90,23 +119,69 @@ export default function App() {
   }, []);
 
   if (route.view === 'admin') {
-    return <AdminShell activeModuleSlug={route.moduleSlug} onNavigate={navigate} />;
+    return (
+      <AdminAuthGate
+        token={authToken}
+        user={authUser}
+        onSessionChange={handleSessionChange}
+        onNavigate={navigate}
+      >
+        {authUser && authToken && (
+          <AdminShell
+            activeModuleSlug={route.moduleSlug}
+            ownerUser={authUser}
+            authToken={authToken}
+            onSignOut={handleSignOut}
+            onNavigate={navigate}
+          />
+        )}
+      </AdminAuthGate>
+    );
   }
 
   if (route.view === 'downloads') {
     return <DownloadsView onNavigate={navigate} />;
   }
 
+  if (route.view === 'account') {
+    return (
+      <>
+        <AccountView
+          token={authToken}
+          user={authUser}
+          onOpenAuthModal={() => setAuthModalOpen(true)}
+          onSignOut={handleSignOut}
+          onUserUpdated={handleUserUpdated}
+          onNavigate={navigate}
+        />
+        <CustomerAuthModal
+          open={authModalOpen}
+          onClose={() => setAuthModalOpen(false)}
+          onAuthenticated={handleSessionChange}
+        />
+      </>
+    );
+  }
+
   return (
-    <StorefrontShell
-      route={route}
-      bagItems={bagItems}
-      bagOpen={bagOpen}
-      onSetBagOpen={setBagOpen}
-      onAddToBag={handleAddToBag}
-      onUpdateBagQty={handleUpdateBagQty}
-      onRemoveBagItem={handleRemoveBagItem}
-      onNavigate={navigate}
-    />
+    <>
+      <StorefrontShell
+        route={route}
+        bagItems={bagItems}
+        bagOpen={bagOpen}
+        currentUser={authUser}
+        onOpenAuthModal={() => setAuthModalOpen(true)}
+        onSetBagOpen={setBagOpen}
+        onAddToBag={handleAddToBag}
+        onUpdateBagQty={handleUpdateBagQty}
+        onRemoveBagItem={handleRemoveBagItem}
+        onNavigate={navigate}
+      />
+      <CustomerAuthModal
+        open={authModalOpen}
+        onClose={() => setAuthModalOpen(false)}
+        onAuthenticated={handleSessionChange}
+      />
+    </>
   );
 }

@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowUpRight,
   CheckCircle2,
   FolderArchive,
+  LogOut,
   Menu,
   Search,
   Shield,
@@ -16,17 +17,47 @@ import {
   type AdminModuleDefinition,
 } from '../../data/admin-modules.ts';
 import { SEED_CATEGORIES, SEED_PRODUCTS } from '../../data/seed-catalog-preview.ts';
+import {
+  authApi,
+  type AdminSecurityOverviewDto,
+  type AuthSessionUser,
+} from '../../lib/auth-client.ts';
 import { formatInrMinor } from '../../lib/format-inr.ts';
 import { Button, StatusIndicator } from '../ui/Primitives.tsx';
 
 export interface AdminShellProps {
   activeModuleSlug: string;
+  ownerUser: AuthSessionUser;
+  authToken: string;
+  onSignOut: () => Promise<void>;
   onNavigate: (path: string) => void;
 }
 
-export function AdminShell({ activeModuleSlug, onNavigate }: AdminShellProps) {
+export function AdminShell({
+  activeModuleSlug,
+  ownerUser,
+  authToken,
+  onSignOut,
+  onNavigate,
+}: AdminShellProps) {
   const [sidebarQuery, setSidebarQuery] = useState('');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [securityOverview, setSecurityOverview] = useState<AdminSecurityOverviewDto | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    authApi
+      .getAdminSecurityOverview(authToken)
+      .then((data) => {
+        if (active) setSecurityOverview(data);
+      })
+      .catch(() => {
+        // Non-blocking; audit table shows empty fallback if request fails
+      });
+    return () => {
+      active = false;
+    };
+  }, [authToken, activeModuleSlug]);
 
   const activeModule = useMemo(
     () => findAdminModule(activeModuleSlug),
@@ -133,13 +164,24 @@ export function AdminShell({ activeModuleSlug, onNavigate }: AdminShellProps) {
         )}
       </nav>
 
-      <div className="border-t border-[#DFD6C7] bg-[#FAF7F2] px-4 py-3 text-xs text-[#5A4F47]">
-        <div className="flex items-center gap-2 font-medium text-[#1C1714]">
-          <Shield className="h-3.5 w-3.5 text-[#7C2D12]" />
-          <span>Single Owner RBAC (Stage 3)</span>
+      <div className="border-t border-[#DFD6C7] bg-[#FAF7F2] px-4 py-3 text-xs text-[#5A4F47] space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 font-medium text-[#1C1714] min-w-0">
+            <Shield className="h-3.5 w-3.5 text-[#2D5A3D] shrink-0" />
+            <span className="truncate">{ownerUser.name}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => void onSignOut()}
+            title="Sign out of Owner Admin"
+            className="inline-flex items-center gap-1 text-[11px] font-medium text-[#7C2D12] hover:underline shrink-0 cursor-pointer"
+          >
+            <LogOut className="h-3 w-3" />
+            <span>Lock</span>
+          </button>
         </div>
-        <p className="mt-0.5 text-[11px] text-[#5A4F47]">
-          Better Auth + MFA gate activates in Stage 3.
+        <p className="text-[11px] text-[#2D5A3D] font-medium">
+          Owner RBAC &middot; TOTP MFA Verified
         </p>
       </div>
     </div>
@@ -204,6 +246,8 @@ export function AdminShell({ activeModuleSlug, onNavigate }: AdminShellProps) {
         <main className="flex-1 px-5 py-7 lg:px-8 max-w-6xl w-full mx-auto space-y-6">
           {activeModule.slug === 'overview' ? (
             <OverviewWorkspace onSelectModule={handleSelectModule} />
+          ) : activeModule.slug === 'audit-logs' ? (
+            <AuditLogsWorkspace overview={securityOverview} onSelectModule={handleSelectModule} />
           ) : (
             <ModuleShellWorkspace module={activeModule} onSelectModule={handleSelectModule} />
           )}
@@ -424,6 +468,78 @@ function ModuleShellWorkspace({
               Return to Overview
             </Button>
           </div>
+        </div>
+      </section>
+    </>
+  );
+}
+
+function AuditLogsWorkspace({
+  overview,
+  onSelectModule,
+}: {
+  overview: AdminSecurityOverviewDto | null;
+  onSelectModule: (slug: string) => void;
+}) {
+  const events = overview?.recentAuditEvents ?? [];
+  return (
+    <>
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#DFD6C7] pb-5">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
+            Governance &amp; Security &middot; Stage 3 Live
+          </p>
+          <h1 className="mt-1.5 font-display text-3xl font-semibold text-[#1C1714]">
+            Immutable Audit Logs
+          </h1>
+        </div>
+        <StatusIndicator
+          tone="nominal"
+          label={`MFA Active · ${overview?.mfa.remainingRecoveryCodes ?? 0} Recovery Codes`}
+        />
+      </div>
+
+      <section className="border border-[#DFD6C7] bg-white overflow-hidden">
+        <div className="flex items-center justify-between border-b border-[#E6DDD0] px-5 py-4">
+          <p className="text-xs text-[#5A4F47]">
+            Every owner claim, sign-in attempt, MFA verification, and sensitive mutation is recorded append-only.
+          </p>
+          <Button variant="secondary" size="sm" onClick={() => onSelectModule('overview')}>
+            Overview
+          </Button>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse">
+            <thead>
+              <tr className="border-b border-[#DFD6C7] bg-[#FAF7F2] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+                <th className="py-2.5 px-5 whitespace-nowrap">Timestamp (UTC)</th>
+                <th className="py-2.5 px-4 whitespace-nowrap">Action</th>
+                <th className="py-2.5 px-4 whitespace-nowrap">Actor</th>
+                <th className="py-2.5 px-5">Reason</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#E6DDD0] text-xs">
+              {events.map((evt) => (
+                <tr key={evt.id} className="hover:bg-[#FAF7F2]">
+                  <td className="py-3 px-5 font-mono text-[#5A4F47] whitespace-nowrap">
+                    {evt.createdAt.slice(0, 19).replace('T', ' ')}
+                  </td>
+                  <td className="py-3 px-4 font-mono font-medium text-[#1C1714] whitespace-nowrap">
+                    {evt.action}
+                  </td>
+                  <td className="py-3 px-4 text-[#3E352F] whitespace-nowrap">{evt.actorType}</td>
+                  <td className="py-3 px-5 text-[#5A4F47]">{evt.reason ?? '—'}</td>
+                </tr>
+              ))}
+              {events.length === 0 && (
+                <tr>
+                  <td colSpan={4} className="py-6 px-5 text-center text-[#5A4F47]">
+                    No audit events recorded yet.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
         </div>
       </section>
     </>

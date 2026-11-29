@@ -1,0 +1,379 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { ArrowLeft, LogOut, MapPin, Plus, ShieldCheck, Trash2, User } from 'lucide-react';
+import {
+  ApiClientError,
+  authApi,
+  type AuthSessionUser,
+  type CustomerAddressDto,
+} from '../../lib/auth-client.ts';
+import { Button, StatusIndicator } from '../ui/Primitives.tsx';
+
+export interface AccountViewProps {
+  token: string | null;
+  user: AuthSessionUser | null;
+  onOpenAuthModal: () => void;
+  onSignOut: () => Promise<void>;
+  onUserUpdated: (patch: Partial<AuthSessionUser>) => void;
+  onNavigate: (path: string) => void;
+}
+
+export function AccountView({
+  token,
+  user,
+  onOpenAuthModal,
+  onSignOut,
+  onUserUpdated,
+  onNavigate,
+}: AccountViewProps) {
+  const [addresses, setAddresses] = useState<CustomerAddressDto[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
+
+  const [editName, setEditName] = useState(user?.name ?? '');
+  const [showAddForm, setShowAddForm] = useState(false);
+
+  // New India address form
+  const [label, setLabel] = useState('Home');
+  const [recipientName, setRecipientName] = useState(user?.name ?? '');
+  const [phone, setPhone] = useState(user?.phoneE164 ?? '');
+  const [line1, setLine1] = useState('');
+  const [landmark, setLandmark] = useState('');
+  const [city, setCity] = useState('');
+  const [stateCode, setStateCode] = useState('MH');
+  const [pinCode, setPinCode] = useState('');
+
+  const loadAccountData = useCallback(async () => {
+    if (!token) return;
+    setLoading(true);
+    setErrorMsg(null);
+    try {
+      const [profile, addrRes] = await Promise.all([
+        authApi.getProfile(token),
+        authApi.listAddresses(token),
+      ]);
+      setEditName(profile.name);
+      setRecipientName((prev) => prev || profile.name);
+      if (profile.phoneE164) setPhone((prev) => prev || profile.phoneE164!);
+      setAddresses(addrRes.addresses);
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : 'Unable to load account details.');
+    } finally {
+      setLoading(false);
+    }
+  }, [token]);
+
+  useEffect(() => {
+    void loadAccountData();
+  }, [loadAccountData]);
+
+  const handleSaveProfile = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    try {
+      const updated = await authApi.updateProfile(token, { name: editName });
+      onUserUpdated({ name: updated.name });
+      setNoticeMsg('Profile updated.');
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : 'Failed to update profile.');
+    }
+  };
+
+  const handleAddAddress = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    try {
+      const created = await authApi.createAddress(token, {
+        label,
+        recipientName,
+        phone,
+        line1,
+        landmark: landmark || undefined,
+        city,
+        stateCode,
+        pinCode,
+      });
+      setAddresses((prev) => [created, ...prev]);
+      setShowAddForm(false);
+      setLine1('');
+      setLandmark('');
+      setCity('');
+      setPinCode('');
+      setNoticeMsg('Indian delivery address saved.');
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : 'Could not save address.');
+    }
+  };
+
+  const handleDeleteAddress = async (addressId: string) => {
+    if (!token) return;
+    setErrorMsg(null);
+    try {
+      await authApi.deleteAddress(token, addressId);
+      setAddresses((prev) => prev.filter((a) => a.id !== addressId));
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : 'Could not remove address.');
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#FAF7F2] text-[#1C1714]">
+      <header className="border-b border-[#DFD6C7] bg-white">
+        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4 sm:px-6">
+          <button
+            type="button"
+            onClick={() => onNavigate('/')}
+            className="inline-flex items-center gap-2 text-xs font-medium text-[#5A4F47] hover:text-[#7C2D12] cursor-pointer"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Back to CHINTAMANI</span>
+          </button>
+          <span className="font-display text-xl font-semibold tracking-[0.16em] text-[#7C2D12]">
+            CHINTAMANI
+          </span>
+          {user ? (
+            <Button variant="secondary" size="sm" onClick={() => void onSignOut()}>
+              <LogOut className="h-3.5 w-3.5" />
+              <span>Sign Out</span>
+            </Button>
+          ) : (
+            <Button variant="primary" size="sm" onClick={onOpenAuthModal}>
+              Sign In
+            </Button>
+          )}
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-5xl px-4 sm:px-6 py-10 space-y-8">
+        {!user || !token ? (
+          <section className="border border-[#DFD6C7] bg-white p-10 text-center space-y-4">
+            <User className="mx-auto h-8 w-8 text-[#9A6B2F]" />
+            <h1 className="font-display text-3xl font-semibold text-[#1C1714]">
+              Your CHINTAMANI Account
+            </h1>
+            <p className="mx-auto max-w-md text-sm text-[#5A4F47]">
+              Sign in with your Indian mobile number (+91 OTP) or email to manage your saved delivery addresses and order history.
+            </p>
+            <Button variant="primary" size="md" onClick={onOpenAuthModal}>
+              Sign In or Create Account
+            </Button>
+          </section>
+        ) : (
+          <>
+            <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#DFD6C7] pb-5">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
+                  Verified Account &middot; Ownership-Scoped DAL
+                </p>
+                <h1 className="mt-1 font-display text-3xl font-semibold text-[#1C1714]">
+                  Namaste, {user.name}
+                </h1>
+              </div>
+              <StatusIndicator
+                tone="nominal"
+                label={user.phoneE164 ? `Verified · ${user.phoneE164}` : `Signed in · ${user.email}`}
+              />
+            </div>
+
+            {errorMsg && (
+              <div className="border-l-2 border-[#991B1B] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]">
+                {errorMsg}
+              </div>
+            )}
+            {noticeMsg && (
+              <div className="border-l-2 border-[#2D5A3D] bg-[#F2F7F4] px-4 py-3 text-sm text-[#2D5A3D]">
+                {noticeMsg}
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+              {/* Profile Card */}
+              <section className="border border-[#DFD6C7] bg-white p-6 space-y-4">
+                <div className="flex items-center gap-2 text-sm font-semibold text-[#1C1714]">
+                  <ShieldCheck className="h-4 w-4 text-[#2D5A3D]" />
+                  <h2>Account Profile</h2>
+                </div>
+                <form onSubmit={handleSaveProfile} className="space-y-3.5">
+                  <div>
+                    <label className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+                      Display Name
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      minLength={2}
+                      value={editName}
+                      onChange={(e) => setEditName(e.target.value)}
+                      className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-sm text-[#1C1714] focus:border-[#7C2D12] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                  {user.email && (
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+                        Email
+                      </p>
+                      <p className="mt-0.5 text-sm text-[#3E352F]">{user.email}</p>
+                    </div>
+                  )}
+                  {user.phoneE164 && (
+                    <div>
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+                        Mobile (+91)
+                      </p>
+                      <p className="mt-0.5 font-mono text-sm text-[#3E352F]">{user.phoneE164}</p>
+                    </div>
+                  )}
+                  <Button type="submit" variant="secondary" size="sm" className="w-full">
+                    Save Name
+                  </Button>
+                </form>
+              </section>
+
+              {/* Saved India Addresses */}
+              <section className="lg:col-span-2 border border-[#DFD6C7] bg-white p-6 space-y-5">
+                <div className="flex items-center justify-between border-b border-[#E6DDD0] pb-4">
+                  <div className="flex items-center gap-2">
+                    <MapPin className="h-4 w-4 text-[#7C2D12]" />
+                    <h2 className="text-sm font-semibold text-[#1C1714]">
+                      Saved India Delivery Addresses
+                    </h2>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setShowAddForm((prev) => !prev)}
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>{showAddForm ? 'Cancel' : 'Add Address'}</span>
+                  </Button>
+                </div>
+
+                {showAddForm && (
+                  <form
+                    onSubmit={handleAddAddress}
+                    className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 border border-[#DFD6C7] bg-[#FAF7F2] p-4"
+                  >
+                    <input
+                      type="text"
+                      required
+                      value={label}
+                      onChange={(e) => setLabel(e.target.value)}
+                      placeholder="Label (Home / Temple / Office)"
+                      className="border border-[#C6B9A6] bg-white px-3 py-2 text-sm"
+                    />
+                    <input
+                      type="text"
+                      required
+                      value={recipientName}
+                      onChange={(e) => setRecipientName(e.target.value)}
+                      placeholder="Recipient full name"
+                      className="border border-[#C6B9A6] bg-white px-3 py-2 text-sm"
+                    />
+                    <input
+                      type="tel"
+                      required
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      placeholder="+91 98765 43210"
+                      className="border border-[#C6B9A6] bg-white px-3 py-2 text-sm font-mono"
+                    />
+                    <input
+                      type="text"
+                      required
+                      maxLength={6}
+                      value={pinCode}
+                      onChange={(e) => setPinCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                      placeholder="6-digit PIN code (e.g. 400001)"
+                      className="border border-[#C6B9A6] bg-white px-3 py-2 text-sm font-mono"
+                    />
+                    <input
+                      type="text"
+                      required
+                      value={line1}
+                      onChange={(e) => setLine1(e.target.value)}
+                      placeholder="House / Flat, Street Address"
+                      className="sm:col-span-2 border border-[#C6B9A6] bg-white px-3 py-2 text-sm"
+                    />
+                    <input
+                      type="text"
+                      value={landmark}
+                      onChange={(e) => setLandmark(e.target.value)}
+                      placeholder="Nearby Landmark (optional)"
+                      className="sm:col-span-2 border border-[#C6B9A6] bg-white px-3 py-2 text-sm"
+                    />
+                    <input
+                      type="text"
+                      required
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      placeholder="City (e.g. Mumbai)"
+                      className="border border-[#C6B9A6] bg-white px-3 py-2 text-sm"
+                    />
+                    <input
+                      type="text"
+                      required
+                      maxLength={2}
+                      value={stateCode}
+                      onChange={(e) => setStateCode(e.target.value.toUpperCase().slice(0, 2))}
+                      placeholder="State Code (e.g. MH, DL, KA)"
+                      className="border border-[#C6B9A6] bg-white px-3 py-2 text-sm font-mono uppercase"
+                    />
+                    <div className="sm:col-span-2 flex justify-end">
+                      <Button type="submit" variant="primary" size="sm">
+                        Save Delivery Address
+                      </Button>
+                    </div>
+                  </form>
+                )}
+
+                {loading ? (
+                  <p className="text-sm text-[#5A4F47]">Loading your addresses...</p>
+                ) : addresses.length === 0 ? (
+                  <p className="text-sm text-[#5A4F47] py-4">
+                    No saved addresses yet. Add a delivery address with a 6-digit Indian PIN code and landmark.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-[#E6DDD0]">
+                    {addresses.map((addr) => (
+                      <li key={addr.id} className="py-4 flex items-start justify-between gap-4">
+                        <div className="space-y-0.5 text-sm">
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-[#1C1714]">{addr.recipientName}</span>
+                            <span className="font-mono text-[11px] uppercase tracking-wider text-[#9A6B2F]">
+                              [{addr.label}]
+                            </span>
+                          </div>
+                          <p className="text-[#3E352F]">{addr.line1}</p>
+                          {addr.landmark && (
+                            <p className="text-xs text-[#5A4F47]">Landmark: {addr.landmark}</p>
+                          )}
+                          <p className="text-[#3E352F]">
+                            {addr.city}, {addr.stateCode} &mdash;{' '}
+                            <span className="font-mono">{addr.pinCode}</span>
+                          </p>
+                          <p className="font-mono text-xs text-[#5A4F47]">{addr.phoneE164}</p>
+                        </div>
+                        <button
+                          type="button"
+                          aria-label={`Delete ${addr.label} address`}
+                          onClick={() => void handleDeleteAddress(addr.id)}
+                          className="p-1.5 text-[#786B60] hover:text-[#991B1B] cursor-pointer"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </div>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

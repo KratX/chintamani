@@ -11,13 +11,25 @@ import { requestContextMiddleware } from './src/middleware/request-context.ts';
 import {
   createRateLimiterFromEnv,
   createRateLimitMiddleware,
+  type RateLimiter,
 } from './src/adapters/rate-limiter.ts';
+import { createSmsProviderFromEnv, type SmsProvider } from './src/adapters/sms-provider.ts';
 import { closeDatabasePool } from './src/db/index.ts';
+import { CustomerDataAccessLayer } from './src/dal/customer-dal.ts';
+import { createAuthRouter } from './src/routes/auth-routes.ts';
+import { AuthService } from './src/services/auth-service.ts';
+import { createAuthStoreFromEnv, type AuthStore } from './src/services/auth-store.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-export function createApp() {
+export interface CreateAppOptions {
+  authStore?: AuthStore;
+  rateLimiter?: RateLimiter;
+  smsProvider?: SmsProvider;
+}
+
+export function createApp(options: CreateAppOptions = {}) {
   const env = getEnv();
   const app = express();
 
@@ -47,7 +59,17 @@ export function createApp() {
     }),
   );
 
-  const rateLimiter = createRateLimiterFromEnv(env);
+  const rateLimiter = options.rateLimiter ?? createRateLimiterFromEnv(env);
+  const authStore = options.authStore ?? createAuthStoreFromEnv(env);
+  const smsProvider = options.smsProvider ?? createSmsProviderFromEnv(env);
+  const authService = new AuthService({
+    store: authStore,
+    rateLimiter,
+    smsProvider,
+    env,
+  });
+  const customerDal = new CustomerDataAccessLayer(authStore);
+
   const apiLimiter = createRateLimitMiddleware({
     scope: 'api-public',
     limit: 120,
@@ -71,9 +93,11 @@ export function createApp() {
         timezone: env.STORE_TIMEZONE,
         integrations: {
           databaseConfigured: Boolean(env.DATABASE_URL),
+          authStoreBackend: authStore.backend,
           redisConfigured: Boolean(env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN),
           rateLimiterBackend: rateLimiter.backend,
           authConfigured: Boolean(env.BETTER_AUTH_SECRET),
+          googleOAuthConfigured: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
           imageKitConfigured: Boolean(env.IMAGEKIT_PUBLIC_KEY && env.IMAGEKIT_URL_ENDPOINT),
           privateStorageConfigured: Boolean(env.B2_BUCKET_NAME && env.B2_S3_ENDPOINT),
           kafkaEnabled: env.KAFKA_ENABLED && Boolean(env.KAFKA_BROKERS),
@@ -86,6 +110,9 @@ export function createApp() {
       req.correlationId ?? 'unknown',
     );
   });
+
+  // Stage 3 Identity, Phone OTP, Owner Admin MFA & Ownership-Scoped DAL routes
+  app.use('/api/v1', createAuthRouter(authService, customerDal));
 
   // Catch-all 404 for unknown API paths so they return JSON instead of HTML
   app.use('/api', (req: Request, res: Response) => {

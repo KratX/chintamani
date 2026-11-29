@@ -14,6 +14,7 @@ import {
   ShoppingBag,
   Sparkles,
   Trash2,
+  User,
   X,
 } from 'lucide-react';
 import {
@@ -24,6 +25,7 @@ import {
   type SeedProduct,
   type SeedVariant,
 } from '../../data/seed-catalog-preview.ts';
+import type { AuthSessionUser } from '../../lib/auth-client.ts';
 import { formatInrMinor, type AppRoute } from '../../lib/format-inr.ts';
 import { Button, PriceDisplay, SectionHeader, StatusIndicator } from '../ui/Primitives.tsx';
 
@@ -45,6 +47,8 @@ export interface StorefrontShellProps {
   route: Extract<AppRoute, { view: 'storefront-home' | 'storefront-shop' | 'storefront-product' }>;
   bagItems: BagLineItem[];
   bagOpen: boolean;
+  currentUser: AuthSessionUser | null;
+  onOpenAuthModal: () => void;
   onSetBagOpen: (open: boolean) => void;
   onAddToBag: (product: SeedProduct, variant: SeedVariant, quantity: number) => void;
   onUpdateBagQty: (variantId: string, delta: number) => void;
@@ -58,6 +62,8 @@ export function StorefrontShell({
   route,
   bagItems,
   bagOpen,
+  currentUser,
+  onOpenAuthModal,
   onSetBagOpen,
   onAddToBag,
   onUpdateBagQty,
@@ -185,6 +191,15 @@ export function StorefrontShell({
 
             <button
               type="button"
+              onClick={() => (currentUser ? navigateAndClose('/account') : onOpenAuthModal())}
+              className="hidden sm:inline-flex items-center gap-1.5 text-[12px] font-medium tracking-wide text-[#3E352F] hover:text-[#7C2D12] transition-colors cursor-pointer"
+            >
+              <User className="h-[15px] w-[15px]" />
+              <span>{currentUser ? currentUser.name.split(' ')[0] : 'Sign In'}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => navigateAndClose('/admin')}
               className="hidden sm:inline-flex items-center text-[12px] font-medium tracking-wide text-[#5A4F47] hover:text-[#7C2D12] transition-colors cursor-pointer"
             >
@@ -306,6 +321,20 @@ export function StorefrontShell({
                 ))}
               </div>
               <div className="border-t border-[#E6DDD0] pt-4 space-y-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    if (currentUser) {
+                      navigateAndClose('/account');
+                    } else {
+                      onOpenAuthModal();
+                    }
+                  }}
+                  className="block w-full text-left py-1 text-[#1C1714] cursor-pointer"
+                >
+                  {currentUser ? `Account (${currentUser.name})` : 'Sign In / Create Account'}
+                </button>
                 <button type="button" onClick={() => navigateAndClose('/admin')} className="block w-full text-left py-1 text-[#7C2D12] cursor-pointer">
                   Owner Admin Console
                 </button>

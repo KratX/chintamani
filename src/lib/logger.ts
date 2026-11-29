@@ -37,6 +37,12 @@ export const REDACTED_LOG_PATHS = [
   '*.databaseUrl',
   'redisToken',
   '*.redisToken',
+  'totpCode',
+  '*.totpCode',
+  'recoveryCode',
+  '*.recoveryCode',
+  'mfaSecret',
+  '*.mfaSecret',
 ];
 
 export function createLogger(level?: string) {
