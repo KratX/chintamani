@@ -1,0 +1,162 @@
+import 'dotenv/config';
+import express, { type NextFunction, type Request, type Response } from 'express';
+import helmet from 'helmet';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { createServer as createViteServer } from 'vite';
+import { getEnv } from './src/lib/env.ts';
+import { logger } from './src/lib/logger.ts';
+import { sendError, sendSuccess } from './src/lib/api-response.ts';
+import { requestContextMiddleware } from './src/middleware/request-context.ts';
+import {
+  createRateLimiterFromEnv,
+  createRateLimitMiddleware,
+} from './src/adapters/rate-limiter.ts';
+import { closeDatabasePool } from './src/db/index.ts';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+export function createApp() {
+  const env = getEnv();
+  const app = express();
+
+  // Trust proxy headers in Cloud Run / reverse proxy environments
+  app.set('trust proxy', 1);
+
+  // Security headers (frameguard disabled so preview iframe renders cleanly; CSP tightened in Stage 12)
+  app.use(
+    helmet({
+      frameguard: false,
+      contentSecurityPolicy: false,
+      crossOriginEmbedderPolicy: false,
+    }),
+  );
+
+  app.use(requestContextMiddleware);
+
+  // Parse JSON for standard API routes while preserving raw body buffer for future payment webhooks
+  app.use(
+    express.json({
+      limit: '1mb',
+      verify: (req, _res, buf) => {
+        if ((req as Request).originalUrl?.startsWith('/api/v1/webhooks/')) {
+          (req as Request & { rawBody?: Buffer }).rawBody = buf;
+        }
+      },
+    }),
+  );
+
+  const rateLimiter = createRateLimiterFromEnv(env);
+  const apiLimiter = createRateLimitMiddleware({
+    scope: 'api-public',
+    limit: 120,
+    windowSeconds: 60,
+    limiter: rateLimiter,
+  });
+
+  app.use('/api/v1', apiLimiter);
+
+  // Safe public liveness/readiness endpoint — never exposes secrets, URLs, or credentials
+  app.get('/api/v1/health', (req: Request, res: Response) => {
+    res.setHeader('Cache-Control', 'no-store');
+    sendSuccess(
+      res,
+      200,
+      {
+        status: 'ok',
+        storeName: env.STORE_NAME,
+        environment: env.APP_ENV,
+        currency: env.STORE_CURRENCY,
+        timezone: env.STORE_TIMEZONE,
+        integrations: {
+          databaseConfigured: Boolean(env.DATABASE_URL),
+          redisConfigured: Boolean(env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN),
+          rateLimiterBackend: rateLimiter.backend,
+          authConfigured: Boolean(env.BETTER_AUTH_SECRET),
+          imageKitConfigured: Boolean(env.IMAGEKIT_PUBLIC_KEY && env.IMAGEKIT_URL_ENDPOINT),
+          privateStorageConfigured: Boolean(env.B2_BUCKET_NAME && env.B2_S3_ENDPOINT),
+          kafkaEnabled: env.KAFKA_ENABLED && Boolean(env.KAFKA_BROKERS),
+          qstashConfigured: Boolean(env.QSTASH_TOKEN),
+          paymentProvider: env.PAYMENT_PROVIDER,
+          smsProvider: env.SMS_PROVIDER,
+          aiEnabled: env.AI_ENABLED && Boolean(env.GEMINI_API_KEY),
+        },
+      },
+      req.correlationId ?? 'unknown',
+    );
+  });
+
+  // Catch-all 404 for unknown API paths so they return JSON instead of HTML
+  app.use('/api', (req: Request, res: Response) => {
+    sendError(res, 404, 'NOT_FOUND', 'API endpoint not found.', req.correlationId ?? 'unknown');
+  });
+
+  // Centralized error boundary — never leaks stack traces or raw SQL errors to clients
+  app.use((err: Error, req: Request, res: Response, _next: NextFunction) => {
+    logger.error(
+      {
+        correlationId: req.correlationId,
+        path: req.path,
+        errorName: err.name,
+        message: err.message,
+      },
+      'Unhandled Express error',
+    );
+    sendError(
+      res,
+      500,
+      'INTERNAL_ERROR',
+      'An unexpected error occurred. Please try again later.',
+      req.correlationId ?? 'unknown',
+    );
+  });
+
+  return app;
+}
+
+async function startServer() {
+  const env = getEnv();
+  const app = createApp();
+
+  if (env.NODE_ENV !== 'production') {
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: 'spa',
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.resolve(__dirname, 'dist');
+    app.use(express.static(distDir));
+    app.get('*', (_req, res) => {
+      res.sendFile(path.join(distDir, 'index.html'));
+    });
+  }
+
+  const server = app.listen(env.PORT, '0.0.0.0', () => {
+    logger.info({ port: env.PORT, env: env.APP_ENV }, 'Server started');
+  });
+
+  // Graceful SIGTERM/SIGINT shutdown (drains Neon pg.Pool cleanly)
+  const shutdown = async (signal: string) => {
+    logger.info({ signal }, 'Shutting down server gracefully');
+    server.close(async () => {
+      await closeDatabasePool();
+      process.exit(0);
+    });
+  };
+
+  process.on('SIGTERM', () => void shutdown('SIGTERM'));
+  process.on('SIGINT', () => void shutdown('SIGINT'));
+}
+
+// Only start listening when executed directly (allows unit/integration tests to import createApp)
+const isDirectRun =
+  process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename);
+
+if (isDirectRun) {
+  startServer().catch((err) => {
+    logger.fatal({ message: err instanceof Error ? err.message : String(err) }, 'Server failed to start');
+    process.exit(1);
+  });
+}
