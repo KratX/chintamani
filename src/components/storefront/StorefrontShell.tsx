@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -26,7 +26,9 @@ import {
   type SeedVariant,
 } from '../../data/seed-catalog-preview.ts';
 import type { AuthSessionUser } from '../../lib/auth-client.ts';
+import { catalogApi, resolveCatalogImage } from '../../lib/catalog-client.ts';
 import { formatInrMinor, type AppRoute } from '../../lib/format-inr.ts';
+import type { CatalogBundle, CatalogProduct } from '../../services/catalog-store.ts';
 import { Button, PriceDisplay, SectionHeader, StatusIndicator } from '../ui/Primitives.tsx';
 
 export interface BagLineItem {
@@ -74,9 +76,29 @@ export function StorefrontShell({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [apiSearchResults, setApiSearchResults] = useState<CatalogProduct[] | null>(null);
 
   const categories = useMemo(() => getPublicCategories(), []);
   const allPublicProducts = useMemo(() => getPublicProducts(), []);
+
+  useEffect(() => {
+    if (!searchOpen) return;
+    let active = true;
+    const timer = setTimeout(() => {
+      catalogApi
+        .searchPublicProducts({ q: searchQuery.trim() || undefined })
+        .then((res) => {
+          if (active) setApiSearchResults(res.products);
+        })
+        .catch(() => {
+          if (active) setApiSearchResults(null);
+        });
+    }, 140);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [searchOpen, searchQuery]);
 
   const totalBagCount = useMemo(
     () => bagItems.reduce((sum, item) => sum + item.quantity, 0),
@@ -88,16 +110,37 @@ export function StorefrontShell({
   );
 
   const searchResults = useMemo(() => {
+    if (apiSearchResults) {
+      return apiSearchResults.map((p) => ({
+        id: p.id,
+        slug: p.slug,
+        title: p.title,
+        categoryName: p.categoryName,
+        image: resolveCatalogImage(p.imageKey, p.imageUrl),
+        imageAlt: p.imageAlt,
+        mrpMinor: p.variants[0]?.mrpMinor ?? 0,
+      }));
+    }
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return allPublicProducts;
-    return allPublicProducts.filter(
-      (p) =>
-        p.title.toLowerCase().includes(q) ||
-        p.categoryName.toLowerCase().includes(q) ||
-        p.materialSummary.toLowerCase().includes(q) ||
-        p.occasionTags.some((tag) => tag.toLowerCase().includes(q)),
-    );
-  }, [allPublicProducts, searchQuery]);
+    const filtered = !q
+      ? allPublicProducts
+      : allPublicProducts.filter(
+          (p) =>
+            p.title.toLowerCase().includes(q) ||
+            p.categoryName.toLowerCase().includes(q) ||
+            p.materialSummary.toLowerCase().includes(q) ||
+            p.occasionTags.some((tag) => tag.toLowerCase().includes(q)),
+        );
+    return filtered.map((p) => ({
+      id: p.id,
+      slug: p.slug,
+      title: p.title,
+      categoryName: p.categoryName,
+      image: p.image,
+      imageAlt: p.imageAlt,
+      mrpMinor: p.variants[0].mrpMinor,
+    }));
+  }, [allPublicProducts, apiSearchResults, searchQuery]);
 
   const navigateAndClose = (path: string) => {
     setMobileMenuOpen(false);
@@ -200,6 +243,16 @@ export function StorefrontShell({
 
             <button
               type="button"
+              onClick={() => navigateAndClose('/downloads')}
+              className="inline-flex items-center gap-1.5 text-[12px] font-medium tracking-wide text-[#7C2D12] hover:text-[#5C1F0B] transition-colors cursor-pointer"
+              title="Download latest changed files (.zip) and blueprint"
+            >
+              <FolderArchive className="h-[15px] w-[15px]" />
+              <span className="hidden sm:inline">Downloads</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => navigateAndClose('/admin')}
               className="hidden sm:inline-flex items-center text-[12px] font-medium tracking-wide text-[#5A4F47] hover:text-[#7C2D12] transition-colors cursor-pointer"
             >
@@ -265,7 +318,7 @@ export function StorefrontShell({
                       </p>
                       <p className="text-sm font-medium text-[#1C1714] truncate">{product.title}</p>
                       <p className="font-mono tabular-nums text-xs text-[#5A4F47]">
-                        {formatInrMinor(product.variants[0].mrpMinor)}
+                        {formatInrMinor(product.mrpMinor)}
                       </p>
                     </div>
                   </button>
@@ -803,61 +856,135 @@ function ShopCatalogView({
 }) {
   const categories = useMemo(() => getPublicCategories(), []);
   const products = useMemo(() => getPublicProducts(selectedCategory), [selectedCategory]);
+  const [bundles, setBundles] = useState<CatalogBundle[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    catalogApi
+      .listPublicBundles()
+      .then((res) => {
+        if (active) setBundles(res.bundles);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-12 space-y-8">
-      <SectionHeader
-        eyebrow="CHINTAMANI Catalogue"
-        title={
-          selectedCategory
-            ? categories.find((c) => c.slug === selectedCategory)?.name ?? 'Sacred Craft'
-            : 'All Sacred Craft'
-        }
-        description="Filter across our four active devotional product families. Draft categories remain hidden until owner publication."
-      />
+    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-12 space-y-12">
+      <div className="space-y-8">
+        <SectionHeader
+          eyebrow="CHINTAMANI Catalogue"
+          title={
+            selectedCategory
+              ? categories.find((c) => c.slug === selectedCategory)?.name ?? 'Sacred Craft'
+              : 'All Sacred Craft'
+          }
+          description="Filter across our four active devotional product families. Draft categories remain hidden until owner publication."
+        />
 
-      {/* Architectural Hairline Filter Bar (Zero Pill Spam) */}
-      <div className="flex flex-wrap items-center gap-2 border-b border-[#DFD6C7] pb-4" role="tablist" aria-label="Filter by category">
-        <button
-          type="button"
-          onClick={() => onNavigate('/shop')}
-          className={`px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.12em] border transition-colors cursor-pointer ${
-            !selectedCategory
-              ? 'border-[#7C2D12] bg-[#7C2D12] text-white'
-              : 'border-[#DFD6C7] bg-white text-[#3E352F] hover:border-[#9A6B2F]'
-          }`}
-        >
-          All ({getPublicProducts().length})
-        </button>
-        {categories.map((cat) => {
-          const active = selectedCategory === cat.slug;
-          return (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => onNavigate(`/shop?category=${cat.slug}`)}
-              className={`px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.12em] border transition-colors cursor-pointer ${
-                active
-                  ? 'border-[#7C2D12] bg-[#7C2D12] text-white'
-                  : 'border-[#DFD6C7] bg-white text-[#3E352F] hover:border-[#9A6B2F]'
-              }`}
-            >
-              {cat.name}
-            </button>
-          );
-        })}
+        {/* Architectural Hairline Filter Bar (Zero Pill Spam) */}
+        <div className="flex flex-wrap items-center gap-2 border-b border-[#DFD6C7] pb-4" role="tablist" aria-label="Filter by category">
+          <button
+            type="button"
+            onClick={() => onNavigate('/shop')}
+            className={`px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.12em] border transition-colors cursor-pointer ${
+              !selectedCategory
+                ? 'border-[#7C2D12] bg-[#7C2D12] text-white'
+                : 'border-[#DFD6C7] bg-white text-[#3E352F] hover:border-[#9A6B2F]'
+            }`}
+          >
+            All ({getPublicProducts().length})
+          </button>
+          {categories.map((cat) => {
+            const active = selectedCategory === cat.slug;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => onNavigate(`/shop?category=${cat.slug}`)}
+                className={`px-3.5 py-2 text-xs font-semibold uppercase tracking-[0.12em] border transition-colors cursor-pointer ${
+                  active
+                    ? 'border-[#7C2D12] bg-[#7C2D12] text-white'
+                    : 'border-[#DFD6C7] bg-white text-[#3E352F] hover:border-[#9A6B2F]'
+                }`}
+              >
+                {cat.name}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-7">
+          {products.map((product) => (
+            <ProductCard
+              key={product.id}
+              product={product}
+              onOpen={() => onNavigate(`/product/${product.slug}`)}
+              onQuickAdd={() => onQuickAdd(product)}
+            />
+          ))}
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-7">
-        {products.map((product) => (
-          <ProductCard
-            key={product.id}
-            product={product}
-            onOpen={() => onNavigate(`/product/${product.slug}`)}
-            onQuickAdd={() => onQuickAdd(product)}
+      {/* Live Curated Ritual Sets & Bundles (API-backed from /api/v1/catalog/bundles) */}
+      {!selectedCategory && bundles.length > 0 && (
+        <section className="border-t border-[#DFD6C7] pt-10 space-y-6">
+          <SectionHeader
+            eyebrow="Curated Ritual Sets"
+            title="Fixed & Custom Puja Bundles"
+            description="Every ritual bundle maps directly to live component SKUs so inventory and dispatch dates remain accurate."
           />
-        ))}
-      </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {bundles.map((bundle) => (
+              <article
+                key={bundle.id}
+                className="border border-[#DFD6C7] bg-white p-6 flex flex-col justify-between gap-5"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-[11px] uppercase tracking-[0.14em] text-[#9A6B2F]">
+                      {bundle.bundleType === 'fixed' ? 'Fixed Set' : 'Custom Blessing Kit'}
+                    </span>
+                    {bundle.savingsMinor > 0 && (
+                      <span className="text-xs font-medium text-[#2D5A3D]">
+                        Save {formatInrMinor(bundle.savingsMinor)}
+                      </span>
+                    )}
+                  </div>
+                  <h3 className="font-display text-2xl font-semibold text-[#1C1714]">
+                    {bundle.title}
+                  </h3>
+                  <p className="text-xs leading-relaxed text-[#5A4F47]">{bundle.subtitle}</p>
+                  <ul className="pt-2 space-y-1.5 border-t border-[#E6DDD0]">
+                    {bundle.components.map((comp) => (
+                      <li key={comp.sellableUnitId} className="flex items-center gap-2 text-xs text-[#3E352F]">
+                        <Package className="h-3.5 w-3.5 text-[#9A6B2F] shrink-0" />
+                        <span>
+                          {comp.quantity}× {comp.titleSnapshot}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="flex items-baseline justify-between border-t border-[#E6DDD0] pt-4">
+                  <div className="flex items-baseline gap-2.5">
+                    <PriceDisplay minorPaise={bundle.priceMinor} />
+                    <span className="font-mono text-xs text-[#786B60] line-through">
+                      {formatInrMinor(bundle.compareAtMinor)}
+                    </span>
+                  </div>
+                  <span className="text-[11px] uppercase tracking-[0.12em] text-[#5A4F47]">
+                    {bundle.components.length} SKUs included
+                  </span>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
@@ -866,6 +993,64 @@ function ShopCatalogView({
  * Contiguous Purchase Module PDP (Sticky 4:3 Gallery Left + Sticky Purchase Module Right)
  * Incorporates Blueprint v3.3 clarity blocks: What's in the Box, Scale/Weight, Packaging & Care, Legal Metrology.
  */
+function mapCatalogProductToSeed(p: CatalogProduct): SeedProduct {
+  const lowestMrp = p.variants.reduce(
+    (min, v) => (v.mrpMinor < min ? v.mrpMinor : min),
+    p.variants[0]?.mrpMinor ?? 0
+  );
+  const budgetBand =
+    lowestMrp < 100000
+      ? 'Under ₹1,000'
+      : lowestMrp <= 250000
+        ? '₹1,000 – ₹2,500'
+        : 'Above ₹2,500';
+  const hasBackorder = p.variants.some((v) => v.stockState === 'backorder');
+  return {
+    id: p.id,
+    slug: p.slug,
+    categorySlug: p.categorySlug,
+    categoryName: p.categoryName,
+    title: p.title,
+    subtitle: p.subtitle,
+    image: resolveCatalogImage(p.imageKey, p.imageUrl),
+    imageAlt: p.imageAlt || p.title,
+    status: p.status === 'active' ? 'active' : 'draft',
+    isConceptualPlaceholder: true,
+    occasionTags: p.occasionTags,
+    budgetBand,
+    materialSummary: p.materialSummary,
+    dispatchNote: hasBackorder
+      ? 'Ships Mon–Sat from India (backorder variants hold full order until restock).'
+      : 'Dispatches Mon–Sat before 2:00 PM IST from our India sanctuary.',
+    whatsInTheBox: p.whatsInBox,
+    packagingAndCare: [
+      p.packagingNotes,
+      p.careInstructions,
+      p.truthfulnessNotice,
+    ].filter(Boolean),
+    legalMetrology: {
+      netQuantity: `${Math.max(1, p.whatsInBox.length)} unit(s)`,
+      countryOfOrigin: p.countryOfOrigin,
+      packerNote: p.packerDetails,
+    },
+    variants: p.variants.map((v) => ({
+      id: v.id,
+      sku: v.sku,
+      label: v.label,
+      mrpMinor: v.mrpMinor,
+      stockState:
+        v.stockState === 'backorder'
+          ? 'backorderable'
+          : v.stockState === 'out_of_stock'
+            ? 'out_of_stock'
+            : 'in_stock',
+      availableQty: v.availableQty,
+      weightGrams: p.weightGrams,
+      dimensionsMm: p.dimensionsSummary,
+    })),
+  };
+}
+
 function ProductDetailView({
   slug,
   onNavigate,
@@ -875,11 +1060,47 @@ function ProductDetailView({
   onNavigate: (path: string) => void;
   onAddToBag: (product: SeedProduct, variant: SeedVariant, quantity: number) => void;
 }) {
-  const product = useMemo(() => findPublicProductBySlug(slug), [slug]);
+  const staticProduct = useMemo(() => findPublicProductBySlug(slug), [slug]);
+  const [liveProduct, setLiveProduct] = useState<SeedProduct | null>(null);
+  const [loadingLive, setLoadingLive] = useState(false);
+
+  useEffect(() => {
+    if (staticProduct) {
+      setLiveProduct(null);
+      setLoadingLive(false);
+      return;
+    }
+    let active = true;
+    setLoadingLive(true);
+    catalogApi
+      .getPublicProductBySlug(slug)
+      .then((res) => {
+        if (active) setLiveProduct(mapCatalogProductToSeed(res));
+      })
+      .catch(() => {
+        if (active) setLiveProduct(null);
+      })
+      .finally(() => {
+        if (active) setLoadingLive(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [slug, staticProduct]);
+
+  const product = staticProduct ?? liveProduct;
   const [selectedVariantId, setSelectedVariantId] = useState<string>(
     product?.variants[0]?.id ?? '',
   );
   const [quantity, setQuantity] = useState(1);
+
+  if (loadingLive && !product) {
+    return (
+      <div className="mx-auto max-w-3xl px-6 py-20 text-center text-sm text-[#5A4F47]">
+        Loading craft details...
+      </div>
+    );
+  }
 
   if (!product) {
     return (

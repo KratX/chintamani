@@ -176,3 +176,161 @@ export const customerAddresses = pgTable(
   },
   (table) => [index('idx_customer_addresses_user_id').on(table.userId)],
 );
+
+// ============================================================================
+// Stage 4 — Catalogue, Variants, sellable_units, Bundles & Collections
+// ============================================================================
+
+export const categories = pgTable(
+  'categories',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    slug: text('slug').notNull(),
+    name: text('name').notNull(),
+    description: text('description').notNull().default(''),
+    status: text('status').notNull().default('draft'), // 'active' | 'draft' | 'archived'
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('uq_categories_slug').on(table.slug),
+    index('idx_categories_status').on(table.status),
+  ],
+);
+
+export const products = pgTable(
+  'products',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    categoryId: uuid('category_id')
+      .notNull()
+      .references(() => categories.id, { onDelete: 'restrict' }),
+    slug: text('slug').notNull(),
+    title: text('title').notNull(),
+    subtitle: text('subtitle').notNull().default(''),
+    materialSummary: text('material_summary').notNull().default(''),
+    status: text('status').notNull().default('draft'), // 'active' | 'draft' | 'archived'
+    occasionTags: jsonb('occasion_tags').$type<string[]>().notNull().default([]),
+    whatsInBox: jsonb('whats_in_box').$type<string[]>().notNull().default([]),
+    dimensionsSummary: text('dimensions_summary').notNull().default(''),
+    weightGrams: integer('weight_grams').notNull().default(0),
+    packagingNotes: text('packaging_notes').notNull().default(''),
+    careInstructions: text('care_instructions').notNull().default(''),
+    countryOfOrigin: text('country_of_origin').notNull().default('India'),
+    packerDetails: text('packer_details').notNull().default('CHINTAMANI Crafts, India'),
+    hsnCode: text('hsn_code').notNull().default('8306'),
+    gstRateBps: integer('gst_rate_bps').notNull().default(0), // e.g., 1200 = 12%
+    truthfulnessNotice: text('truthfulness_notice').notNull().default(''),
+    imageUrl: text('image_url').notNull().default(''),
+    imageAlt: text('image_alt').notNull().default(''),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('uq_products_slug').on(table.slug),
+    index('idx_products_category_status').on(table.categoryId, table.status),
+  ],
+);
+
+export const productVariants = pgTable(
+  'product_variants',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    sku: text('sku').notNull(),
+    label: text('label').notNull(),
+    mrpMinor: integer('mrp_minor').notNull(), // Integer paise (tax-inclusive MRP)
+    compareAtMinor: integer('compare_at_minor'),
+    stockState: text('stock_state').notNull().default('in_stock'), // 'in_stock' | 'backorder' | 'out_of_stock'
+    availableQty: integer('available_qty').notNull().default(0),
+    backorderRestockDate: text('backorder_restock_date'), // YYYY-MM-DD when backorderable
+    isDefault: boolean('is_default').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('uq_product_variants_sku').on(table.sku),
+    index('idx_product_variants_product_id').on(table.productId),
+  ],
+);
+
+/**
+ * Canonical lockable inventory unit bridged 1:1 with product_variants.
+ * Bundles and Stage 5 Inventory Ledger lock ascending `sellable_units.id` to prevent deadlocks.
+ */
+export const sellableUnits = pgTable(
+  'sellable_units',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    sku: text('sku').notNull(),
+    unitType: text('unit_type').notNull().default('variant'),
+    variantId: uuid('variant_id')
+      .notNull()
+      .references(() => productVariants.id, { onDelete: 'cascade' }),
+    titleSnapshot: text('title_snapshot').notNull(),
+    active: boolean('active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('uq_sellable_units_sku').on(table.sku),
+    uniqueIndex('uq_sellable_units_variant_id').on(table.variantId),
+  ],
+);
+
+export const bundles = pgTable(
+  'bundles',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    slug: text('slug').notNull(),
+    title: text('title').notNull(),
+    subtitle: text('subtitle').notNull().default(''),
+    bundleType: text('bundle_type').notNull().default('fixed'), // 'fixed' | 'custom_kit'
+    status: text('status').notNull().default('active'), // 'active' | 'draft' | 'archived'
+    priceMinor: integer('price_minor').notNull(),
+    compareAtMinor: integer('compare_at_minor'),
+    occasionTags: jsonb('occasion_tags').$type<string[]>().notNull().default([]),
+    imageUrl: text('image_url').notNull().default(''),
+    imageAlt: text('image_alt').notNull().default(''),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('uq_bundles_slug').on(table.slug),
+    index('idx_bundles_status').on(table.status),
+  ],
+);
+
+export const bundleComponents = pgTable(
+  'bundle_components',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    bundleId: uuid('bundle_id')
+      .notNull()
+      .references(() => bundles.id, { onDelete: 'cascade' }),
+    sellableUnitId: uuid('sellable_unit_id')
+      .notNull()
+      .references(() => sellableUnits.id, { onDelete: 'restrict' }),
+    quantity: integer('quantity').notNull().default(1),
+    isOptional: boolean('is_optional').notNull().default(false),
+  },
+  (table) => [index('idx_bundle_components_bundle_id').on(table.bundleId)],
+);
+
+export const collections = pgTable(
+  'collections',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    slug: text('slug').notNull(),
+    title: text('title').notNull(),
+    description: text('description').notNull().default(''),
+    status: text('status').notNull().default('active'), // 'active' | 'draft'
+    productIds: jsonb('product_ids').$type<string[]>().notNull().default([]),
+    sortOrder: integer('sort_order').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex('uq_collections_slug').on(table.slug)],
+);

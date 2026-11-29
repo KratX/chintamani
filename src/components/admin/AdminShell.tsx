@@ -24,6 +24,8 @@ import {
 } from '../../lib/auth-client.ts';
 import { formatInrMinor } from '../../lib/format-inr.ts';
 import { Button, StatusIndicator } from '../ui/Primitives.tsx';
+import { AdminCatalogueWorkspace } from './AdminCatalogueWorkspace.tsx';
+import { AdminBundlesWorkspace } from './AdminBundlesWorkspace.tsx';
 
 export interface AdminShellProps {
   activeModuleSlug: string;
@@ -246,6 +248,10 @@ export function AdminShell({
         <main className="flex-1 px-5 py-7 lg:px-8 max-w-6xl w-full mx-auto space-y-6">
           {activeModule.slug === 'overview' ? (
             <OverviewWorkspace onSelectModule={handleSelectModule} />
+          ) : activeModule.slug === 'catalogue' ? (
+            <AdminCatalogueWorkspace authToken={authToken} onSelectModule={handleSelectModule} />
+          ) : activeModule.slug === 'bundles' ? (
+            <AdminBundlesWorkspace authToken={authToken} />
           ) : activeModule.slug === 'audit-logs' ? (
             <AuditLogsWorkspace overview={securityOverview} onSelectModule={handleSelectModule} />
           ) : (

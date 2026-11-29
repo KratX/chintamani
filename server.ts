@@ -17,14 +17,17 @@ import { createSmsProviderFromEnv, type SmsProvider } from './src/adapters/sms-p
 import { closeDatabasePool } from './src/db/index.ts';
 import { CustomerDataAccessLayer } from './src/dal/customer-dal.ts';
 import { createAuthRouter } from './src/routes/auth-routes.ts';
+import { createCatalogRouter } from './src/routes/catalog-routes.ts';
 import { AuthService } from './src/services/auth-service.ts';
 import { createAuthStoreFromEnv, type AuthStore } from './src/services/auth-store.ts';
+import { CatalogStore } from './src/services/catalog-store.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 export interface CreateAppOptions {
   authStore?: AuthStore;
+  catalogStore?: CatalogStore;
   rateLimiter?: RateLimiter;
   smsProvider?: SmsProvider;
 }
@@ -61,6 +64,7 @@ export function createApp(options: CreateAppOptions = {}) {
 
   const rateLimiter = options.rateLimiter ?? createRateLimiterFromEnv(env);
   const authStore = options.authStore ?? createAuthStoreFromEnv(env);
+  const catalogStore = options.catalogStore ?? new CatalogStore();
   const smsProvider = options.smsProvider ?? createSmsProviderFromEnv(env);
   const authService = new AuthService({
     store: authStore,
@@ -113,6 +117,12 @@ export function createApp(options: CreateAppOptions = {}) {
 
   // Stage 3 Identity, Phone OTP, Owner Admin MFA & Ownership-Scoped DAL routes
   app.use('/api/v1', createAuthRouter(authService, customerDal));
+
+  // Stage 4 Catalogue, sellable_units, Bundles, Search, Bulk CSV & Media Adapters
+  app.use(
+    '/api/v1',
+    createCatalogRouter({ catalogStore, authService, authStore, env }),
+  );
 
   // Catch-all 404 for unknown API paths so they return JSON instead of HTML
   app.use('/api', (req: Request, res: Response) => {

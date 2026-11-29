@@ -89,7 +89,7 @@ export function DownloadsView({ onNavigate }: { onNavigate: (path: string) => vo
             </div>
 
             <a
-              href={PATCH_ZIP_URL}
+              href={manifest?.updatedAt ? `${PATCH_ZIP_URL}?v=${encodeURIComponent(manifest.updatedAt)}` : PATCH_ZIP_URL}
               download={PATCH_ZIP_FILENAME}
               className="inline-flex items-center justify-center gap-2 rounded-[2px] bg-[#7C2D12] px-5 py-2.5 text-sm font-medium text-white whitespace-nowrap shrink-0 hover:bg-[#62220C] transition-colors"
             >
