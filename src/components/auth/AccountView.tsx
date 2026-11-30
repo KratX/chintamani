@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
+  Download,
+  Gift,
   Heart,
   LogOut,
   MapPin,
+  Package,
   Plus,
   RotateCcw,
   ShieldCheck,
@@ -20,8 +23,10 @@ import {
 import { resolveCatalogImage } from '../../lib/catalog-client.ts';
 import { commerceApi } from '../../lib/commerce-client.ts';
 import { formatInrMinor } from '../../lib/format-inr.ts';
-import { shippingApi } from '../../lib/shipping-client.ts';
+import { downloadOrderPdfDocument, orderApi } from '../../lib/order-client.ts';
+import { formatIstShortDate, shippingApi } from '../../lib/shipping-client.ts';
 import type { BuyAgainItemDto, WishlistItemDto } from '../../services/commerce-store.ts';
+import type { OrderDto } from '../../services/order-store.ts';
 import type { PinDirectoryRecord } from '../../services/shipping-store.ts';
 import { Button, StatusIndicator } from '../ui/Primitives.tsx';
 
@@ -45,6 +50,7 @@ export function AccountView({
   onNavigate,
 }: AccountViewProps) {
   const [addresses, setAddresses] = useState<CustomerAddressDto[]>([]);
+  const [orders, setOrders] = useState<OrderDto[]>([]);
   const [wishlistItems, setWishlistItems] = useState<WishlistItemDto[]>([]);
   const [buyAgainItems, setBuyAgainItems] = useState<BuyAgainItemDto[]>([]);
   const [loading, setLoading] = useState(false);
@@ -104,9 +110,10 @@ export function AccountView({
     setLoading(true);
     setErrorMsg(null);
     try {
-      const [profile, addrRes, wishRes, buyAgainRes] = await Promise.all([
+      const [profile, addrRes, ordersRes, wishRes, buyAgainRes] = await Promise.all([
         authApi.getProfile(token),
         authApi.listAddresses(token),
+        orderApi.listCustomerOrders(token),
         commerceApi.listWishlist(token),
         commerceApi.listBuyAgain(token),
       ]);
@@ -114,6 +121,7 @@ export function AccountView({
       setRecipientName((prev) => prev || profile.name);
       if (profile.phoneE164) setPhone((prev) => prev || profile.phoneE164!);
       setAddresses(addrRes.addresses);
+      setOrders(ordersRes.orders);
       setWishlistItems(wishRes.items);
       setBuyAgainItems(buyAgainRes.items);
     } catch (err) {
@@ -572,6 +580,130 @@ export function AccountView({
                 )}
               </section>
             </div>
+
+            {/* Stage 7 — Ownership-Scoped Order History & Private PDF Downloads */}
+            <section className="border border-[#DFD6C7] bg-white p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-[#E6DDD0] pb-3">
+                <div className="flex items-center gap-2">
+                  <Package className="h-4 w-4 text-[#9A6B2F]" />
+                  <h2 className="font-display text-xl font-semibold text-[#1C1714]">
+                    Your Orders &amp; Invoices ({orders.length})
+                  </h2>
+                </div>
+                <span className="text-[11px] text-[#5A4F47]">Ownership-Scoped Private PDFs</span>
+              </div>
+
+              {orders.length === 0 ? (
+                <p className="text-sm text-[#5A4F47] py-4">
+                  No orders placed yet. Placed orders, Mon–Sat dispatch dates, and private tax
+                  invoices will appear here.
+                </p>
+              ) : (
+                <div className="divide-y divide-[#E6DDD0]">
+                  {orders.map((ord) => (
+                    <div
+                      key={ord.id}
+                      className="py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
+                    >
+                      <div className="space-y-1 text-xs">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="font-mono font-semibold text-[#1C1714]">
+                            {ord.orderNumber}
+                          </span>
+                          <StatusIndicator
+                            tone={
+                              ord.status === 'delivered' || ord.status === 'confirmed'
+                                ? 'nominal'
+                                : 'warning'
+                            }
+                            label={ord.status.replace(/_/g, ' ')}
+                          />
+                          {ord.isGiftOrder && (
+                            <span className="text-[11px] font-medium text-[#9A6B2F]">
+                              &middot; Gift Order
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[#5A4F47]">
+                          {ord.items.length} item(s) &middot; Total{' '}
+                          <strong className="font-mono text-[#1C1714]">
+                            {formatInrMinor(ord.payableMinor)}
+                          </strong>{' '}
+                          &middot; Est. Dispatch {formatIstShortDate(ord.estimatedDispatchDateIst)}
+                        </p>
+                        {ord.shareTrackingLink && (ord.courierName || ord.awbNumber) && (
+                          <p className="text-[11px] text-[#2D5A3D]">
+                            Tracking: {ord.courierName ?? 'Courier'}{' '}
+                            {ord.awbNumber ? `· AWB ${ord.awbNumber}` : ''}
+                            {ord.trackingUrl && (
+                              <>
+                                {' '}
+                                &middot;{' '}
+                                <a
+                                  href={ord.trackingUrl}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  className="underline"
+                                >
+                                  Open Tracking Link
+                                </a>
+                              </>
+                            )}
+                          </p>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 shrink-0">
+                        {ord.invoiceNumber && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() =>
+                              void downloadOrderPdfDocument({
+                                orderNumber: ord.orderNumber,
+                                docType: 'invoice',
+                                token,
+                              }).catch((err) =>
+                                setErrorMsg(
+                                  err instanceof ApiClientError
+                                    ? err.message
+                                    : 'Unable to download invoice PDF.',
+                                ),
+                              )
+                            }
+                          >
+                            <Download className="h-3.5 w-3.5" />
+                            <span>Invoice PDF</span>
+                          </Button>
+                        )}
+                        {ord.isGiftOrder && (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() =>
+                              void downloadOrderPdfDocument({
+                                orderNumber: ord.orderNumber,
+                                docType: 'gift_slip',
+                                token,
+                              }).catch((err) =>
+                                setErrorMsg(
+                                  err instanceof ApiClientError
+                                    ? err.message
+                                    : 'Unable to download gift slip PDF.',
+                                ),
+                              )
+                            }
+                          >
+                            <Gift className="h-3.5 w-3.5" />
+                            <span>Gift Slip</span>
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
           </>
         )}
       </main>

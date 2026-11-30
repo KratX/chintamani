@@ -11,6 +11,7 @@ import { resolveCatalogImage } from './lib/catalog-client.ts';
 import type { SeedProduct, SeedVariant } from './data/seed-catalog-preview.ts';
 import type { CartSummaryDto } from './services/commerce-store.ts';
 import { StorefrontShell, type BagLineItem } from './components/storefront/StorefrontShell.tsx';
+import { CheckoutView } from './components/storefront/CheckoutView.tsx';
 import { AdminShell } from './components/admin/AdminShell.tsx';
 import { AdminAuthGate } from './components/admin/AdminAuthGate.tsx';
 import { AccountView } from './components/auth/AccountView.tsx';
@@ -67,6 +68,13 @@ export default function App() {
     }
     setCart(next);
   }, []);
+
+  const refreshCart = useCallback(() => {
+    void commerceApi
+      .getCart({ token: authToken, guestToken: guestTokenRef.current })
+      .then((res) => applyCartSnapshot(res))
+      .catch(() => undefined);
+  }, [authToken, applyCartSnapshot]);
 
   // Load initial persistent server cart (guest or customer)
   useEffect(() => {
@@ -295,6 +303,27 @@ export default function App() {
 
   if (route.view === 'downloads') {
     return <DownloadsView onNavigate={navigate} />;
+  }
+
+  if (route.view === 'checkout') {
+    return (
+      <>
+        <CheckoutView
+          cart={cart}
+          authToken={authToken}
+          authUser={authUser}
+          guestCartToken={guestTokenRef.current}
+          onOpenAuthModal={() => setAuthModalOpen(true)}
+          onOrderCompleted={refreshCart}
+          onNavigate={navigate}
+        />
+        <CustomerAuthModal
+          open={authModalOpen}
+          onClose={() => setAuthModalOpen(false)}
+          onAuthenticated={handleSessionChange}
+        />
+      </>
+    );
   }
 
   if (route.view === 'account') {

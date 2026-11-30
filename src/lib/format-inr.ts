@@ -36,6 +36,7 @@ export type AppRoute =
   | { view: 'storefront-home' }
   | { view: 'storefront-shop'; category?: string }
   | { view: 'storefront-product'; slug: string }
+  | { view: 'checkout' }
   | { view: 'account' }
   | { view: 'admin'; moduleSlug: string }
   | { view: 'downloads' };
@@ -58,6 +59,10 @@ export function parseAppRoute(pathname: string, search = ''): AppRoute {
     if (slug.trim().length > 0) {
       return { view: 'storefront-product', slug };
     }
+  }
+
+  if (cleanPath === '/checkout') {
+    return { view: 'checkout' };
   }
 
   if (cleanPath === '/account') {

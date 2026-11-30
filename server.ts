@@ -14,17 +14,24 @@ import {
   type RateLimiter,
 } from './src/adapters/rate-limiter.ts';
 import { createSmsProviderFromEnv, type SmsProvider } from './src/adapters/sms-provider.ts';
+import {
+  createPaymentGatewayFromEnv,
+  QStashReconciliationScheduler,
+  type PaymentGateway,
+} from './src/adapters/payment-gateway.ts';
 import { closeDatabasePool } from './src/db/index.ts';
 import { CustomerDataAccessLayer } from './src/dal/customer-dal.ts';
 import { createAuthRouter } from './src/routes/auth-routes.ts';
 import { createCatalogRouter } from './src/routes/catalog-routes.ts';
 import { createCommerceRouter } from './src/routes/commerce-routes.ts';
 import { createShippingRouter } from './src/routes/shipping-routes.ts';
+import { createOrderRouter } from './src/routes/order-routes.ts';
 import { AuthService } from './src/services/auth-service.ts';
 import { createAuthStoreFromEnv, type AuthStore } from './src/services/auth-store.ts';
 import { CatalogStore } from './src/services/catalog-store.ts';
 import { CommerceStore } from './src/services/commerce-store.ts';
 import { ShippingStore } from './src/services/shipping-store.ts';
+import { OrderStore } from './src/services/order-store.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -34,6 +41,8 @@ export interface CreateAppOptions {
   catalogStore?: CatalogStore;
   commerceStore?: CommerceStore;
   shippingStore?: ShippingStore;
+  orderStore?: OrderStore;
+  paymentGateway?: PaymentGateway;
   rateLimiter?: RateLimiter;
   smsProvider?: SmsProvider;
 }
@@ -74,6 +83,22 @@ export function createApp(options: CreateAppOptions = {}) {
   const commerceStore = options.commerceStore ?? new CommerceStore(catalogStore);
   const shippingStore = options.shippingStore ?? new ShippingStore();
   const smsProvider = options.smsProvider ?? createSmsProviderFromEnv(env);
+  const paymentGateway = options.paymentGateway ?? createPaymentGatewayFromEnv(env);
+  const qstashScheduler = new QStashReconciliationScheduler({
+    qstashToken: env.QSTASH_TOKEN,
+    appBaseUrl: env.APP_URL,
+  });
+  const orderStore =
+    options.orderStore ??
+    new OrderStore({
+      catalogStore,
+      commerceStore,
+      shippingStore,
+      paymentGateway,
+      qstashScheduler,
+      smsProvider,
+      quoteSigningSecret: env.BETTER_AUTH_SECRET,
+    });
   const authService = new AuthService({
     store: authStore,
     rateLimiter,
@@ -142,6 +167,12 @@ export function createApp(options: CreateAppOptions = {}) {
   app.use(
     '/api/v1',
     createShippingRouter({ shippingStore, authService, authStore }),
+  );
+
+  // Stage 7 Hashed Checkout Quotes, Gift Checkout, Idempotent Orders, Webhooks, COD/RTO & GST
+  app.use(
+    '/api/v1',
+    createOrderRouter({ orderStore, authService, authStore }),
   );
 
   // Catch-all 404 for unknown API paths so they return JSON instead of HTML

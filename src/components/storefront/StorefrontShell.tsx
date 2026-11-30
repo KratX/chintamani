@@ -799,10 +799,19 @@ export function StorefrontShell({
                 </div>
 
                 <p className="text-[11px] text-[#5A4F47]">
-                  Persistent server bag &amp; India PIN serviceability active &middot; UPI / COD checkout connects in Stage 7.
+                  Hashed checkout quotes, Gift Note Preview, UPI/Cards &amp; COD OTP verification.
                 </p>
-                <Button variant="primary" size="lg" className="w-full" disabled>
-                  Checkout Connects in Stage 7
+                <Button
+                  variant="primary"
+                  size="lg"
+                  className="w-full"
+                  onClick={() => {
+                    onSetBagOpen(false);
+                    onNavigate('/checkout');
+                  }}
+                >
+                  <span>Proceed to Checkout</span>
+                  <ArrowRight className="h-4 w-4" />
                 </Button>
               </div>
             )}
@@ -853,7 +862,7 @@ function HomePageView({
               <Button
                 variant="secondary"
                 size="lg"
-                onClick={() => onNavigate('/product/cast-solid-brass-sandhya-diya')}
+                onClick={() => onNavigate('/product/hand-cast-sandhya-brass-diya')}
               >
                 Inspect Sandhya Diya
               </Button>

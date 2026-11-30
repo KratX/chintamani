@@ -590,4 +590,213 @@ export const dispatchHolidays = pgTable(
   ],
 );
 
+// ============================================================================
+// Stage 7 — Checkout Quotes, Orders, Payments, UPI Recon, COD/RTO & GST Invoices
+// ============================================================================
+
+export const checkoutQuotes = pgTable(
+  'checkout_quotes',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    cartId: uuid('cart_id').notNull(),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    quoteHash: text('quote_hash').notNull(),
+    paymentMethod: text('payment_method').notNull(), // 'prepaid_upi_card' | 'cod'
+    isGiftOrder: boolean('is_gift_order').notNull().default(false),
+    pinCode: text('pin_code').notNull(),
+    grandTotalMinor: integer('grand_total_minor').notNull(),
+    payloadSnapshot: jsonb('payload_snapshot').$type<Record<string, unknown>>().notNull(),
+    status: text('status').notNull().default('active'), // 'active' | 'consumed' | 'expired'
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('uq_checkout_quotes_hash').on(table.quoteHash),
+    index('idx_checkout_quotes_expires').on(table.expiresAt),
+  ],
+);
+
+export const orders = pgTable(
+  'orders',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    orderNumber: text('order_number').notNull(),
+    parentOrderId: uuid('parent_order_id'), // set for linked ₹0 Replacement Orders
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+    guestAccessTokenHash: text('guest_access_token_hash'),
+    idempotencyKey: text('idempotency_key').notNull(),
+    quoteHash: text('quote_hash').notNull(),
+    status: text('status').notNull().default('payment_pending'),
+    paymentMethod: text('payment_method').notNull(), // 'prepaid_upi_card' | 'cod' | 'replacement_free'
+    paymentStatus: text('payment_status').notNull().default('pending'),
+    isGiftOrder: boolean('is_gift_order').notNull().default(false),
+    giftNote: jsonb('gift_note').$type<{ recipientName: string; senderName: string; message: string } | null>(),
+    finalityPolicyVersion: text('finality_policy_version').notNull(),
+    finalityAcknowledgedAt: timestamp('finality_acknowledged_at', { withTimezone: true }).notNull(),
+    shippingAddress: jsonb('shipping_address').$type<Record<string, unknown>>().notNull(),
+    merchandiseSubtotalMinor: integer('merchandise_subtotal_minor').notNull(),
+    discountMinor: integer('discount_minor').notNull().default(0),
+    shippingFeeMinor: integer('shipping_fee_minor').notNull().default(0),
+    codFeeMinor: integer('cod_fee_minor').notNull().default(0),
+    payableMinor: integer('payable_minor').notNull(),
+    estimatedDispatchDateIst: text('estimated_dispatch_date_ist').notNull(),
+    estimatedDeliveryStartIst: text('estimated_delivery_start_ist'),
+    estimatedDeliveryEndIst: text('estimated_delivery_end_ist'),
+    shareTrackingLink: boolean('share_tracking_link').notNull().default(false),
+    courierName: text('courier_name'),
+    awbNumber: text('awb_number'),
+    trackingUrl: text('tracking_url'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('uq_orders_number').on(table.orderNumber),
+    uniqueIndex('uq_orders_idempotency_key').on(table.idempotencyKey),
+    index('idx_orders_user_id').on(table.userId),
+    index('idx_orders_status').on(table.status),
+  ],
+);
+
+export const orderItems = pgTable(
+  'order_items',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    itemType: text('item_type').notNull(), // 'variant' | 'bundle'
+    sku: text('sku').notNull(),
+    title: text('title').notNull(),
+    variantLabel: text('variant_label').notNull(),
+    hsnCode: text('hsn_code').notNull().default('8306'),
+    gstRateBps: integer('gst_rate_bps').notNull().default(1200),
+    quantity: integer('quantity').notNull(),
+    unitMrpMinor: integer('unit_mrp_minor').notNull(),
+    allocatedDiscountMinor: integer('allocated_discount_minor').notNull().default(0),
+    lineNetMinor: integer('line_net_minor').notNull(),
+    taxableValueMinor: integer('taxable_value_minor').notNull(),
+    cgstMinor: integer('cgst_minor').notNull().default(0),
+    sgstMinor: integer('sgst_minor').notNull().default(0),
+    igstMinor: integer('igst_minor').notNull().default(0),
+  },
+  (table) => [index('idx_order_items_order_id').on(table.orderId)],
+);
+
+export const paymentAttempts = pgTable(
+  'payment_attempts',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    provider: text('provider').notNull(), // 'razorpay' | 'cashfree' | 'sandbox'
+    providerOrderId: text('provider_order_id').notNull(),
+    providerPaymentId: text('provider_payment_id'),
+    amountMinor: integer('amount_minor').notNull(),
+    status: text('status').notNull().default('created'), // 'created' | 'captured' | 'failed' | 'expired' | 'late_captured' | 'refunded'
+    reservationId: uuid('reservation_id'),
+    qstashPollStages: jsonb('qstash_poll_stages').$type<string[]>().notNull().default([]),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('uq_payment_attempts_provider_order').on(table.providerOrderId),
+    index('idx_payment_attempts_order').on(table.orderId),
+  ],
+);
+
+export const paymentWebhookEvents = pgTable(
+  'payment_webhook_events',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    provider: text('provider').notNull(),
+    eventId: text('event_id').notNull(),
+    eventType: text('event_type').notNull(),
+    signatureVerified: boolean('signature_verified').notNull(),
+    outcome: text('outcome').notNull(),
+    receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex('uq_payment_webhook_provider_event').on(table.provider, table.eventId)],
+);
+
+export const lateSuccessExceptions = pgTable(
+  'late_success_exceptions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    provider: text('provider').notNull(),
+    providerPaymentId: text('provider_payment_id').notNull(),
+    amountMinor: integer('amount_minor').notNull(),
+    status: text('status').notNull().default('open'), // 'open' | 'fulfilled' | 'refunded'
+    resolutionNotes: text('resolution_notes'),
+    detectedAt: timestamp('detected_at', { withTimezone: true }).notNull().defaultNow(),
+    resolvedAt: timestamp('resolved_at', { withTimezone: true }),
+  },
+  (table) => [index('idx_late_success_status').on(table.status)],
+);
+
+export const codRtoRecords = pgTable(
+  'cod_rto_records',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    phoneE164: text('phone_e164').notNull(),
+    status: text('status').notNull(), // 'RTO_INITIATED' | 'RTO_RECEIVED_QC_PENDING' | 'RESTOCKED' | 'DAMAGED_WRITEOFF'
+    reason: text('reason').notNull(),
+    qcNotes: text('qc_notes'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('idx_cod_rto_phone').on(table.phoneE164)],
+);
+
+export const codSuppressedPhones = pgTable('cod_suppressed_phones', {
+  phoneE164: text('phone_e164').primaryKey(),
+  rtoCount: integer('rto_count').notNull().default(0),
+  suppressed: boolean('suppressed').notNull().default(false),
+  reason: text('reason').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const gstStoreProfile = pgTable('gst_store_profile', {
+  id: text('id').primaryKey().default('default'),
+  gstEnabled: boolean('gst_enabled').notNull().default(false), // strictly OFF until accountant sign-off
+  legalBusinessName: text('legal_business_name').notNull().default('CHINTAMANI Sacred Craft'),
+  gstin: text('gstin'),
+  sellerStateCode: text('seller_state_code').notNull().default('27'), // 27 = Maharashtra
+  registeredAddress: text('registered_address').notNull(),
+  accountantSignedOffAt: timestamp('accountant_signed_off_at', { withTimezone: true }),
+  invoicePrefix: text('invoice_prefix').notNull().default('CHM-26-27'),
+  creditNotePrefix: text('credit_note_prefix').notNull().default('CHM-CN-26-27'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const orderInvoices = pgTable(
+  'order_invoices',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    orderId: uuid('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    documentType: text('document_type').notNull(), // 'invoice' | 'credit_note'
+    documentNumber: text('document_number').notNull(),
+    gstEnabledAtIssue: boolean('gst_enabled_at_issue').notNull().default(false),
+    supplyType: text('supply_type').notNull().default('none'),
+    totalMinor: integer('total_minor').notNull(),
+    totalTaxMinor: integer('total_tax_minor').notNull().default(0),
+    storageObjectKey: text('storage_object_key').notNull(),
+    issuedAt: timestamp('issued_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('uq_order_invoices_doc_number').on(table.documentNumber),
+    index('idx_order_invoices_order_id').on(table.orderId),
+  ],
+);
+
+
 

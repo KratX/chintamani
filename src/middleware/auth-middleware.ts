@@ -41,6 +41,12 @@ export function requireSameOriginOrSpaHeader(req: Request, res: Response, next: 
     return;
   }
 
+  // Server-to-server payment webhooks authenticate cryptographically via raw-body HMAC signatures
+  if (req.originalUrl?.startsWith('/api/v1/webhooks/')) {
+    next();
+    return;
+  }
+
   const spaHeader = req.headers['x-requested-with'];
   if (typeof spaHeader === 'string' && spaHeader.trim().toLowerCase() === 'chintamani-spa') {
     next();

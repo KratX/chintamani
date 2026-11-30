@@ -1522,6 +1522,49 @@ export class CommerceStore {
     });
   }
 
+  public clearCartAfterOrder(
+    identity: { userId?: string; guestToken?: string },
+    now: Date = new Date(),
+  ): void {
+    const { cart } = this.findOrCreateInternalCart(identity);
+    cart.items = [];
+    cart.appliedCouponCode = null;
+    cart.updatedAt = now.toISOString();
+  }
+
+  /**
+   * Restocks QC-passed RTO parcel units back into sellable onHand inventory
+   * via the immutable double-entry inventory ledger.
+   */
+  public restockFromRtoQc(input: {
+    sellableUnitId: string;
+    quantity: number;
+    orderNumber: string;
+    actorId: string;
+    qcNotes?: string;
+    now?: Date;
+  }): PersistedLedgerRecord {
+    const now = input.now ?? new Date();
+    const bal = this.getBalanceOrThrow(input.sellableUnitId);
+    const result = applyStockTransition(
+      bal,
+      'RTO_RESTOCK_QC_PASSED',
+      input.quantity,
+      input.orderNumber,
+      input.qcNotes?.trim() || `RTO QC passed restock for ${input.orderNumber}`,
+    );
+    this.balances.set(input.sellableUnitId, result.balance);
+    const entry: PersistedLedgerRecord = {
+      ...result.ledgerEntry,
+      id: crypto.randomUUID(),
+      sku: this.getSkuForUnit(input.sellableUnitId),
+      actorId: input.actorId,
+      createdAt: now.toISOString(),
+    };
+    this.ledger.unshift(entry);
+    return entry;
+  }
+
   /** Test helper to inspect hashed guest storage guarantee (never stores raw token). */
   public debugInspectCartHashes(): Array<{ id: string; guestTokenHash: string | null; status: string }> {
     return Array.from(this.carts.values()).map((c) => ({

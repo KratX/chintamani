@@ -30,6 +30,10 @@ import { AdminInventoryWorkspace } from './AdminInventoryWorkspace.tsx';
 import { AdminPromotionsWorkspace } from './AdminPromotionsWorkspace.tsx';
 import { AdminShippingWorkspace } from './AdminShippingWorkspace.tsx';
 import { AdminHolidaysWorkspace } from './AdminHolidaysWorkspace.tsx';
+import { AdminOrdersWorkspace } from './AdminOrdersWorkspace.tsx';
+import { AdminCodRtoWorkspace } from './AdminCodRtoWorkspace.tsx';
+import { AdminPaymentsReconWorkspace } from './AdminPaymentsReconWorkspace.tsx';
+import { AdminGstInvoicesWorkspace } from './AdminGstInvoicesWorkspace.tsx';
 
 export interface AdminShellProps {
   activeModuleSlug: string;
@@ -260,6 +264,14 @@ export function AdminShell({
             <AdminInventoryWorkspace authToken={authToken} />
           ) : activeModule.slug === 'promotions' ? (
             <AdminPromotionsWorkspace authToken={authToken} />
+          ) : activeModule.slug === 'orders' ? (
+            <AdminOrdersWorkspace authToken={authToken} />
+          ) : activeModule.slug === 'cod-rto' ? (
+            <AdminCodRtoWorkspace authToken={authToken} />
+          ) : activeModule.slug === 'payments-recon' ? (
+            <AdminPaymentsReconWorkspace authToken={authToken} />
+          ) : activeModule.slug === 'invoices-gst' ? (
+            <AdminGstInvoicesWorkspace authToken={authToken} />
           ) : activeModule.slug === 'pin-shipping' ? (
             <AdminShippingWorkspace
               authToken={authToken}
