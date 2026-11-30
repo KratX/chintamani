@@ -26,6 +26,8 @@ import { formatInrMinor } from '../../lib/format-inr.ts';
 import { Button, StatusIndicator } from '../ui/Primitives.tsx';
 import { AdminCatalogueWorkspace } from './AdminCatalogueWorkspace.tsx';
 import { AdminBundlesWorkspace } from './AdminBundlesWorkspace.tsx';
+import { AdminInventoryWorkspace } from './AdminInventoryWorkspace.tsx';
+import { AdminPromotionsWorkspace } from './AdminPromotionsWorkspace.tsx';
 
 export interface AdminShellProps {
   activeModuleSlug: string;
@@ -252,6 +254,10 @@ export function AdminShell({
             <AdminCatalogueWorkspace authToken={authToken} onSelectModule={handleSelectModule} />
           ) : activeModule.slug === 'bundles' ? (
             <AdminBundlesWorkspace authToken={authToken} />
+          ) : activeModule.slug === 'inventory' ? (
+            <AdminInventoryWorkspace authToken={authToken} />
+          ) : activeModule.slug === 'promotions' ? (
+            <AdminPromotionsWorkspace authToken={authToken} />
           ) : activeModule.slug === 'audit-logs' ? (
             <AuditLogsWorkspace overview={securityOverview} onSelectModule={handleSelectModule} />
           ) : (

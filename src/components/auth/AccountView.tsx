@@ -1,11 +1,26 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, LogOut, MapPin, Plus, ShieldCheck, Trash2, User } from 'lucide-react';
+import {
+  ArrowLeft,
+  Heart,
+  LogOut,
+  MapPin,
+  Plus,
+  RotateCcw,
+  ShieldCheck,
+  ShoppingBag,
+  Trash2,
+  User,
+} from 'lucide-react';
 import {
   ApiClientError,
   authApi,
   type AuthSessionUser,
   type CustomerAddressDto,
 } from '../../lib/auth-client.ts';
+import { resolveCatalogImage } from '../../lib/catalog-client.ts';
+import { commerceApi } from '../../lib/commerce-client.ts';
+import { formatInrMinor } from '../../lib/format-inr.ts';
+import type { BuyAgainItemDto, WishlistItemDto } from '../../services/commerce-store.ts';
 import { Button, StatusIndicator } from '../ui/Primitives.tsx';
 
 export interface AccountViewProps {
@@ -14,6 +29,7 @@ export interface AccountViewProps {
   onOpenAuthModal: () => void;
   onSignOut: () => Promise<void>;
   onUserUpdated: (patch: Partial<AuthSessionUser>) => void;
+  onAddSkuToBag?: (sku: string, variantId?: string) => void;
   onNavigate: (path: string) => void;
 }
 
@@ -23,9 +39,12 @@ export function AccountView({
   onOpenAuthModal,
   onSignOut,
   onUserUpdated,
+  onAddSkuToBag,
   onNavigate,
 }: AccountViewProps) {
   const [addresses, setAddresses] = useState<CustomerAddressDto[]>([]);
+  const [wishlistItems, setWishlistItems] = useState<WishlistItemDto[]>([]);
+  const [buyAgainItems, setBuyAgainItems] = useState<BuyAgainItemDto[]>([]);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
@@ -48,14 +67,18 @@ export function AccountView({
     setLoading(true);
     setErrorMsg(null);
     try {
-      const [profile, addrRes] = await Promise.all([
+      const [profile, addrRes, wishRes, buyAgainRes] = await Promise.all([
         authApi.getProfile(token),
         authApi.listAddresses(token),
+        commerceApi.listWishlist(token),
+        commerceApi.listBuyAgain(token),
       ]);
       setEditName(profile.name);
       setRecipientName((prev) => prev || profile.name);
       if (profile.phoneE164) setPhone((prev) => prev || profile.phoneE164!);
       setAddresses(addrRes.addresses);
+      setWishlistItems(wishRes.items);
+      setBuyAgainItems(buyAgainRes.items);
     } catch (err) {
       setErrorMsg(err instanceof ApiClientError ? err.message : 'Unable to load account details.');
     } finally {
@@ -117,6 +140,16 @@ export function AccountView({
       setAddresses((prev) => prev.filter((a) => a.id !== addressId));
     } catch (err) {
       setErrorMsg(err instanceof ApiClientError ? err.message : 'Could not remove address.');
+    }
+  };
+
+  const handleRemoveWishlist = async (productId: string) => {
+    if (!token) return;
+    try {
+      const res = await commerceApi.removeWishlistItem(token, productId);
+      setWishlistItems(res.items);
+    } catch (err) {
+      setErrorMsg(err instanceof ApiClientError ? err.message : 'Could not remove saved item.');
     }
   };
 
@@ -365,6 +398,115 @@ export function AccountView({
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+            </div>
+
+            {/* Stage 5 Saved Wishlist & Buy Again */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <section className="border border-[#DFD6C7] bg-white p-6 space-y-4">
+                <div className="flex items-center justify-between border-b border-[#E6DDD0] pb-3">
+                  <div className="flex items-center gap-2">
+                    <Heart className="h-4 w-4 text-[#7C2D12]" />
+                    <h2 className="font-display text-xl font-semibold text-[#1C1714]">
+                      Saved Wishlist ({wishlistItems.length})
+                    </h2>
+                  </div>
+                  <Button variant="secondary" size="sm" onClick={() => onNavigate('/shop')}>
+                    Browse Craft
+                  </Button>
+                </div>
+
+                {wishlistItems.length === 0 ? (
+                  <p className="text-sm text-[#5A4F47] py-4">
+                    No saved items yet. Tap the heart icon on any sacred craft item to keep it here for future festivals or gifting.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-[#E6DDD0]">
+                    {wishlistItems.map((item) => (
+                      <li key={item.id} className="py-3.5 flex items-center gap-3.5">
+                        <img
+                          src={resolveCatalogImage(item.imageKey, item.imageUrl)}
+                          alt={item.title}
+                          className="h-14 w-14 object-cover border border-[#E6DDD0] bg-[#F3ECE1] shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <button
+                            type="button"
+                            onClick={() => onNavigate(`/product/${item.slug}`)}
+                            className="text-sm font-semibold text-[#1C1714] hover:text-[#7C2D12] text-left truncate block w-full cursor-pointer"
+                          >
+                            {item.title}
+                          </button>
+                          <p className="font-mono text-xs text-[#5A4F47]">
+                            {formatInrMinor(item.mrpMinor)} &middot; {item.primaryVariantLabel}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {onAddSkuToBag && (
+                            <Button
+                              variant="secondary"
+                              size="sm"
+                              onClick={() => onAddSkuToBag(item.primarySku, item.primaryVariantId)}
+                            >
+                              <ShoppingBag className="h-3.5 w-3.5" />
+                              Add
+                            </Button>
+                          )}
+                          <button
+                            type="button"
+                            aria-label={`Remove ${item.title} from wishlist`}
+                            onClick={() => void handleRemoveWishlist(item.productId)}
+                            className="p-1.5 text-[#786B60] hover:text-[#991B1B] cursor-pointer"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <section className="border border-[#DFD6C7] bg-white p-6 space-y-4">
+                <div className="flex items-center gap-2 border-b border-[#E6DDD0] pb-3">
+                  <RotateCcw className="h-4 w-4 text-[#9A6B2F]" />
+                  <h2 className="font-display text-xl font-semibold text-[#1C1714]">
+                    Buy Again ({buyAgainItems.length})
+                  </h2>
+                </div>
+
+                {buyAgainItems.length === 0 ? (
+                  <p className="text-sm text-[#5A4F47] py-4">
+                    Your previously delivered essentials will appear here for 1-click replenishment once orders complete.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-[#E6DDD0]">
+                    {buyAgainItems.map((item) => (
+                      <li key={item.variantId} className="py-3.5 flex items-center gap-3.5">
+                        <img
+                          src={resolveCatalogImage(item.imageKey, item.imageUrl)}
+                          alt={item.title}
+                          className="h-14 w-14 object-cover border border-[#E6DDD0] bg-[#F3ECE1] shrink-0"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-semibold text-[#1C1714] truncate">{item.title}</p>
+                          <p className="font-mono text-xs text-[#5A4F47]">
+                            {formatInrMinor(item.currentMrpMinor)} &middot; Ordered {item.timesPurchased}×
+                          </p>
+                        </div>
+                        {onAddSkuToBag && (
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            onClick={() => onAddSkuToBag(item.sku, item.variantId)}
+                          >
+                            Reorder
+                          </Button>
+                        )}
                       </li>
                     ))}
                   </ul>

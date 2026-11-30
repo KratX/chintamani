@@ -334,3 +334,186 @@ export const collections = pgTable(
   },
   (table) => [uniqueIndex('uq_collections_slug').on(table.slug)],
 );
+
+// ============================================================================
+// Stage 5 — Inventory Ledger, Reservations, FIFO Backorders, Carts, Wishlist & Promotions
+// ============================================================================
+
+export const inventoryBalances = pgTable(
+  'inventory_balances',
+  {
+    sellableUnitId: uuid('sellable_unit_id')
+      .primaryKey()
+      .references(() => sellableUnits.id, { onDelete: 'cascade' }),
+    onHand: integer('on_hand').notNull().default(0),
+    reserved: integer('reserved').notNull().default(0),
+    committed: integer('committed').notNull().default(0),
+    backordered: integer('backordered').notNull().default(0),
+    incoming: integer('incoming').notNull().default(0),
+    lowStockThreshold: integer('low_stock_threshold').notNull().default(5),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('idx_inventory_balances_on_hand').on(table.onHand)],
+);
+
+export const inventoryLedger = pgTable(
+  'inventory_ledger',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    sellableUnitId: uuid('sellable_unit_id')
+      .notNull()
+      .references(() => sellableUnits.id, { onDelete: 'cascade' }),
+    kind: text('kind').notNull(),
+    deltaOnHand: integer('delta_on_hand').notNull().default(0),
+    deltaReserved: integer('delta_reserved').notNull().default(0),
+    deltaCommitted: integer('delta_committed').notNull().default(0),
+    deltaBackordered: integer('delta_backordered').notNull().default(0),
+    deltaIncoming: integer('delta_incoming').notNull().default(0),
+    referenceId: text('reference_id').notNull(),
+    reason: text('reason').notNull(),
+    actorId: text('actor_id').notNull().default('system'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('idx_inventory_ledger_unit_created').on(table.sellableUnitId, table.createdAt),
+    index('idx_inventory_ledger_reference').on(table.referenceId),
+  ],
+);
+
+export const inventoryReservations = pgTable(
+  'inventory_reservations',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    cartId: uuid('cart_id').notNull(),
+    status: text('status').notNull().default('active'), // 'active' | 'committed' | 'released' | 'expired'
+    itemsSnapshot: jsonb('items_snapshot')
+      .$type<Array<{ sellableUnitId: string; quantity: number }>>()
+      .notNull()
+      .default([]),
+    expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('idx_inventory_reservations_cart').on(table.cartId),
+    index('idx_inventory_reservations_status_exp').on(table.status, table.expiresAt),
+  ],
+);
+
+export const backorderQueue = pgTable(
+  'backorder_queue',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    orderRef: text('order_ref').notNull(),
+    sellableUnitId: uuid('sellable_unit_id')
+      .notNull()
+      .references(() => sellableUnits.id, { onDelete: 'restrict' }),
+    customerLabel: text('customer_label').notNull(),
+    requestedQty: integer('requested_qty').notNull(),
+    allocatedQty: integer('allocated_qty').notNull().default(0),
+    promisedRestockDateIst: text('promised_restock_date_ist').notNull(),
+    status: text('status').notNull().default('open'), // 'open' | 'allocated' | 'cancelled'
+    delayNotifiedAt: timestamp('delay_notified_at', { withTimezone: true }),
+    confirmedAt: timestamp('confirmed_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('idx_backorder_queue_unit_confirmed').on(table.sellableUnitId, table.confirmedAt),
+    index('idx_backorder_queue_status').on(table.status),
+  ],
+);
+
+export const carts = pgTable(
+  'carts',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
+    guestTokenHash: text('guest_token_hash'),
+    appliedCouponCode: text('applied_coupon_code'),
+    status: text('status').notNull().default('active'), // 'active' | 'merged' | 'converted'
+    mergedIntoCartId: uuid('merged_into_cart_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('uq_carts_guest_token_hash').on(table.guestTokenHash),
+    index('idx_carts_user_id').on(table.userId),
+  ],
+);
+
+export const cartItems = pgTable(
+  'cart_items',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    cartId: uuid('cart_id')
+      .notNull()
+      .references(() => carts.id, { onDelete: 'cascade' }),
+    itemType: text('item_type').notNull().default('variant'), // 'variant' | 'bundle'
+    variantId: uuid('variant_id').references(() => productVariants.id, { onDelete: 'cascade' }),
+    bundleId: uuid('bundle_id').references(() => bundles.id, { onDelete: 'cascade' }),
+    quantity: integer('quantity').notNull().default(1),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('idx_cart_items_cart_id').on(table.cartId)],
+);
+
+export const wishlistItems = pgTable(
+  'wishlist_items',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('uq_wishlist_user_product').on(table.userId, table.productId),
+    index('idx_wishlist_user_id').on(table.userId),
+  ],
+);
+
+export const promotions = pgTable(
+  'promotions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    name: text('name').notNull(),
+    code: text('code'), // null = automatic offer
+    kind: text('kind').notNull(), // 'percentage' | 'flat_minor'
+    value: integer('value').notNull(), // basis points or integer paise
+    maxDiscountMinor: integer('max_discount_minor'),
+    minSubtotalMinor: integer('min_subtotal_minor').notNull().default(0),
+    startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+    endsAt: timestamp('ends_at', { withTimezone: true }).notNull(),
+    active: boolean('active').notNull().default(true),
+    priority: integer('priority').notNull().default(10),
+    eligibleCategorySlugs: jsonb('eligible_category_slugs').$type<string[]>().notNull().default([]),
+    perCustomerLimit: integer('per_customer_limit'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('uq_promotions_code').on(table.code),
+    index('idx_promotions_active').on(table.active),
+  ],
+);
+
+export const promotionRedemptions = pgTable(
+  'promotion_redemptions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    promotionId: uuid('promotion_id')
+      .notNull()
+      .references(() => promotions.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    orderRef: text('order_ref').notNull(),
+    discountMinor: integer('discount_minor').notNull(),
+    redeemedAt: timestamp('redeemed_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('idx_promo_redemptions_user_promo').on(table.userId, table.promotionId)],
+);
+

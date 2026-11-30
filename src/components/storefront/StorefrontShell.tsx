@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
   Check,
   FolderArchive,
+  Heart,
   Menu,
   Minus,
   Package,
@@ -13,6 +14,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Sparkles,
+  Tag,
   Trash2,
   User,
   X,
@@ -27,11 +29,15 @@ import {
 } from '../../data/seed-catalog-preview.ts';
 import type { AuthSessionUser } from '../../lib/auth-client.ts';
 import { catalogApi, resolveCatalogImage } from '../../lib/catalog-client.ts';
+import { formatCouponRejectionMessage } from '../../lib/commerce-client.ts';
 import { formatInrMinor, type AppRoute } from '../../lib/format-inr.ts';
 import type { CatalogBundle, CatalogProduct } from '../../services/catalog-store.ts';
+import type { CartSummaryDto } from '../../services/commerce-store.ts';
 import { Button, PriceDisplay, SectionHeader, StatusIndicator } from '../ui/Primitives.tsx';
 
 export interface BagLineItem {
+  cartItemId: string;
+  itemType: 'variant' | 'bundle';
   productId: string;
   productSlug: string;
   productTitle: string;
@@ -47,14 +53,19 @@ export interface BagLineItem {
 
 export interface StorefrontShellProps {
   route: Extract<AppRoute, { view: 'storefront-home' | 'storefront-shop' | 'storefront-product' }>;
+  cart: CartSummaryDto | null;
   bagItems: BagLineItem[];
   bagOpen: boolean;
   currentUser: AuthSessionUser | null;
+  wishlistKeys: Set<string>;
   onOpenAuthModal: () => void;
   onSetBagOpen: (open: boolean) => void;
   onAddToBag: (product: SeedProduct, variant: SeedVariant, quantity: number) => void;
-  onUpdateBagQty: (variantId: string, delta: number) => void;
-  onRemoveBagItem: (variantId: string) => void;
+  onAddBundleToBag: (bundleId: string) => void;
+  onUpdateBagQty: (cartItemId: string, delta: number) => void;
+  onRemoveBagItem: (cartItemId: string) => void;
+  onApplyCoupon: (code: string | null) => Promise<void>;
+  onToggleWishlist: (productIdOrSlug: string) => void;
   onNavigate: (path: string) => void;
 }
 
@@ -62,14 +73,19 @@ const FREE_SHIPPING_THRESHOLD_MINOR = 149900; // ₹1,499 post-discount threshol
 
 export function StorefrontShell({
   route,
+  cart,
   bagItems,
   bagOpen,
   currentUser,
+  wishlistKeys,
   onOpenAuthModal,
   onSetBagOpen,
   onAddToBag,
+  onAddBundleToBag,
   onUpdateBagQty,
   onRemoveBagItem,
+  onApplyCoupon,
+  onToggleWishlist,
   onNavigate,
 }: StorefrontShellProps) {
   const [bannerVisible, setBannerVisible] = useState(true);
@@ -77,9 +93,37 @@ export function StorefrontShell({
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [apiSearchResults, setApiSearchResults] = useState<CatalogProduct[] | null>(null);
+  const [couponInput, setCouponInput] = useState('');
+  const [couponBusy, setCouponBusy] = useState(false);
+  const [liveProducts, setLiveProducts] = useState<SeedProduct[] | null>(null);
+  const [liveCategories, setLiveCategories] = useState<
+    Array<{ id: string; slug: string; name: string; description: string }>
+  | null>(null);
 
-  const categories = useMemo(() => getPublicCategories(), []);
-  const allPublicProducts = useMemo(() => getPublicProducts(), []);
+  const staticCategories = useMemo(() => getPublicCategories(), []);
+  const staticProducts = useMemo(() => getPublicProducts(), []);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      catalogApi.listPublicCategories().catch(() => null),
+      catalogApi.searchPublicProducts({}).catch(() => null),
+    ]).then(([catRes, prodRes]) => {
+      if (!active) return;
+      if (catRes?.categories) {
+        setLiveCategories(catRes.categories);
+      }
+      if (prodRes?.products) {
+        setLiveProducts(prodRes.products.map(mapCatalogProductToSeed));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const categories = liveCategories ?? staticCategories;
+  const allPublicProducts = liveProducts ?? staticProducts;
 
   useEffect(() => {
     if (!searchOpen) return;
@@ -104,10 +148,28 @@ export function StorefrontShell({
     () => bagItems.reduce((sum, item) => sum + item.quantity, 0),
     [bagItems],
   );
-  const bagSubtotalMinor = useMemo(
-    () => bagItems.reduce((sum, item) => sum + item.unitPriceMinor * item.quantity, 0),
-    [bagItems],
-  );
+  const bagSubtotalMinor =
+    cart?.pricing.merchandiseSubtotalMinor ??
+    bagItems.reduce((sum, item) => sum + item.unitPriceMinor * item.quantity, 0);
+  const postDiscountSubtotalMinor =
+    cart?.pricing.postDiscountSubtotalMinor ?? bagSubtotalMinor;
+  const freeShippingThresholdMinor =
+    cart?.pricing.freeShippingThresholdMinor ?? FREE_SHIPPING_THRESHOLD_MINOR;
+  const shippingFeeMinor = cart?.pricing.shippingFeeMinor ?? 0;
+  const estimatedTotalMinor =
+    cart?.pricing.estimatedTotalMinor ?? postDiscountSubtotalMinor + shippingFeeMinor;
+
+  const handleCouponSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!couponInput.trim()) return;
+    setCouponBusy(true);
+    try {
+      await onApplyCoupon(couponInput.trim().toUpperCase());
+      setCouponInput('');
+    } finally {
+      setCouponBusy(false);
+    }
+  };
 
   const searchResults = useMemo(() => {
     if (apiSearchResults) {
@@ -411,24 +473,33 @@ export function StorefrontShell({
         {route.view === 'storefront-home' && (
           <HomePageView
             products={allPublicProducts}
+            wishlistKeys={wishlistKeys}
             onNavigate={navigateAndClose}
             onQuickAdd={(product) => onAddToBag(product, product.variants[0], 1)}
+            onToggleWishlist={onToggleWishlist}
           />
         )}
 
         {route.view === 'storefront-shop' && (
           <ShopCatalogView
+            categories={categories}
+            allProducts={allPublicProducts}
             selectedCategory={route.category}
+            wishlistKeys={wishlistKeys}
             onNavigate={navigateAndClose}
             onQuickAdd={(product) => onAddToBag(product, product.variants[0], 1)}
+            onAddBundleToBag={onAddBundleToBag}
+            onToggleWishlist={onToggleWishlist}
           />
         )}
 
         {route.view === 'storefront-product' && (
           <ProductDetailView
             slug={route.slug}
+            wishlistKeys={wishlistKeys}
             onNavigate={navigateAndClose}
             onAddToBag={onAddToBag}
+            onToggleWishlist={onToggleWishlist}
           />
         )}
       </main>
@@ -528,25 +599,25 @@ export function StorefrontShell({
 
             {/* Subtle Post-Discount Free-Shipping Progress Bar (Blueprint v3.3) */}
             <div className="border-b border-[#E6DDD0] bg-[#FAF7F2] px-6 py-3.5">
-              {bagSubtotalMinor >= FREE_SHIPPING_THRESHOLD_MINOR ? (
+              {postDiscountSubtotalMinor >= freeShippingThresholdMinor ? (
                 <p className="text-xs font-medium text-[#2D5A3D] flex items-center gap-1.5">
                   <Check className="h-3.5 w-3.5 shrink-0" />
-                  <span>Your order qualifies for complimentary pan-India shipping.</span>
+                  <span>Your post-discount order qualifies for complimentary pan-India shipping.</span>
                 </p>
               ) : (
                 <p className="text-xs text-[#3E352F]">
                   Add{' '}
                   <span className="font-mono tabular-nums font-medium text-[#1C1714]">
-                    {formatInrMinor(FREE_SHIPPING_THRESHOLD_MINOR - bagSubtotalMinor)}
+                    {formatInrMinor(freeShippingThresholdMinor - postDiscountSubtotalMinor)}
                   </span>{' '}
-                  more for complimentary pan-India shipping (threshold ₹1,499).
+                  more (post-discount) for complimentary pan-India shipping.
                 </p>
               )}
               <div className="mt-2 h-1 w-full bg-[#E6DDD0] overflow-hidden">
                 <div
                   className="h-full bg-[#7C2D12] transition-all duration-300"
                   style={{
-                    width: `${Math.min(100, Math.round((bagSubtotalMinor / FREE_SHIPPING_THRESHOLD_MINOR) * 100))}%`,
+                    width: `${Math.min(100, Math.round((postDiscountSubtotalMinor / freeShippingThresholdMinor) * 100))}%`,
                   }}
                 />
               </div>
@@ -571,7 +642,7 @@ export function StorefrontShell({
                 </div>
               ) : (
                 bagItems.map((item) => (
-                  <div key={item.variantId} className="py-4 first:pt-0 flex gap-4">
+                  <div key={item.cartItemId} className="py-4 first:pt-0 flex gap-4">
                     <img
                       src={item.image}
                       alt={item.productTitle}
@@ -585,7 +656,11 @@ export function StorefrontShell({
                         type="button"
                         onClick={() => {
                           onSetBagOpen(false);
-                          onNavigate(`/product/${item.productSlug}`);
+                          onNavigate(
+                            item.itemType === 'bundle'
+                              ? '/shop'
+                              : `/product/${item.productSlug}`,
+                          );
                         }}
                         className="mt-0.5 text-sm font-semibold text-[#1C1714] hover:text-[#7C2D12] text-left cursor-pointer"
                       >
@@ -603,7 +678,7 @@ export function StorefrontShell({
                           <button
                             type="button"
                             aria-label={`Decrease quantity for ${item.productTitle}`}
-                            onClick={() => onUpdateBagQty(item.variantId, -1)}
+                            onClick={() => onUpdateBagQty(item.cartItemId, -1)}
                             className="p-1.5 text-[#3E352F] hover:bg-[#FAF7F2] cursor-pointer"
                           >
                             <Minus className="h-3 w-3" />
@@ -614,7 +689,7 @@ export function StorefrontShell({
                           <button
                             type="button"
                             aria-label={`Increase quantity for ${item.productTitle}`}
-                            onClick={() => onUpdateBagQty(item.variantId, 1)}
+                            onClick={() => onUpdateBagQty(item.cartItemId, 1)}
                             className="p-1.5 text-[#3E352F] hover:bg-[#FAF7F2] cursor-pointer"
                           >
                             <Plus className="h-3 w-3" />
@@ -628,7 +703,7 @@ export function StorefrontShell({
                           <button
                             type="button"
                             aria-label={`Remove ${item.productTitle}`}
-                            onClick={() => onRemoveBagItem(item.variantId)}
+                            onClick={() => onRemoveBagItem(item.cartItemId)}
                             className="text-[#786B60] hover:text-[#B91C1C] cursor-pointer"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -642,15 +717,85 @@ export function StorefrontShell({
             </div>
 
             {bagItems.length > 0 && (
-              <div className="border-t border-[#DFD6C7] bg-[#FAF7F2] px-6 py-5 space-y-3">
-                <div className="flex items-baseline justify-between">
-                  <span className="text-sm text-[#5A4F47]">Subtotal (Tax-inclusive MRP)</span>
-                  <span className="font-mono tabular-nums text-lg font-medium text-[#1C1714]">
-                    {formatInrMinor(bagSubtotalMinor)}
-                  </span>
+              <div className="border-t border-[#DFD6C7] bg-[#FAF7F2] px-6 py-5 space-y-3.5">
+                {/* One-Best-Offer Coupon Form */}
+                <form onSubmit={handleCouponSubmit} className="space-y-1.5">
+                  <div className="flex gap-2">
+                    <div className="relative flex-1">
+                      <Tag className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#786B60]" />
+                      <input
+                        type="text"
+                        value={couponInput}
+                        onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+                        placeholder="Promo code (try WELCOME10)"
+                        aria-label="Coupon code"
+                        className="w-full rounded-[2px] border border-[#DFD6C7] bg-white py-2 pl-8 pr-2.5 font-mono text-xs uppercase text-[#1C1714] placeholder:normal-case placeholder:font-sans placeholder:text-[#786B60] focus:border-[#9A6B2F] focus:outline-none"
+                      />
+                    </div>
+                    <Button type="submit" variant="secondary" size="sm" disabled={couponBusy}>
+                      Apply
+                    </Button>
+                  </div>
+                  {cart?.appliedCouponCode && (
+                    <div className="flex items-center justify-between text-[11px] text-[#5A4F47]">
+                      <span>
+                        Entered code:{' '}
+                        <strong className="font-mono text-[#7C2D12]">
+                          {cart.appliedCouponCode}
+                        </strong>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => void onApplyCoupon(null)}
+                        className="text-[#7C2D12] hover:underline cursor-pointer"
+                      >
+                        Clear
+                      </button>
+                    </div>
+                  )}
+                  {cart?.pricing.couponRejectionReason && (
+                    <p className="text-[11px] text-[#B45309]">
+                      {formatCouponRejectionMessage(cart.pricing.couponRejectionReason)}
+                    </p>
+                  )}
+                </form>
+
+                {/* Live Server-Computed Breakdown */}
+                <div className="space-y-1.5 border-t border-[#E6DDD0] pt-3 text-xs">
+                  <div className="flex justify-between text-[#5A4F47]">
+                    <span>Merchandise Subtotal (MRP)</span>
+                    <span className="font-mono tabular-nums text-[#1C1714]">
+                      {formatInrMinor(bagSubtotalMinor)}
+                    </span>
+                  </div>
+                  {cart?.pricing.appliedOffer && (
+                    <div className="flex justify-between text-[#2D5A3D] font-medium">
+                      <span className="truncate pr-2">
+                        Best Offer: {cart.pricing.appliedOffer.code ?? cart.pricing.appliedOffer.name}
+                      </span>
+                      <span className="font-mono tabular-nums shrink-0">
+                        &minus;{formatInrMinor(cart.pricing.appliedOffer.discountMinor)}
+                      </span>
+                    </div>
+                  )}
+                  <div className="flex justify-between text-[#5A4F47]">
+                    <span>Pan-India Shipping</span>
+                    <span className="font-mono tabular-nums text-[#1C1714]">
+                      {shippingFeeMinor === 0 ? 'Complimentary' : formatInrMinor(shippingFeeMinor)}
+                    </span>
+                  </div>
+                  <div className="flex items-baseline justify-between border-t border-[#DFD6C7] pt-2.5">
+                    <span className="text-sm font-medium text-[#1C1714]">
+                      Estimated Total (Tax-inclusive)
+                    </span>
+                    <span className="font-mono tabular-nums text-lg font-medium text-[#1C1714]">
+                      {formatInrMinor(estimatedTotalMinor)}
+                    </span>
+                  </div>
                 </div>
+
                 <p className="text-[11px] text-[#5A4F47]">
-                  India PIN serviceability, Phone OTP verification, Gift Note preview, and UPI/COD checkout connect in Stages 3–7.
+                  Persistent server bag active &middot; PIN serviceability &amp; UPI/COD checkout connect in Stages 6–7.
                 </p>
                 <Button variant="primary" size="lg" className="w-full" disabled>
                   Checkout Connects in Stage 7
@@ -670,12 +815,16 @@ export function StorefrontShell({
  */
 function HomePageView({
   products,
+  wishlistKeys,
   onNavigate,
   onQuickAdd,
+  onToggleWishlist,
 }: {
   products: SeedProduct[];
+  wishlistKeys: Set<string>;
   onNavigate: (path: string) => void;
   onQuickAdd: (product: SeedProduct) => void;
+  onToggleWishlist: (productIdOrSlug: string) => void;
 }) {
   return (
     <>
@@ -736,8 +885,10 @@ function HomePageView({
             <ProductCard
               key={product.id}
               product={product}
+              isWishlisted={wishlistKeys.has(product.id) || wishlistKeys.has(product.slug)}
               onOpen={() => onNavigate(`/product/${product.slug}`)}
               onQuickAdd={() => onQuickAdd(product)}
+              onToggleWishlist={() => onToggleWishlist(product.slug)}
             />
           ))}
         </div>
@@ -783,29 +934,47 @@ function HomePageView({
 
 function ProductCard({
   product,
+  isWishlisted,
   onOpen,
   onQuickAdd,
+  onToggleWishlist,
 }: {
   product: SeedProduct;
+  isWishlisted: boolean;
   onOpen: () => void;
   onQuickAdd: () => void;
+  onToggleWishlist: () => void;
 }) {
   const defaultVariant = product.variants[0];
   const isBackorder = defaultVariant.stockState === 'backorderable';
 
   return (
-    <article className="group flex flex-col border border-[#DFD6C7] bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#9A6B2F]">
-      <button
-        type="button"
-        onClick={onOpen}
-        className="block w-full aspect-[4/3] bg-[#F3ECE1] overflow-hidden cursor-pointer"
-      >
-        <img
-          src={product.image}
-          alt={product.imageAlt}
-          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-        />
-      </button>
+    <article className="group relative flex flex-col border border-[#DFD6C7] bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#9A6B2F]">
+      <div className="relative">
+        <button
+          type="button"
+          onClick={onOpen}
+          className="block w-full aspect-[4/3] bg-[#F3ECE1] overflow-hidden cursor-pointer"
+        >
+          <img
+            src={product.image}
+            alt={product.imageAlt}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+          />
+        </button>
+        <button
+          type="button"
+          aria-label={isWishlisted ? `Remove ${product.title} from wishlist` : `Save ${product.title} to wishlist`}
+          onClick={onToggleWishlist}
+          className={`absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center border bg-white/95 transition-colors cursor-pointer ${
+            isWishlisted
+              ? 'border-[#7C2D12] text-[#7C2D12]'
+              : 'border-[#DFD6C7] text-[#5A4F47] hover:border-[#7C2D12] hover:text-[#7C2D12]'
+          }`}
+        >
+          <Heart className={`h-3.5 w-3.5 ${isWishlisted ? 'fill-[#7C2D12]' : ''}`} />
+        </button>
+      </div>
 
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center justify-between gap-2">
@@ -846,16 +1015,31 @@ function ProductCard({
 }
 
 function ShopCatalogView({
+  categories,
+  allProducts,
   selectedCategory,
+  wishlistKeys,
   onNavigate,
   onQuickAdd,
+  onAddBundleToBag,
+  onToggleWishlist,
 }: {
+  categories: Array<{ id: string; slug: string; name: string; description: string }>;
+  allProducts: SeedProduct[];
   selectedCategory?: string;
+  wishlistKeys: Set<string>;
   onNavigate: (path: string) => void;
   onQuickAdd: (product: SeedProduct) => void;
+  onAddBundleToBag: (bundleId: string) => void;
+  onToggleWishlist: (productIdOrSlug: string) => void;
 }) {
-  const categories = useMemo(() => getPublicCategories(), []);
-  const products = useMemo(() => getPublicProducts(selectedCategory), [selectedCategory]);
+  const products = useMemo(
+    () =>
+      selectedCategory
+        ? allProducts.filter((p) => p.categorySlug === selectedCategory)
+        : allProducts,
+    [allProducts, selectedCategory],
+  );
   const [bundles, setBundles] = useState<CatalogBundle[]>([]);
 
   useEffect(() => {
@@ -895,7 +1079,7 @@ function ShopCatalogView({
                 : 'border-[#DFD6C7] bg-white text-[#3E352F] hover:border-[#9A6B2F]'
             }`}
           >
-            All ({getPublicProducts().length})
+            All ({allProducts.length})
           </button>
           {categories.map((cat) => {
             const active = selectedCategory === cat.slug;
@@ -921,8 +1105,10 @@ function ShopCatalogView({
             <ProductCard
               key={product.id}
               product={product}
+              isWishlisted={wishlistKeys.has(product.id) || wishlistKeys.has(product.slug)}
               onOpen={() => onNavigate(`/product/${product.slug}`)}
               onQuickAdd={() => onQuickAdd(product)}
+              onToggleWishlist={() => onToggleWishlist(product.slug)}
             />
           ))}
         </div>
@@ -969,16 +1155,20 @@ function ShopCatalogView({
                   </ul>
                 </div>
 
-                <div className="flex items-baseline justify-between border-t border-[#E6DDD0] pt-4">
+                <div className="flex items-center justify-between border-t border-[#E6DDD0] pt-4 gap-3">
                   <div className="flex items-baseline gap-2.5">
                     <PriceDisplay minorPaise={bundle.priceMinor} />
                     <span className="font-mono text-xs text-[#786B60] line-through">
                       {formatInrMinor(bundle.compareAtMinor)}
                     </span>
                   </div>
-                  <span className="text-[11px] uppercase tracking-[0.12em] text-[#5A4F47]">
-                    {bundle.components.length} SKUs included
-                  </span>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => onAddBundleToBag(bundle.id)}
+                  >
+                    + Add Ritual Set
+                  </Button>
                 </div>
               </article>
             ))}
@@ -1053,12 +1243,16 @@ function mapCatalogProductToSeed(p: CatalogProduct): SeedProduct {
 
 function ProductDetailView({
   slug,
+  wishlistKeys,
   onNavigate,
   onAddToBag,
+  onToggleWishlist,
 }: {
   slug: string;
+  wishlistKeys: Set<string>;
   onNavigate: (path: string) => void;
   onAddToBag: (product: SeedProduct, variant: SeedVariant, quantity: number) => void;
+  onToggleWishlist: (productIdOrSlug: string) => void;
 }) {
   const staticProduct = useMemo(() => findPublicProductBySlug(slug), [slug]);
   const [liveProduct, setLiveProduct] = useState<SeedProduct | null>(null);
@@ -1260,6 +1454,29 @@ function ProductDetailView({
               >
                 {isBackorder ? 'Add Prepaid Backorder to Bag' : 'Add to Shopping Bag'}
               </Button>
+
+              <button
+                type="button"
+                aria-label={
+                  wishlistKeys.has(product.id) || wishlistKeys.has(product.slug)
+                    ? `Remove ${product.title} from wishlist`
+                    : `Save ${product.title} to wishlist`
+                }
+                onClick={() => onToggleWishlist(product.slug)}
+                className={`inline-flex items-center justify-center border px-3.5 transition-colors cursor-pointer ${
+                  wishlistKeys.has(product.id) || wishlistKeys.has(product.slug)
+                    ? 'border-[#7C2D12] bg-[#F9F0EC] text-[#7C2D12]'
+                    : 'border-[#DFD6C7] bg-white text-[#5A4F47] hover:border-[#7C2D12] hover:text-[#7C2D12]'
+                }`}
+              >
+                <Heart
+                  className={`h-4 w-4 ${
+                    wishlistKeys.has(product.id) || wishlistKeys.has(product.slug)
+                      ? 'fill-[#7C2D12]'
+                      : ''
+                  }`}
+                />
+              </button>
             </div>
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#5A4F47] pt-1">

@@ -18,9 +18,11 @@ import { closeDatabasePool } from './src/db/index.ts';
 import { CustomerDataAccessLayer } from './src/dal/customer-dal.ts';
 import { createAuthRouter } from './src/routes/auth-routes.ts';
 import { createCatalogRouter } from './src/routes/catalog-routes.ts';
+import { createCommerceRouter } from './src/routes/commerce-routes.ts';
 import { AuthService } from './src/services/auth-service.ts';
 import { createAuthStoreFromEnv, type AuthStore } from './src/services/auth-store.ts';
 import { CatalogStore } from './src/services/catalog-store.ts';
+import { CommerceStore } from './src/services/commerce-store.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -28,6 +30,7 @@ const __dirname = path.dirname(__filename);
 export interface CreateAppOptions {
   authStore?: AuthStore;
   catalogStore?: CatalogStore;
+  commerceStore?: CommerceStore;
   rateLimiter?: RateLimiter;
   smsProvider?: SmsProvider;
 }
@@ -65,6 +68,7 @@ export function createApp(options: CreateAppOptions = {}) {
   const rateLimiter = options.rateLimiter ?? createRateLimiterFromEnv(env);
   const authStore = options.authStore ?? createAuthStoreFromEnv(env);
   const catalogStore = options.catalogStore ?? new CatalogStore();
+  const commerceStore = options.commerceStore ?? new CommerceStore(catalogStore);
   const smsProvider = options.smsProvider ?? createSmsProviderFromEnv(env);
   const authService = new AuthService({
     store: authStore,
@@ -122,6 +126,12 @@ export function createApp(options: CreateAppOptions = {}) {
   app.use(
     '/api/v1',
     createCatalogRouter({ catalogStore, authService, authStore, env }),
+  );
+
+  // Stage 5 Inventory Ledger, Reservations, FIFO Backorders, Carts, Wishlist & Promotions
+  app.use(
+    '/api/v1',
+    createCommerceRouter({ commerceStore, authService, authStore }),
   );
 
   // Catch-all 404 for unknown API paths so they return JSON instead of HTML
