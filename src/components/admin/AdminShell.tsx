@@ -28,6 +28,8 @@ import { AdminCatalogueWorkspace } from './AdminCatalogueWorkspace.tsx';
 import { AdminBundlesWorkspace } from './AdminBundlesWorkspace.tsx';
 import { AdminInventoryWorkspace } from './AdminInventoryWorkspace.tsx';
 import { AdminPromotionsWorkspace } from './AdminPromotionsWorkspace.tsx';
+import { AdminShippingWorkspace } from './AdminShippingWorkspace.tsx';
+import { AdminHolidaysWorkspace } from './AdminHolidaysWorkspace.tsx';
 
 export interface AdminShellProps {
   activeModuleSlug: string;
@@ -258,6 +260,16 @@ export function AdminShell({
             <AdminInventoryWorkspace authToken={authToken} />
           ) : activeModule.slug === 'promotions' ? (
             <AdminPromotionsWorkspace authToken={authToken} />
+          ) : activeModule.slug === 'pin-shipping' ? (
+            <AdminShippingWorkspace
+              authToken={authToken}
+              onSelectModule={handleSelectModule}
+            />
+          ) : activeModule.slug === 'holidays' ? (
+            <AdminHolidaysWorkspace
+              authToken={authToken}
+              onSelectModule={handleSelectModule}
+            />
           ) : activeModule.slug === 'audit-logs' ? (
             <AuditLogsWorkspace overview={securityOverview} onSelectModule={handleSelectModule} />
           ) : (

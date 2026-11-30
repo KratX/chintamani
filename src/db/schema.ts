@@ -517,3 +517,77 @@ export const promotionRedemptions = pgTable(
   (table) => [index('idx_promo_redemptions_user_promo').on(table.userId, table.promotionId)],
 );
 
+// ============================================================================
+// Stage 6 — India Post PIN Directory, Shipping Zones & Mon–Sat Holiday Calendar
+// ============================================================================
+
+export const indiaPinDirectory = pgTable(
+  'india_pin_directory',
+  {
+    pinCode: text('pin_code').primaryKey(), // 6-digit Indian PIN code (^[1-9]\d{5}$)
+    officeName: text('office_name').notNull(),
+    city: text('city').notNull(),
+    district: text('district').notNull(),
+    stateName: text('state_name').notNull(),
+    stateCode: text('state_code').notNull(), // 2-letter India state/UT code (e.g., MH, DL, KA)
+    regionZone: text('region_zone').notNull(), // 'metro' | 'regional' | 'national' | 'remote'
+    serviceable: boolean('serviceable').notNull().default(true),
+    codAvailable: boolean('cod_available').notNull().default(true),
+    transitDaysMin: integer('transit_days_min').notNull().default(3),
+    transitDaysMax: integer('transit_days_max').notNull().default(5),
+    source: text('source').notNull().default('india_post_seed'), // 'india_post_seed' | 'admin_override'
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('idx_india_pin_state_code').on(table.stateCode),
+    index('idx_india_pin_city').on(table.city),
+  ],
+);
+
+export const shippingZoneRules = pgTable(
+  'shipping_zone_rules',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    zoneCode: text('zone_code').notNull(), // 'metro' | 'regional' | 'national' | 'remote'
+    label: text('label').notNull(),
+    flatFeeMinor: integer('flat_fee_minor').notNull(), // integer paise
+    freeShippingThresholdMinor: integer('free_shipping_threshold_minor').notNull(), // evaluated post-discount
+    codFeeMinor: integer('cod_fee_minor').notNull().default(5000),
+    codMinOrderMinor: integer('cod_min_order_minor').notNull().default(50000),
+    codMaxOrderMinor: integer('cod_max_order_minor').notNull().default(1000000),
+    transitDaysMin: integer('transit_days_min').notNull().default(3),
+    transitDaysMax: integer('transit_days_max').notNull().default(5),
+    active: boolean('active').notNull().default(true),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex('uq_shipping_zone_code').on(table.zoneCode)],
+);
+
+export const shippingDispatchConfig = pgTable('shipping_dispatch_config', {
+  id: text('id').primaryKey().default('default'),
+  originPinCode: text('origin_pin_code').notNull().default('400001'),
+  originCity: text('origin_city').notNull().default('Mumbai'),
+  originStateCode: text('origin_state_code').notNull().default('MH'),
+  cutoffHourIst: integer('cutoff_hour_ist').notNull().default(14),
+  processingWorkingDays: integer('processing_working_days').notNull().default(2),
+  workingDaysMask: text('working_days_mask').notNull().default('MON_SAT'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const dispatchHolidays = pgTable(
+  'dispatch_holidays',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    dateIst: text('date_ist').notNull(), // YYYY-MM-DD (Asia/Kolkata)
+    name: text('name').notNull(),
+    scope: text('scope').notNull().default('national'), // 'national' | 'regional' | 'store_closure'
+    active: boolean('active').notNull().default(true),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('uq_dispatch_holidays_date_ist').on(table.dateIst),
+    index('idx_dispatch_holidays_active').on(table.active),
+  ],
+);
+
+

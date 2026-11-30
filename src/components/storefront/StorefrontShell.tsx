@@ -5,6 +5,7 @@ import {
   Check,
   FolderArchive,
   Heart,
+  MapPin,
   Menu,
   Minus,
   Package,
@@ -16,6 +17,7 @@ import {
   Sparkles,
   Tag,
   Trash2,
+  Truck,
   User,
   X,
 } from 'lucide-react';
@@ -27,12 +29,14 @@ import {
   type SeedProduct,
   type SeedVariant,
 } from '../../data/seed-catalog-preview.ts';
-import type { AuthSessionUser } from '../../lib/auth-client.ts';
+import { ApiClientError, type AuthSessionUser } from '../../lib/auth-client.ts';
 import { catalogApi, resolveCatalogImage } from '../../lib/catalog-client.ts';
 import { formatCouponRejectionMessage } from '../../lib/commerce-client.ts';
 import { formatInrMinor, type AppRoute } from '../../lib/format-inr.ts';
+import { formatIstShortDate, shippingApi } from '../../lib/shipping-client.ts';
 import type { CatalogBundle, CatalogProduct } from '../../services/catalog-store.ts';
 import type { CartSummaryDto } from '../../services/commerce-store.ts';
+import type { ServiceabilityResultDto } from '../../services/shipping-store.ts';
 import { Button, PriceDisplay, SectionHeader, StatusIndicator } from '../ui/Primitives.tsx';
 
 export interface BagLineItem {
@@ -795,7 +799,7 @@ export function StorefrontShell({
                 </div>
 
                 <p className="text-[11px] text-[#5A4F47]">
-                  Persistent server bag active &middot; PIN serviceability &amp; UPI/COD checkout connect in Stages 6–7.
+                  Persistent server bag &amp; India PIN serviceability active &middot; UPI / COD checkout connects in Stage 7.
                 </p>
                 <Button variant="primary" size="lg" className="w-full" disabled>
                   Checkout Connects in Stage 7
@@ -1287,6 +1291,10 @@ function ProductDetailView({
     product?.variants[0]?.id ?? '',
   );
   const [quantity, setQuantity] = useState(1);
+  const [pinInput, setPinInput] = useState('');
+  const [pinCheckBusy, setPinCheckBusy] = useState(false);
+  const [pinCheckError, setPinCheckError] = useState<string | null>(null);
+  const [pinResult, setPinResult] = useState<ServiceabilityResultDto | null>(null);
 
   if (loadingLive && !product) {
     return (
@@ -1477,6 +1485,120 @@ function ProductDetailView({
                   }`}
                 />
               </button>
+            </div>
+
+            {/* Stage 6 — India Post PIN Serviceability & Mon–Sat Dispatch Estimator */}
+            <div className="border-t border-[#E6DDD0] pt-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#3E352F]">
+                  <MapPin className="h-3.5 w-3.5 text-[#9A6B2F]" />
+                  <span>Check Delivery &amp; Dispatch Date</span>
+                </p>
+                <span className="font-mono text-[10px] text-[#5A4F47]">Mon–Sat · 2 PM IST</span>
+              </div>
+
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  setPinCheckError(null);
+                  setPinCheckBusy(true);
+                  try {
+                    const result = await shippingApi.checkServiceability({
+                      pinCode: pinInput,
+                      postDiscountSubtotalMinor: activeVariant.mrpMinor * quantity,
+                      hasBackorderItem: isBackorder,
+                    });
+                    setPinResult(result);
+                  } catch (err) {
+                    setPinResult(null);
+                    setPinCheckError(
+                      err instanceof ApiClientError
+                        ? err.message
+                        : 'Please enter a valid 6-digit Indian PIN code.',
+                    );
+                  } finally {
+                    setPinCheckBusy(false);
+                  }
+                }}
+                className="flex gap-2"
+              >
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={pinInput}
+                  onChange={(e) => setPinInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="Enter 6-digit PIN (e.g. 400001)"
+                  aria-label="Delivery PIN code"
+                  className="flex-1 rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2 font-mono text-xs text-[#1C1714] placeholder:font-sans placeholder:text-[#786B60] focus:border-[#7C2D12] focus:bg-white focus:outline-none"
+                />
+                <Button type="submit" variant="secondary" size="sm" disabled={pinCheckBusy}>
+                  {pinCheckBusy ? 'Checking...' : 'Check'}
+                </Button>
+              </form>
+
+              {pinCheckError && (
+                <p className="text-xs text-[#991B1B]">{pinCheckError}</p>
+              )}
+
+              {pinResult && (
+                <div className="border border-[#E6DDD0] bg-[#FAF7F2] p-3.5 space-y-2 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-[#1C1714]">
+                        {pinResult.pin.city}, {pinResult.pin.stateName} ({pinResult.pin.pinCode})
+                      </p>
+                      <p className="text-[11px] text-[#5A4F47]">
+                        {pinResult.pin.officeName} &middot;{' '}
+                        {pinResult.shippingFeeMinor === 0
+                          ? 'Complimentary Pan-India Shipping'
+                          : `Shipping ${formatInrMinor(pinResult.shippingFeeMinor)} (Free above ${formatInrMinor(pinResult.freeShippingThresholdMinor)})`}
+                      </p>
+                    </div>
+                    <StatusIndicator
+                      tone={pinResult.serviceable ? 'nominal' : 'alert'}
+                      label={pinResult.serviceable ? 'Serviceable' : 'Unavailable'}
+                    />
+                  </div>
+
+                  {pinResult.serviceable ? (
+                    <div className="border-t border-[#E6DDD0] pt-2 space-y-1 text-[#3E352F]">
+                      <p className="flex items-center gap-1.5">
+                        <Truck className="h-3.5 w-3.5 text-[#7C2D12] shrink-0" />
+                        <span>
+                          Est. Dispatch:{' '}
+                          <strong className="font-mono text-[#1C1714]">
+                            {formatIstShortDate(pinResult.dispatch.estimatedDispatchDateIst)}
+                          </strong>{' '}
+                          &middot; Delivery:{' '}
+                          <strong className="font-mono text-[#1C1714]">
+                            {formatIstShortDate(pinResult.estimatedDeliveryStartIst)} –{' '}
+                            {formatIstShortDate(pinResult.estimatedDeliveryEndIst)}
+                          </strong>
+                        </span>
+                      </p>
+                      <p className="text-[11px] text-[#5A4F47]">
+                        Prepaid UPI / Cards: <strong className="text-[#2D5A3D]">Available</strong>{' '}
+                        &middot; COD:{' '}
+                        {pinResult.codAvailable ? (
+                          <strong className="text-[#2D5A3D]">
+                            Available (+{formatInrMinor(pinResult.codFeeMinor)})
+                          </strong>
+                        ) : (
+                          <strong className="text-[#B45309]">Prepaid Only</strong>
+                        )}
+                      </p>
+                      {pinResult.codBlockedMessage && (
+                        <p className="text-[11px] text-[#B45309]">{pinResult.codBlockedMessage}</p>
+                      )}
+                    </div>
+                  ) : (
+                    <p className="text-[11px] text-[#991B1B]">
+                      {pinResult.unserviceableReason}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-[#5A4F47] pt-1">

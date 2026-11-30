@@ -19,10 +19,12 @@ import { CustomerDataAccessLayer } from './src/dal/customer-dal.ts';
 import { createAuthRouter } from './src/routes/auth-routes.ts';
 import { createCatalogRouter } from './src/routes/catalog-routes.ts';
 import { createCommerceRouter } from './src/routes/commerce-routes.ts';
+import { createShippingRouter } from './src/routes/shipping-routes.ts';
 import { AuthService } from './src/services/auth-service.ts';
 import { createAuthStoreFromEnv, type AuthStore } from './src/services/auth-store.ts';
 import { CatalogStore } from './src/services/catalog-store.ts';
 import { CommerceStore } from './src/services/commerce-store.ts';
+import { ShippingStore } from './src/services/shipping-store.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -31,6 +33,7 @@ export interface CreateAppOptions {
   authStore?: AuthStore;
   catalogStore?: CatalogStore;
   commerceStore?: CommerceStore;
+  shippingStore?: ShippingStore;
   rateLimiter?: RateLimiter;
   smsProvider?: SmsProvider;
 }
@@ -69,6 +72,7 @@ export function createApp(options: CreateAppOptions = {}) {
   const authStore = options.authStore ?? createAuthStoreFromEnv(env);
   const catalogStore = options.catalogStore ?? new CatalogStore();
   const commerceStore = options.commerceStore ?? new CommerceStore(catalogStore);
+  const shippingStore = options.shippingStore ?? new ShippingStore();
   const smsProvider = options.smsProvider ?? createSmsProviderFromEnv(env);
   const authService = new AuthService({
     store: authStore,
@@ -132,6 +136,12 @@ export function createApp(options: CreateAppOptions = {}) {
   app.use(
     '/api/v1',
     createCommerceRouter({ commerceStore, authService, authStore }),
+  );
+
+  // Stage 6 Seeded India Post PIN Directory, Shipping Zones & Mon–Sat Holiday Calendar
+  app.use(
+    '/api/v1',
+    createShippingRouter({ shippingStore, authService, authStore }),
   );
 
   // Catch-all 404 for unknown API paths so they return JSON instead of HTML

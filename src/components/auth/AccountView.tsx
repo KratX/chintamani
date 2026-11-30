@@ -20,7 +20,9 @@ import {
 import { resolveCatalogImage } from '../../lib/catalog-client.ts';
 import { commerceApi } from '../../lib/commerce-client.ts';
 import { formatInrMinor } from '../../lib/format-inr.ts';
+import { shippingApi } from '../../lib/shipping-client.ts';
 import type { BuyAgainItemDto, WishlistItemDto } from '../../services/commerce-store.ts';
+import type { PinDirectoryRecord } from '../../services/shipping-store.ts';
 import { Button, StatusIndicator } from '../ui/Primitives.tsx';
 
 export interface AccountViewProps {
@@ -61,6 +63,41 @@ export function AccountView({
   const [city, setCity] = useState('');
   const [stateCode, setStateCode] = useState('MH');
   const [pinCode, setPinCode] = useState('');
+  const [pinLookup, setPinLookup] = useState<PinDirectoryRecord | null>(null);
+  const [pinLookupError, setPinLookupError] = useState<string | null>(null);
+  const [pinLookupBusy, setPinLookupBusy] = useState(false);
+
+  useEffect(() => {
+    if (pinCode.length !== 6) {
+      setPinLookup(null);
+      setPinLookupError(null);
+      return;
+    }
+    let active = true;
+    setPinLookupBusy(true);
+    setPinLookupError(null);
+    shippingApi
+      .lookupPin(pinCode)
+      .then(({ pin }) => {
+        if (!active) return;
+        setPinLookup(pin);
+        setCity(pin.city);
+        setStateCode(pin.stateCode);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setPinLookup(null);
+        setPinLookupError(
+          err instanceof ApiClientError ? err.message : 'Unable to verify Indian PIN code.',
+        );
+      })
+      .finally(() => {
+        if (active) setPinLookupBusy(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [pinCode]);
 
   const loadAccountData = useCallback(async () => {
     if (!token) return;
@@ -314,15 +351,37 @@ export function AccountView({
                       placeholder="+91 98765 43210"
                       className="border border-[#C6B9A6] bg-white px-3 py-2 text-sm font-mono"
                     />
-                    <input
-                      type="text"
-                      required
-                      maxLength={6}
-                      value={pinCode}
-                      onChange={(e) => setPinCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                      placeholder="6-digit PIN code (e.g. 400001)"
-                      className="border border-[#C6B9A6] bg-white px-3 py-2 text-sm font-mono"
-                    />
+                    <div className="space-y-1">
+                      <input
+                        type="text"
+                        required
+                        maxLength={6}
+                        value={pinCode}
+                        onChange={(e) => setPinCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        placeholder="6-digit PIN code (e.g. 400001)"
+                        className="w-full border border-[#C6B9A6] bg-white px-3 py-2 text-sm font-mono"
+                      />
+                      {pinLookupBusy && (
+                        <p className="text-[11px] text-[#5A4F47]">Checking India Post PIN directory...</p>
+                      )}
+                      {pinLookup && (
+                        <p
+                          className={`text-[11px] font-medium ${
+                            pinLookup.serviceable ? 'text-[#2D5A3D]' : 'text-[#991B1B]'
+                          }`}
+                        >
+                          India Post: {pinLookup.city}, {pinLookup.stateName} ({pinLookup.stateCode}) &middot;{' '}
+                          {!pinLookup.serviceable
+                            ? 'Currently unserviceable'
+                            : pinLookup.codAvailable
+                              ? 'Prepaid & COD eligible'
+                              : 'Prepaid-only PIN'}
+                        </p>
+                      )}
+                      {pinLookupError && (
+                        <p className="text-[11px] text-[#991B1B]">{pinLookupError}</p>
+                      )}
+                    </div>
                     <input
                       type="text"
                       required
