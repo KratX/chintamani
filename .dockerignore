@@ -1,0 +1,17 @@
+node_modules
+dist
+.git
+.env
+.env.*
+!.env.example
+.aistudio
+.playwright-cli
+.DS_Store
+Thumbs.db
+public/*.zip
+public/latest-patch.json
+public/full-project-manifest.json
+bun.lock
+bun.lockb
+package-lock.json
+yarn.lock

@@ -1,16 +1,20 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 
 const ROOT_DIR = process.cwd();
-const OUTPUT_ZIP = path.join(ROOT_DIR, 'public', 'chintamani-changes.zip');
-const MANIFEST_PATH = path.join(ROOT_DIR, 'public', 'latest-patch.json');
+const PATCH_ZIP = path.join(ROOT_DIR, 'public', 'chintamani-changes.zip');
+const PATCH_MANIFEST = path.join(ROOT_DIR, 'public', 'latest-patch.json');
+const FULL_ZIP = path.join(ROOT_DIR, 'public', 'chintamani-full-project.zip');
+const FULL_MANIFEST = path.join(ROOT_DIR, 'public', 'full-project-manifest.json');
 
 const EXCLUDED_DIRS = new Set([
   'node_modules',
   'dist',
   '.git',
   '.aistudio',
+  '.playwright-cli',
   '.next',
   '.turbo',
 ]);
@@ -25,6 +29,7 @@ const EXCLUDED_FILES = new Set([
   'package-lock.json',
   'yarn.lock',
   'public/latest-patch.json',
+  'public/full-project-manifest.json',
 ]);
 
 function shouldExclude(relPath: string, isDir: boolean): boolean {
@@ -178,11 +183,15 @@ function buildZip(relPaths: string[]): Buffer {
 function parseCliArgs(argv: string[]) {
   let label = 'Changed Files';
   let exportAll = false;
+  let fullSnapshot = false;
   const requestedFiles: string[] = [];
 
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === '--all') {
+      exportAll = true;
+    } else if (arg === '--full') {
+      fullSnapshot = true;
       exportAll = true;
     } else if (arg === '--label' && argv[i + 1]) {
       label = argv[i + 1];
@@ -192,10 +201,10 @@ function parseCliArgs(argv: string[]) {
     }
   }
 
-  return { label, exportAll, requestedFiles };
+  return { label, exportAll, fullSnapshot, requestedFiles };
 }
 
-const { label, exportAll, requestedFiles } = parseCliArgs(process.argv.slice(2));
+const { label, exportAll, fullSnapshot, requestedFiles } = parseCliArgs(process.argv.slice(2));
 
 let files: string[];
 if (exportAll) {
@@ -203,7 +212,7 @@ if (exportAll) {
 } else {
   if (requestedFiles.length === 0) {
     console.error(
-      'Usage: tsx scripts/export_project_zip.ts --label "<step>" <file1> <file2> ... (or --all)',
+      'Usage: tsx scripts/export_project_zip.ts --label "<step>" <file1> <file2> ... (or --all / --full)',
     );
     process.exit(1);
   }
@@ -227,20 +236,25 @@ if (exportAll) {
   files = Array.from(unique).sort((a, b) => a.localeCompare(b));
 }
 
+const outputZip = fullSnapshot ? FULL_ZIP : PATCH_ZIP;
+const manifestPath = fullSnapshot ? FULL_MANIFEST : PATCH_MANIFEST;
+
 const zipBuffer = buildZip(files);
-fs.mkdirSync(path.dirname(OUTPUT_ZIP), { recursive: true });
-fs.writeFileSync(OUTPUT_ZIP, zipBuffer);
+const sha256 = crypto.createHash('sha256').update(zipBuffer).digest('hex');
+fs.mkdirSync(path.dirname(outputZip), { recursive: true });
+fs.writeFileSync(outputZip, zipBuffer);
 
 const manifest = {
   label,
-  archiveName: path.basename(OUTPUT_ZIP),
+  archiveName: path.basename(outputZip),
   fileCount: files.length,
   bytes: zipBuffer.length,
+  sha256,
   files,
   updatedAt: new Date().toISOString(),
 };
-fs.writeFileSync(MANIFEST_PATH, JSON.stringify(manifest, null, 2) + '\n');
+fs.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
 
 console.log(
-  `Exported ${files.length} changed file(s) [${label}] -> ${path.relative(ROOT_DIR, OUTPUT_ZIP)} (${zipBuffer.length} bytes)`,
+  `Exported ${files.length} file(s) [${label}] -> ${path.relative(ROOT_DIR, outputZip)} (${zipBuffer.length} bytes, sha256:${sha256.slice(0, 12)})`,
 );
