@@ -798,5 +798,136 @@ export const orderInvoices = pgTable(
   ],
 );
 
+// ============================================================================
+// Stage 8 — Zero-PII Aiven Kafka Outbox/Inbox, DLQ, QStash & Notifications
+// ============================================================================
+
+export const eventOutbox = pgTable(
+  'event_outbox',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    topic: text('topic').notNull(), // commerce.orders | commerce.payments | commerce.inventory | commerce.notifications | commerce.dlq
+    eventType: text('event_type').notNull(),
+    partitionKey: text('partition_key').notNull(),
+    /** Strictly zero-PII payload containing only opaque UUIDs, SKUs, order numbers & codes */
+    payloadJson: jsonb('payload_json').$type<Record<string, unknown>>().notNull(),
+    status: text('status').notNull().default('pending'), // 'pending' | 'published' | 'failed' | 'dlq'
+    attempts: integer('attempts').notNull().default(0),
+    lastError: text('last_error'),
+    correlationId: text('correlation_id').notNull(),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('idx_event_outbox_status').on(table.status),
+    index('idx_event_outbox_topic').on(table.topic),
+  ],
+);
+
+export const eventInbox = pgTable(
+  'event_inbox',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    consumerGroup: text('consumer_group').notNull(),
+    eventId: uuid('event_id').notNull(),
+    topic: text('topic').notNull(),
+    status: text('status').notNull().default('processed'), // 'processed' | 'dlq'
+    processedAt: timestamp('processed_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex('uq_event_inbox_group_event').on(table.consumerGroup, table.eventId)],
+);
+
+export const kafkaDlqMessages = pgTable(
+  'kafka_dlq_messages',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    sourceEventId: uuid('source_event_id').notNull(),
+    topic: text('topic').notNull(),
+    consumerGroup: text('consumer_group').notNull(),
+    eventType: text('event_type').notNull(),
+    payloadJson: jsonb('payload_json').$type<Record<string, unknown>>().notNull(),
+    errorMessage: text('error_message').notNull(),
+    replayCount: integer('replay_count').notNull().default(0),
+    status: text('status').notNull().default('open'), // 'open' | 'replayed' | 'discarded'
+    replayedAt: timestamp('replayed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('idx_kafka_dlq_status').on(table.status)],
+);
+
+export const qstashDelayedJobs = pgTable(
+  'qstash_delayed_jobs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    jobType: text('job_type').notNull(), // 'post_delivery_review_invite' | 'backorder_delay_notice' | 'scheduled_publish' | 'upi_reconcile'
+    targetEntityId: text('target_entity_id').notNull(),
+    callbackPath: text('callback_path').notNull(),
+    payloadJson: jsonb('payload_json').$type<Record<string, unknown>>().notNull(),
+    status: text('status').notNull().default('scheduled'), // 'scheduled' | 'dispatched' | 'cancelled' | 'failed'
+    qstashMessageId: text('qstash_message_id'),
+    attempts: integer('attempts').notNull().default(0),
+    scheduledFor: timestamp('scheduled_for', { withTimezone: true }).notNull(),
+    executedAt: timestamp('executed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('idx_qstash_jobs_status').on(table.status),
+    index('idx_qstash_jobs_scheduled').on(table.scheduledFor),
+  ],
+);
+
+export const customerConsents = pgTable(
+  'customer_consents',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    emailTransactional: boolean('email_transactional').notNull().default(true),
+    whatsappUtility: boolean('whatsapp_utility').notNull().default(false),
+    emailPromotional: boolean('email_promotional').notNull().default(false),
+    whatsappPromotional: boolean('whatsapp_promotional').notNull().default(false),
+    analyticsCookies: boolean('analytics_cookies').notNull().default(false),
+    source: text('source').notNull().default('account_settings'),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+);
+
+export const consentAuditTrail = pgTable(
+  'consent_audit_trail',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    channelKey: text('channel_key').notNull(),
+    previousValue: boolean('previous_value').notNull(),
+    newValue: boolean('new_value').notNull(),
+    source: text('source').notNull(),
+    recordedAt: timestamp('recorded_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('idx_consent_audit_user').on(table.userId)],
+);
+
+export const notificationDispatches = pgTable(
+  'notification_dispatches',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    channel: text('channel').notNull(), // 'resend_email' | 'whatsapp_utility' | 'trai_dlt_sms'
+    templateKey: text('template_key').notNull(),
+    category: text('category').notNull(), // 'transactional' | 'utility' | 'promotional'
+    recipientMasked: text('recipient_masked').notNull(),
+    entityRef: text('entity_ref').notNull(),
+    status: text('status').notNull(), // 'sent' | 'suppressed_no_consent' | 'failed'
+    providerMessageId: text('provider_message_id'),
+    correlationId: text('correlation_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('idx_notification_dispatches_entity').on(table.entityRef),
+    index('idx_notification_dispatches_status').on(table.status),
+  ],
+);
+
+
 
 

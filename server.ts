@@ -19,6 +19,7 @@ import {
   QStashReconciliationScheduler,
   type PaymentGateway,
 } from './src/adapters/payment-gateway.ts';
+import { EventPipelineStore } from './src/adapters/kafka-qstash-pipeline.ts';
 import { closeDatabasePool } from './src/db/index.ts';
 import { CustomerDataAccessLayer } from './src/dal/customer-dal.ts';
 import { createAuthRouter } from './src/routes/auth-routes.ts';
@@ -26,6 +27,7 @@ import { createCatalogRouter } from './src/routes/catalog-routes.ts';
 import { createCommerceRouter } from './src/routes/commerce-routes.ts';
 import { createShippingRouter } from './src/routes/shipping-routes.ts';
 import { createOrderRouter } from './src/routes/order-routes.ts';
+import { createPipelineRouter } from './src/routes/pipeline-routes.ts';
 import { AuthService } from './src/services/auth-service.ts';
 import { createAuthStoreFromEnv, type AuthStore } from './src/services/auth-store.ts';
 import { CatalogStore } from './src/services/catalog-store.ts';
@@ -42,6 +44,7 @@ export interface CreateAppOptions {
   commerceStore?: CommerceStore;
   shippingStore?: ShippingStore;
   orderStore?: OrderStore;
+  eventPipeline?: EventPipelineStore;
   paymentGateway?: PaymentGateway;
   rateLimiter?: RateLimiter;
   smsProvider?: SmsProvider;
@@ -88,6 +91,7 @@ export function createApp(options: CreateAppOptions = {}) {
     qstashToken: env.QSTASH_TOKEN,
     appBaseUrl: env.APP_URL,
   });
+  const eventPipeline = options.eventPipeline ?? new EventPipelineStore({ env });
   const orderStore =
     options.orderStore ??
     new OrderStore({
@@ -97,6 +101,7 @@ export function createApp(options: CreateAppOptions = {}) {
       paymentGateway,
       qstashScheduler,
       smsProvider,
+      eventPipeline,
       quoteSigningSecret: env.BETTER_AUTH_SECRET,
     });
   const authService = new AuthService({
@@ -173,6 +178,12 @@ export function createApp(options: CreateAppOptions = {}) {
   app.use(
     '/api/v1',
     createOrderRouter({ orderStore, authService, authStore }),
+  );
+
+  // Stage 8 Zero-PII Kafka Outbox/Inbox + DLQ, Upstash QStash Triggers & Notification Consents
+  app.use(
+    '/api/v1',
+    createPipelineRouter({ eventPipeline, authService, authStore }),
   );
 
   // Catch-all 404 for unknown API paths so they return JSON instead of HTML

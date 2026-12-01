@@ -22,6 +22,7 @@ import type {
   QStashReconciliationScheduler,
   ScheduledReconciliationJob,
 } from '../adapters/payment-gateway.ts';
+import type { EventPipelineStore } from '../adapters/kafka-qstash-pipeline.ts';
 import type { SmsProvider } from '../adapters/sms-provider.ts';
 import type { CatalogStore } from './catalog-store.ts';
 import type { CommerceStore, CartSummaryDto } from './commerce-store.ts';
@@ -343,6 +344,7 @@ export class OrderStore {
       paymentGateway: PaymentGateway;
       qstashScheduler: QStashReconciliationScheduler;
       smsProvider: SmsProvider;
+      eventPipeline?: EventPipelineStore;
       quoteSigningSecret?: string;
     },
   ) {
@@ -1030,6 +1032,18 @@ export class OrderStore {
 
     // 3. Clear bag after confirmed order
     this.deps.commerceStore.clearCartAfterOrder(identity, now);
+
+    // 4. Stage 8 — Emit zero-PII Kafka outbox event & consent-gated notifications
+    void this.deps.eventPipeline?.onOrderConfirmed({
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      userId: order.userId,
+      paymentMethod: order.paymentMethod,
+      recipientEmail: order.shippingAddress.email ?? null,
+      recipientPhoneE164: order.shippingAddress.phoneE164,
+      estimatedDispatchDateIst: order.estimatedDispatchDateIst,
+      now,
+    });
   }
 
   // ==========================================================================
@@ -1474,6 +1488,19 @@ export class OrderStore {
     }
 
     order.updatedAt = new Date().toISOString();
+
+    if (input.status) {
+      void this.deps.eventPipeline?.onOrderStatusProgressed({
+        orderId: order.id,
+        orderNumber: order.orderNumber,
+        userId: order.userId,
+        status: input.status,
+        recipientEmail: order.shippingAddress.email ?? null,
+        recipientPhoneE164: order.shippingAddress.phoneE164,
+        shareTrackingLink: order.shareTrackingLink,
+      });
+    }
+
     return this.toOrderDto(order, true);
   }
 

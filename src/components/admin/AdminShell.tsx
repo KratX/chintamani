@@ -34,6 +34,8 @@ import { AdminOrdersWorkspace } from './AdminOrdersWorkspace.tsx';
 import { AdminCodRtoWorkspace } from './AdminCodRtoWorkspace.tsx';
 import { AdminPaymentsReconWorkspace } from './AdminPaymentsReconWorkspace.tsx';
 import { AdminGstInvoicesWorkspace } from './AdminGstInvoicesWorkspace.tsx';
+import { AdminKafkaAuditWorkspace } from './AdminKafkaAuditWorkspace.tsx';
+import { AdminMarketingConsentsWorkspace } from './AdminMarketingConsentsWorkspace.tsx';
 
 export interface AdminShellProps {
   activeModuleSlug: string;
@@ -282,8 +284,13 @@ export function AdminShell({
               authToken={authToken}
               onSelectModule={handleSelectModule}
             />
-          ) : activeModule.slug === 'audit-logs' ? (
-            <AuditLogsWorkspace overview={securityOverview} onSelectModule={handleSelectModule} />
+          ) : activeModule.slug === 'kafka-audit' || activeModule.slug === 'audit-logs' ? (
+            <AdminKafkaAuditWorkspace
+              authToken={authToken}
+              securityOverview={securityOverview}
+            />
+          ) : activeModule.slug === 'marketing-consents' ? (
+            <AdminMarketingConsentsWorkspace authToken={authToken} />
           ) : (
             <ModuleShellWorkspace module={activeModule} onSelectModule={handleSelectModule} />
           )}
@@ -504,78 +511,6 @@ function ModuleShellWorkspace({
               Return to Overview
             </Button>
           </div>
-        </div>
-      </section>
-    </>
-  );
-}
-
-function AuditLogsWorkspace({
-  overview,
-  onSelectModule,
-}: {
-  overview: AdminSecurityOverviewDto | null;
-  onSelectModule: (slug: string) => void;
-}) {
-  const events = overview?.recentAuditEvents ?? [];
-  return (
-    <>
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#DFD6C7] pb-5">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
-            Governance &amp; Security &middot; Stage 3 Live
-          </p>
-          <h1 className="mt-1.5 font-display text-3xl font-semibold text-[#1C1714]">
-            Immutable Audit Logs
-          </h1>
-        </div>
-        <StatusIndicator
-          tone="nominal"
-          label={`MFA Active · ${overview?.mfa.remainingRecoveryCodes ?? 0} Recovery Codes`}
-        />
-      </div>
-
-      <section className="border border-[#DFD6C7] bg-white overflow-hidden">
-        <div className="flex items-center justify-between border-b border-[#E6DDD0] px-5 py-4">
-          <p className="text-xs text-[#5A4F47]">
-            Every owner claim, sign-in attempt, MFA verification, and sensitive mutation is recorded append-only.
-          </p>
-          <Button variant="secondary" size="sm" onClick={() => onSelectModule('overview')}>
-            Overview
-          </Button>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-[#DFD6C7] bg-[#FAF7F2] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
-                <th className="py-2.5 px-5 whitespace-nowrap">Timestamp (UTC)</th>
-                <th className="py-2.5 px-4 whitespace-nowrap">Action</th>
-                <th className="py-2.5 px-4 whitespace-nowrap">Actor</th>
-                <th className="py-2.5 px-5">Reason</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E6DDD0] text-xs">
-              {events.map((evt) => (
-                <tr key={evt.id} className="hover:bg-[#FAF7F2]">
-                  <td className="py-3 px-5 font-mono text-[#5A4F47] whitespace-nowrap">
-                    {evt.createdAt.slice(0, 19).replace('T', ' ')}
-                  </td>
-                  <td className="py-3 px-4 font-mono font-medium text-[#1C1714] whitespace-nowrap">
-                    {evt.action}
-                  </td>
-                  <td className="py-3 px-4 text-[#3E352F] whitespace-nowrap">{evt.actorType}</td>
-                  <td className="py-3 px-5 text-[#5A4F47]">{evt.reason ?? '—'}</td>
-                </tr>
-              ))}
-              {events.length === 0 && (
-                <tr>
-                  <td colSpan={4} className="py-6 px-5 text-center text-[#5A4F47]">
-                    No audit events recorded yet.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
         </div>
       </section>
     </>

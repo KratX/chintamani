@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
+  Bell,
   Download,
   Gift,
   Heart,
@@ -24,7 +25,12 @@ import { resolveCatalogImage } from '../../lib/catalog-client.ts';
 import { commerceApi } from '../../lib/commerce-client.ts';
 import { formatInrMinor } from '../../lib/format-inr.ts';
 import { downloadOrderPdfDocument, orderApi } from '../../lib/order-client.ts';
+import { pipelineApi } from '../../lib/pipeline-client.ts';
 import { formatIstShortDate, shippingApi } from '../../lib/shipping-client.ts';
+import type {
+  ConsentAuditEntryDto,
+  CustomerConsentRecordDto,
+} from '../../adapters/kafka-qstash-pipeline.ts';
 import type { BuyAgainItemDto, WishlistItemDto } from '../../services/commerce-store.ts';
 import type { OrderDto } from '../../services/order-store.ts';
 import type { PinDirectoryRecord } from '../../services/shipping-store.ts';
@@ -53,6 +59,9 @@ export function AccountView({
   const [orders, setOrders] = useState<OrderDto[]>([]);
   const [wishlistItems, setWishlistItems] = useState<WishlistItemDto[]>([]);
   const [buyAgainItems, setBuyAgainItems] = useState<BuyAgainItemDto[]>([]);
+  const [consent, setConsent] = useState<CustomerConsentRecordDto | null>(null);
+  const [consentAudit, setConsentAudit] = useState<ConsentAuditEntryDto[]>([]);
+  const [savingConsentKey, setSavingConsentKey] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [noticeMsg, setNoticeMsg] = useState<string | null>(null);
@@ -110,12 +119,13 @@ export function AccountView({
     setLoading(true);
     setErrorMsg(null);
     try {
-      const [profile, addrRes, ordersRes, wishRes, buyAgainRes] = await Promise.all([
+      const [profile, addrRes, ordersRes, wishRes, buyAgainRes, consentRes] = await Promise.all([
         authApi.getProfile(token),
         authApi.listAddresses(token),
         orderApi.listCustomerOrders(token),
         commerceApi.listWishlist(token),
         commerceApi.listBuyAgain(token),
+        pipelineApi.getMyConsents(token),
       ]);
       setEditName(profile.name);
       setRecipientName((prev) => prev || profile.name);
@@ -124,6 +134,8 @@ export function AccountView({
       setOrders(ordersRes.orders);
       setWishlistItems(wishRes.items);
       setBuyAgainItems(buyAgainRes.items);
+      setConsent(consentRes.consent);
+      setConsentAudit(consentRes.auditTrail);
     } catch (err) {
       setErrorMsg(err instanceof ApiClientError ? err.message : 'Unable to load account details.');
     } finally {
@@ -195,6 +207,38 @@ export function AccountView({
       setWishlistItems(res.items);
     } catch (err) {
       setErrorMsg(err instanceof ApiClientError ? err.message : 'Could not remove saved item.');
+    }
+  };
+
+  const handleToggleConsent = async (
+    key: 'whatsappUtility' | 'emailPromotional' | 'whatsappPromotional' | 'analyticsCookies',
+    nextValue: boolean,
+  ) => {
+    if (!token) return;
+    const prevConsent = consent;
+    if (prevConsent) {
+      setConsent({ ...prevConsent, [key]: nextValue });
+    }
+    setSavingConsentKey(key);
+    setErrorMsg(null);
+    setNoticeMsg(null);
+    try {
+      const res = await pipelineApi.updateMyConsents(token, {
+        [key]: nextValue,
+        source: 'account_settings',
+      });
+      setConsent(res.consent);
+      if (res.auditEntries.length > 0) {
+        setConsentAudit((prev) => [...res.auditEntries, ...prev].slice(0, 20));
+      }
+      setNoticeMsg('Communication preference updated and recorded in your DPDP consent log.');
+    } catch (err) {
+      if (prevConsent) setConsent(prevConsent);
+      setErrorMsg(
+        err instanceof ApiClientError ? err.message : 'Unable to save communication preference.',
+      );
+    } finally {
+      setSavingConsentKey(null);
     }
   };
 
@@ -701,6 +745,104 @@ export function AccountView({
                       </div>
                     </div>
                   ))}
+                </div>
+              )}
+            </section>
+
+            {/* Stage 8 — DPDP Granular Communication & Privacy Consents */}
+            <section className="border border-[#DFD6C7] bg-white p-6 space-y-5">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#E6DDD0] pb-4">
+                <div className="flex items-center gap-2">
+                  <Bell className="h-4 w-4 text-[#7C2D12]" />
+                  <h2 className="font-display text-xl font-semibold text-[#1C1714]">
+                    Communication &amp; Privacy Consents (DPDP)
+                  </h2>
+                </div>
+                <StatusIndicator tone="nominal" label="Granular Opt-In Ledger" />
+              </div>
+
+              <p className="text-xs leading-relaxed text-[#5A4F47]">
+                Transactional order confirmations, Mon&ndash;Sat dispatch updates, and GST/Bill of Supply invoices remain active for legal compliance. Choose your optional channels below — every change is recorded with a timestamp.
+              </p>
+
+              <div className="divide-y divide-[#E6DDD0] border border-[#E6DDD0]">
+                <div className="flex items-start justify-between gap-4 bg-[#FAF7F2] px-4 py-3.5">
+                  <div>
+                    <p className="text-sm font-medium text-[#1C1714]">
+                      Transactional Order &amp; Invoice Emails
+                    </p>
+                    <p className="text-xs text-[#5A4F47]">
+                      Required for order confirmation, honest backorder notices, and sequential PDF invoices.
+                    </p>
+                  </div>
+                  <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#2D5A3D] shrink-0">
+                    Always Active
+                  </span>
+                </div>
+
+                {(
+                  [
+                    {
+                      key: 'whatsappUtility' as const,
+                      label: 'WhatsApp Utility Updates',
+                      desc: 'Order confirmation, dispatch milestones, and artisan restock notices on WhatsApp.',
+                    },
+                    {
+                      key: 'emailPromotional' as const,
+                      label: 'Email Festival Releases',
+                      desc: 'Quiet seasonal craft releases and pre-festival brass & Rudraksha announcements.',
+                    },
+                    {
+                      key: 'whatsappPromotional' as const,
+                      label: 'WhatsApp Offers & Releases',
+                      desc: 'Occasional festival collection highlights on WhatsApp (never daily spam).',
+                    },
+                    {
+                      key: 'analyticsCookies' as const,
+                      label: 'Privacy-Respecting Analytics Cookies',
+                      desc: 'Helps improve storefront speed and craft discovery without third-party ad trackers.',
+                    },
+                  ] as const
+                ).map((item) => {
+                  const checked = Boolean(consent?.[item.key]);
+                  const isBusy = savingConsentKey === item.key;
+                  return (
+                    <label
+                      key={item.key}
+                      className="flex items-start justify-between gap-4 px-4 py-3.5 hover:bg-[#FAF7F2]/60 cursor-pointer"
+                    >
+                      <div className="space-y-0.5">
+                        <span className="block text-sm font-medium text-[#1C1714]">
+                          {item.label}
+                        </span>
+                        <span className="block text-xs text-[#5A4F47]">{item.desc}</span>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        disabled={isBusy || !consent}
+                        aria-label={item.label}
+                        onChange={(e) => void handleToggleConsent(item.key, e.target.checked)}
+                        className="mt-1 h-4 w-4 accent-[#7C2D12] cursor-pointer shrink-0"
+                      />
+                    </label>
+                  );
+                })}
+              </div>
+
+              {consentAudit.length > 0 && (
+                <div className="pt-1">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+                    Recent Consent Changes ({consentAudit.length})
+                  </p>
+                  <ul className="mt-2 space-y-1 text-xs text-[#5A4F47]">
+                    {consentAudit.slice(0, 4).map((entry) => (
+                      <li key={entry.id} className="font-mono text-[11px]">
+                        {entry.recordedAt.slice(0, 19).replace('T', ' ')} &middot; {entry.channelKey}:{' '}
+                        {entry.previousValue ? 'ON' : 'OFF'} &rarr; {entry.newValue ? 'ON' : 'OFF'}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               )}
             </section>
