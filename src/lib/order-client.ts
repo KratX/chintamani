@@ -207,6 +207,20 @@ export const orderApi = {
     return requestOrderApi<{ orders: OrderDto[] }>('/api/v1/account/orders', { token });
   },
 
+  lookupOrder(
+    orderNumber: string,
+    auth: { token?: string | null; guestOrderToken?: string | null },
+  ) {
+    const clean = orderNumber.trim().toUpperCase();
+    return requestOrderApi<{ order: OrderDto }>(
+      `/api/v1/orders/${encodeURIComponent(clean)}`,
+      {
+        token: auth.token,
+        guestOrderToken: auth.guestOrderToken,
+      },
+    );
+  },
+
   // Owner Admin MFA Endpoints
   listAdminOrders(token: string) {
     return requestOrderApi<{ orders: OrderDto[] }>('/api/v1/admin/orders', { token });

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowUpRight,
-  CheckCircle2,
   FolderArchive,
   LogOut,
   Menu,
@@ -13,14 +12,13 @@ import {
   ADMIN_MODULE_GROUPS,
   ADMIN_MODULES,
   findAdminModule,
-  type AdminModuleDefinition,
 } from '../../data/admin-modules.ts';
 import {
   authApi,
   type AdminSecurityOverviewDto,
   type AuthSessionUser,
 } from '../../lib/auth-client.ts';
-import { Button, StatusIndicator } from '../ui/Primitives.tsx';
+import { Button } from '../ui/Primitives.tsx';
 import { AdminOverviewWorkspace } from './AdminOverviewWorkspace.tsx';
 import { AdminCatalogueWorkspace } from './AdminCatalogueWorkspace.tsx';
 import { AdminBundlesWorkspace } from './AdminBundlesWorkspace.tsx';
@@ -314,66 +312,13 @@ export function AdminShell({
           ) : activeModule.slug === 'ai-console' ? (
             <AdminAiConsoleWorkspace authToken={authToken} />
           ) : (
-            <ModuleShellWorkspace module={activeModule} onSelectModule={handleSelectModule} />
+            <AdminOverviewWorkspace
+              authToken={authToken}
+              onSelectModule={handleSelectModule}
+            />
           )}
         </main>
       </div>
     </div>
-  );
-}
-
-function ModuleShellWorkspace({
-  module,
-  onSelectModule,
-}: {
-  module: AdminModuleDefinition;
-  onSelectModule: (slug: string) => void;
-}) {
-  return (
-    <>
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#DFD6C7] pb-5">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
-            {module.group} &middot; Wired in {module.stageNumber}
-          </p>
-          <h1 className="mt-1.5 font-display text-3xl font-semibold text-[#1C1714]">
-            {module.label}
-          </h1>
-        </div>
-        <StatusIndicator tone="muted" label={`Blueprint Shell · ${module.stageNumber}`} />
-      </div>
-
-      <section className="border border-[#DFD6C7] bg-white p-6 space-y-6">
-        <p className="text-sm leading-relaxed text-[#3E352F] max-w-3xl">{module.summary}</p>
-
-        <div className="border-t border-[#E6DDD0] pt-5">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5A4F47]">
-            Enforced Architecture Invariants
-          </h2>
-          <ul className="mt-3 space-y-2.5">
-            {module.keyInvariants.map((rule) => (
-              <li key={rule} className="flex items-start gap-2.5 text-sm text-[#1C1714]">
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2D5A3D]" />
-                <span>{rule}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="border border-dashed border-[#C6B9A6] bg-[#FAF7F2] px-6 py-8 text-center">
-          <p className="text-sm font-medium text-[#1C1714]">
-            {module.label} data tables &amp; live mutations connect in {module.stageNumber}.
-          </p>
-          <p className="mt-1 text-xs text-[#5A4F47]">
-            This workspace shell locks the exact navigation route (<span className="font-mono">/admin/{module.slug}</span>) and owner workflows from Master Blueprint v3.3.
-          </p>
-          <div className="mt-4 flex items-center justify-center gap-3">
-            <Button variant="secondary" size="sm" onClick={() => onSelectModule('overview')}>
-              Return to Overview
-            </Button>
-          </div>
-        </div>
-      </section>
-    </>
   );
 }

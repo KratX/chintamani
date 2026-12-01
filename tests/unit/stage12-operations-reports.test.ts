@@ -345,6 +345,18 @@ test('Stage 12 HTTP: MFA protection, live overview + 1-click delay notice, async
     };
     assert.ok(pubColsJson1.data.collections.some((c) => c.slug === 'diwali-deepam-edit'));
 
+    // Verify /sitemap.xml includes active collections and /robots.txt disallows /track
+    const sitemapActiveRes = await fetch(`${baseUrl}/sitemap.xml`);
+    assert.equal(sitemapActiveRes.status, 200);
+    const sitemapActiveXml = await sitemapActiveRes.text();
+    assert.equal(sitemapActiveXml.includes('/collections/daily-sandhya-essentials'), true);
+    assert.equal(sitemapActiveXml.includes('/collections/diwali-deepam-edit'), true);
+
+    const robotsRes = await fetch(`${baseUrl}/robots.txt`);
+    assert.equal(robotsRes.status, 200);
+    const robotsTxt = await robotsRes.text();
+    assert.match(robotsTxt, /Disallow: \/track/);
+
     const toggleRes = await fetch(
       `${baseUrl}/api/v1/admin/catalog/collections/${createColJson.data.id}`,
       {
@@ -369,6 +381,11 @@ test('Stage 12 HTTP: MFA protection, live overview + 1-click delay notice, async
       pubColsJson2.data.collections.some((c) => c.slug === 'diwali-deepam-edit'),
       false,
     );
+
+    const sitemapDraftRes = await fetch(`${baseUrl}/sitemap.xml`);
+    assert.equal(sitemapDraftRes.status, 200);
+    const sitemapDraftXml = await sitemapDraftRes.text();
+    assert.equal(sitemapDraftXml.includes('/collections/diwali-deepam-edit'), false);
   } finally {
     await close();
   }

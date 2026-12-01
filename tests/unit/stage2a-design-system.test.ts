@@ -17,20 +17,29 @@ test('formatInrMinor rejects non-integer floats to prevent floating-point money 
   assert.throws(() => formatInrMinor(1499.5), /Expected integer paise value/);
 });
 
-test('parseAppRoute resolves Storefront, PDP, Admin Console, and Downloads routes cleanly', () => {
+test('parseAppRoute resolves Storefront, Collections, Track, PDP, Admin Console, Downloads, and 404 routes cleanly', () => {
   assert.deepEqual(parseAppRoute('/'), { view: 'storefront-home' });
   assert.deepEqual(parseAppRoute('/shop', '?category=brass-diya'), {
     view: 'storefront-shop',
     category: 'brass-diya',
   });
+  assert.deepEqual(parseAppRoute('/collections/daily-sandhya-essentials'), {
+    view: 'storefront-collection',
+    slug: 'daily-sandhya-essentials',
+  });
   assert.deepEqual(parseAppRoute('/product/cast-solid-brass-sandhya-diya'), {
     view: 'storefront-product',
     slug: 'cast-solid-brass-sandhya-diya',
   });
+  assert.deepEqual(parseAppRoute('/track'), { view: 'storefront-track' });
+  assert.deepEqual(parseAppRoute('/track', '?order=CHM-2026-0001'), {
+    view: 'storefront-track',
+    orderNumber: 'CHM-2026-0001',
+  });
   assert.deepEqual(parseAppRoute('/admin'), { view: 'admin', moduleSlug: 'overview' });
   assert.deepEqual(parseAppRoute('/admin/cod-rto'), { view: 'admin', moduleSlug: 'cod-rto' });
   assert.deepEqual(parseAppRoute('/downloads'), { view: 'downloads' });
-  assert.deepEqual(parseAppRoute('/unknown-path'), { view: 'storefront-home' });
+  assert.deepEqual(parseAppRoute('/unknown-path'), { view: 'not-found', path: '/unknown-path' });
 });
 
 test('ADMIN_MODULES exposes all 20 Blueprint v3.3 modules with unique slugs and valid groups', () => {

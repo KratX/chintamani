@@ -35,10 +35,13 @@ export function formatInrMinor(minorPaise: number, options?: { alwaysShowPaise?:
 export type AppRoute =
   | { view: 'storefront-home' }
   | { view: 'storefront-shop'; category?: string }
+  | { view: 'storefront-collection'; slug: string }
   | { view: 'storefront-product'; slug: string }
   | { view: 'storefront-journal' }
   | { view: 'storefront-journal-article'; slug: string }
   | { view: 'storefront-policy'; slug: string }
+  | { view: 'storefront-track'; orderNumber?: string }
+  | { view: 'not-found'; path: string }
   | { view: 'checkout' }
   | { view: 'account' }
   | { view: 'admin'; moduleSlug: string }
@@ -55,6 +58,13 @@ export function parseAppRoute(pathname: string, search = ''): AppRoute {
   if (cleanPath === '/shop' || cleanPath === '/collections') {
     const category = params.get('category') || undefined;
     return { view: 'storefront-shop', category };
+  }
+
+  if (cleanPath.startsWith('/collections/')) {
+    const slug = decodeURIComponent(cleanPath.slice('/collections/'.length));
+    if (slug.trim().length > 0) {
+      return { view: 'storefront-collection', slug };
+    }
   }
 
   if (cleanPath.startsWith('/product/')) {
@@ -86,6 +96,11 @@ export function parseAppRoute(pathname: string, search = ''): AppRoute {
     }
   }
 
+  if (cleanPath === '/track') {
+    const orderNumber = params.get('order')?.trim() || undefined;
+    return { view: 'storefront-track', ...(orderNumber ? { orderNumber } : {}) };
+  }
+
   if (cleanPath === '/checkout') {
     return { view: 'checkout' };
   }
@@ -107,5 +122,5 @@ export function parseAppRoute(pathname: string, search = ''): AppRoute {
     return { view: 'downloads' };
   }
 
-  return { view: 'storefront-home' };
+  return { view: 'not-found', path: cleanPath };
 }

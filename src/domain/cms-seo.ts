@@ -386,6 +386,7 @@ export function escapeXml(raw: string): string {
 
 export function generateSitemapXml(input: {
   baseUrl: string;
+  collectionSlugs?: ReadonlyArray<{ slug: string; updatedAt?: string }>;
   productSlugs: ReadonlyArray<{ slug: string; updatedAt?: string }>;
   articleSlugs: ReadonlyArray<{ slug: string; updatedAt?: string }>;
   policySlugs: ReadonlyArray<{ slug: string; updatedAt?: string }>;
@@ -396,6 +397,15 @@ export function generateSitemapXml(input: {
     { loc: `${origin}/shop`, changefreq: 'daily', priority: '0.9' },
     { loc: `${origin}/journal`, changefreq: 'weekly', priority: '0.8' },
   ];
+
+  for (const col of input.collectionSlugs ?? []) {
+    urls.push({
+      loc: `${origin}/collections/${encodeURIComponent(col.slug)}`,
+      lastmod: col.updatedAt?.slice(0, 10),
+      changefreq: 'weekly',
+      priority: '0.85',
+    });
+  }
 
   for (const p of input.productSlugs) {
     urls.push({
@@ -442,6 +452,7 @@ export function generateRobotsTxt(baseUrl: string): string {
     'Disallow: /admin',
     'Disallow: /account',
     'Disallow: /checkout',
+    'Disallow: /track',
     'Disallow: /downloads',
     'Disallow: /api/',
     '',

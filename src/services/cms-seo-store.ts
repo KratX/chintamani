@@ -575,6 +575,9 @@ export class CmsSeoStore {
 
   public buildSitemapXml(baseUrl: string): string {
     this.promoteDueScheduledArticles();
+    const publicCollections = this.deps.catalogStore
+      .listPublicCollections()
+      .map((c) => ({ slug: c.slug, updatedAt: this.homepage.updatedAt }));
     const publicProducts = this.deps.catalogStore
       .searchPublicProducts({})
       .map((p) => ({ slug: p.slug, updatedAt: this.homepage.updatedAt }));
@@ -589,6 +592,7 @@ export class CmsSeoStore {
 
     return generateSitemapXml({
       baseUrl,
+      collectionSlugs: publicCollections,
       productSlugs: publicProducts,
       articleSlugs: publishedArticles,
       policySlugs,

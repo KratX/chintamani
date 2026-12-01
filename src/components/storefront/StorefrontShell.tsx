@@ -46,6 +46,12 @@ import {
   JournalIndexView,
   PolicyPageView,
 } from './JournalAndPolicyViews.tsx';
+import {
+  CollectionDetailView,
+  NotFoundView,
+  TrackOrderView,
+} from './CollectionAndTrackViews.tsx';
+import { CookieConsentBanner } from './CookieConsentBanner.tsx';
 import { AiShoppingGuideDrawer } from './AiShoppingGuideDrawer.tsx';
 
 export interface BagLineItem {
@@ -71,10 +77,13 @@ export interface StorefrontShellProps {
       view:
         | 'storefront-home'
         | 'storefront-shop'
+        | 'storefront-collection'
         | 'storefront-product'
         | 'storefront-journal'
         | 'storefront-journal-article'
-        | 'storefront-policy';
+        | 'storefront-policy'
+        | 'storefront-track'
+        | 'not-found';
     }
   >;
   cart: CartSummaryDto | null;
@@ -507,6 +516,9 @@ export function StorefrontShell({
                 >
                   {currentUser ? `Account (${currentUser.name})` : 'Sign In / Create Account'}
                 </button>
+                <button type="button" onClick={() => navigateAndClose('/track')} className="block w-full text-left py-1 text-[#1C1714] cursor-pointer">
+                  Track Order &amp; Invoice
+                </button>
                 <button type="button" onClick={() => navigateAndClose('/admin')} className="block w-full text-left py-1 text-[#7C2D12] cursor-pointer">
                   Owner Admin Console
                 </button>
@@ -550,6 +562,17 @@ export function StorefrontShell({
           />
         )}
 
+        {route.view === 'storefront-collection' && (
+          <CollectionDetailView
+            slug={route.slug}
+            allProducts={allPublicProducts}
+            wishlistKeys={wishlistKeys}
+            onNavigate={navigateAndClose}
+            onQuickAdd={(product) => onAddToBag(product, product.variants[0], 1)}
+            onToggleWishlist={onToggleWishlist}
+          />
+        )}
+
         {route.view === 'storefront-product' && (
           <ProductDetailView
             slug={route.slug}
@@ -572,6 +595,20 @@ export function StorefrontShell({
 
         {route.view === 'storefront-policy' && (
           <PolicyPageView slug={route.slug} onNavigate={navigateAndClose} />
+        )}
+
+        {route.view === 'storefront-track' && (
+          <TrackOrderView
+            initialOrderNumber={route.orderNumber}
+            authToken={authToken}
+            currentUser={currentUser}
+            onOpenAuthModal={onOpenAuthModal}
+            onNavigate={navigateAndClose}
+          />
+        )}
+
+        {route.view === 'not-found' && (
+          <NotFoundView path={route.path} onNavigate={navigateAndClose} />
         )}
       </main>
 
@@ -606,6 +643,15 @@ export function StorefrontShell({
                   </button>
                 </li>
               ))}
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigateAndClose('/collections/daily-sandhya-essentials')}
+                  className="hover:text-[#7C2D12] transition-colors cursor-pointer"
+                >
+                  Daily Sandhya Edit
+                </button>
+              </li>
               <li>
                 <button
                   type="button"
@@ -667,6 +713,15 @@ export function StorefrontShell({
               Workspace &amp; Sync
             </h3>
             <ul className="space-y-2 text-sm">
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigateAndClose('/track')}
+                  className="hover:text-[#7C2D12] transition-colors cursor-pointer"
+                >
+                  Track Order &amp; Download Invoice
+                </button>
+              </li>
               <li>
                 <button
                   type="button"
@@ -964,6 +1019,9 @@ export function StorefrontShell({
         onClose={() => setGuideOpen(false)}
         onNavigate={onNavigate}
       />
+
+      {/* DPDP Consent-Gated Cookie & Analytics Preference Banner */}
+      <CookieConsentBanner onNavigate={navigateAndClose} />
     </div>
   );
 }
