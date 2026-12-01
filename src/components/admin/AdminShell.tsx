@@ -38,6 +38,8 @@ import { AdminKafkaAuditWorkspace } from './AdminKafkaAuditWorkspace.tsx';
 import { AdminMarketingConsentsWorkspace } from './AdminMarketingConsentsWorkspace.tsx';
 import { AdminSupportWorkspace } from './AdminSupportWorkspace.tsx';
 import { AdminReviewsWorkspace } from './AdminReviewsWorkspace.tsx';
+import { AdminJournalCmsWorkspace } from './AdminJournalCmsWorkspace.tsx';
+import { AdminHomepagePagesWorkspace } from './AdminHomepagePagesWorkspace.tsx';
 
 export interface AdminShellProps {
   activeModuleSlug: string;
@@ -297,6 +299,10 @@ export function AdminShell({
             <AdminSupportWorkspace authToken={authToken} />
           ) : activeModule.slug === 'reviews' ? (
             <AdminReviewsWorkspace authToken={authToken} />
+          ) : activeModule.slug === 'journal-cms' ? (
+            <AdminJournalCmsWorkspace authToken={authToken} />
+          ) : activeModule.slug === 'homepage-pages' ? (
+            <AdminHomepagePagesWorkspace authToken={authToken} />
           ) : (
             <ModuleShellWorkspace module={activeModule} onSelectModule={handleSelectModule} />
           )}

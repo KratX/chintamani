@@ -1042,3 +1042,108 @@ export const reviewHelpfulVotes = pgTable(
     uniqueIndex('uq_review_helpful_vote').on(table.reviewId, table.userId),
   ],
 );
+
+// ============================================================================
+// Stage 10: Editorial Journal CMS (Structured JSON + Revisions),
+// Versioned Policy Pages, Homepage Curation, and SEO Redirects
+// ============================================================================
+
+export const cmsArticles = pgTable(
+  'cms_articles',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    slug: text('slug').notNull(),
+    title: text('title').notNull(),
+    subtitle: text('subtitle').notNull().default(''),
+    category: text('category').notNull().default('craft_heritage'), // 'craft_heritage' | 'brass_care' | 'ritual_etiquette' | 'rudraksha_guide'
+    status: text('status').notNull().default('draft'), // 'draft' | 'scheduled' | 'published' | 'archived'
+    coverImageKey: text('cover_image_key').notNull().default('brass_diya'),
+    excerpt: text('excerpt').notNull(),
+    contentDoc: jsonb('content_doc').notNull(), // Sanitized Tiptap-compatible structured JSON (never raw HTML)
+    readingTimeMinutes: integer('reading_time_minutes').notNull().default(3),
+    metaTitle: text('meta_title').notNull(),
+    metaDescription: text('meta_description').notNull(),
+    authorName: text('author_name').notNull().default('CHINTAMANI Editorial'),
+    currentRevisionNumber: integer('current_revision_number').notNull().default(1),
+    scheduledPublishAt: timestamp('scheduled_publish_at', { withTimezone: true }),
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('uq_cms_articles_slug').on(table.slug),
+    index('idx_cms_articles_status_published').on(table.status, table.publishedAt),
+  ],
+);
+
+export const cmsArticleRevisions = pgTable(
+  'cms_article_revisions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    articleId: uuid('article_id')
+      .notNull()
+      .references(() => cmsArticles.id, { onDelete: 'cascade' }),
+    revisionNumber: integer('revision_number').notNull(),
+    title: text('title').notNull(),
+    excerpt: text('excerpt').notNull(),
+    contentDoc: jsonb('content_doc').notNull(),
+    changeSummary: text('change_summary').notNull(),
+    createdByUserId: uuid('created_by_user_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('uq_cms_article_revisions_num').on(table.articleId, table.revisionNumber),
+  ],
+);
+
+export const cmsPolicyPages = pgTable(
+  'cms_policy_pages',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    slug: text('slug').notNull(), // 'shipping-dispatch' | 'order-finality' | 'privacy-dpdp' | 'legal-metrology'
+    title: text('title').notNull(),
+    versionLabel: text('version_label').notNull().default('v1.0'),
+    summary: text('summary').notNull(),
+    contentDoc: jsonb('content_doc').notNull(),
+    effectiveDateIst: text('effective_date_ist').notNull(),
+    updatedByUserId: uuid('updated_by_user_id'),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [uniqueIndex('uq_cms_policy_pages_slug').on(table.slug)],
+);
+
+export const homepageConfig = pgTable('homepage_config', {
+  id: text('id').primaryKey(), // singleton 'default'
+  announcementBarEnabled: boolean('announcement_bar_enabled').notNull().default(true),
+  announcementBarText: text('announcement_bar_text').notNull(),
+  heroEyebrow: text('hero_eyebrow').notNull(),
+  heroHeadline: text('hero_headline').notNull(),
+  heroSubheadline: text('hero_subheadline').notNull(),
+  heroPrimaryCtaLabel: text('hero_primary_cta_label').notNull(),
+  heroPrimaryCtaPath: text('hero_primary_cta_path').notNull(),
+  featuredSectionTitle: text('featured_section_title').notNull(),
+  featuredProductSlugs: jsonb('featured_product_slugs').notNull(), // max 4 slugs
+  journalSectionEnabled: boolean('journal_section_enabled').notNull().default(true),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const seoRedirects = pgTable(
+  'seo_redirects',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    sourcePath: text('source_path').notNull(),
+    targetPath: text('target_path').notNull(),
+    statusCode: integer('status_code').notNull().default(301), // 301 | 302
+    isActive: boolean('is_active').notNull().default(true),
+    hitCount: integer('hit_count').notNull().default(0),
+    reason: text('reason').notNull(),
+    createdByUserId: uuid('created_by_user_id'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('uq_seo_redirects_source_path').on(table.sourcePath),
+    index('idx_seo_redirects_active').on(table.isActive),
+  ],
+);
+

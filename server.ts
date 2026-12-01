@@ -29,6 +29,7 @@ import { createShippingRouter } from './src/routes/shipping-routes.ts';
 import { createOrderRouter } from './src/routes/order-routes.ts';
 import { createPipelineRouter } from './src/routes/pipeline-routes.ts';
 import { createSupportReviewRouter } from './src/routes/support-review-routes.ts';
+import { createCmsSeoRouter } from './src/routes/cms-seo-routes.ts';
 import { AuthService } from './src/services/auth-service.ts';
 import { createAuthStoreFromEnv, type AuthStore } from './src/services/auth-store.ts';
 import { CatalogStore } from './src/services/catalog-store.ts';
@@ -36,6 +37,7 @@ import { CommerceStore } from './src/services/commerce-store.ts';
 import { ShippingStore } from './src/services/shipping-store.ts';
 import { OrderStore } from './src/services/order-store.ts';
 import { SupportReviewStore } from './src/services/support-review-store.ts';
+import { CmsSeoStore } from './src/services/cms-seo-store.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -48,6 +50,7 @@ export interface CreateAppOptions {
   orderStore?: OrderStore;
   eventPipeline?: EventPipelineStore;
   supportReviewStore?: SupportReviewStore;
+  cmsSeoStore?: CmsSeoStore;
   paymentGateway?: PaymentGateway;
   rateLimiter?: RateLimiter;
   smsProvider?: SmsProvider;
@@ -120,6 +123,12 @@ export function createApp(options: CreateAppOptions = {}) {
       catalogStore,
       orderStore,
       eventPipeline,
+      env,
+    });
+  const cmsSeoStore =
+    options.cmsSeoStore ??
+    new CmsSeoStore({
+      catalogStore,
       env,
     });
   const authService = new AuthService({
@@ -209,6 +218,57 @@ export function createApp(options: CreateAppOptions = {}) {
     '/api/v1',
     createSupportReviewRouter({ supportReviewStore, authService, authStore }),
   );
+
+  // Stage 10 Editorial Journal CMS, Versioned Policies, Homepage Curation & SEO Redirects
+  app.use(
+    '/api/v1',
+    createCmsSeoRouter({ cmsSeoStore, authService, authStore }),
+  );
+
+  // Stage 10 Dynamic XML Sitemap & Robots.txt (strictly excludes drafts, /admin, /account, /checkout)
+  const resolvePublicBaseUrl = (req: Request) => {
+    const host = req.get('host');
+    if (host) return `${req.protocol}://${host}`;
+    return env.APP_URL || 'https://chintamani.in';
+  };
+
+  app.get('/sitemap.xml', (req: Request, res: Response) => {
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.status(200).send(cmsSeoStore.buildSitemapXml(resolvePublicBaseUrl(req)));
+  });
+
+  app.get('/robots.txt', (req: Request, res: Response) => {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=300');
+    res.status(200).send(cmsSeoStore.buildRobotsTxt(resolvePublicBaseUrl(req)));
+  });
+
+  // Stage 10 Server-Side 301/302 SEO Redirect Middleware (same-origin internal targets only)
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      next();
+      return;
+    }
+    const p = req.path;
+    if (
+      p.startsWith('/api') ||
+      p.startsWith('/admin') ||
+      p.startsWith('/src/') ||
+      p.startsWith('/assets/') ||
+      p.startsWith('/node_modules/') ||
+      p.startsWith('/@')
+    ) {
+      next();
+      return;
+    }
+    const match = cmsSeoStore.matchActiveRedirect(p);
+    if (match) {
+      res.redirect(match.statusCode, match.targetPath);
+      return;
+    }
+    next();
+  });
 
   // Catch-all 404 for unknown API paths so they return JSON instead of HTML
   app.use('/api', (req: Request, res: Response) => {

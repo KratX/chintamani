@@ -34,11 +34,18 @@ import { catalogApi, resolveCatalogImage } from '../../lib/catalog-client.ts';
 import { formatCouponRejectionMessage } from '../../lib/commerce-client.ts';
 import { formatInrMinor, type AppRoute } from '../../lib/format-inr.ts';
 import { formatIstShortDate, shippingApi } from '../../lib/shipping-client.ts';
+import { cmsSeoApi } from '../../lib/cms-seo-client.ts';
 import type { CatalogBundle, CatalogProduct } from '../../services/catalog-store.ts';
+import type { HomepageConfigDto } from '../../services/cms-seo-store.ts';
 import type { CartSummaryDto } from '../../services/commerce-store.ts';
 import type { ServiceabilityResultDto } from '../../services/shipping-store.ts';
 import { Button, PriceDisplay, SectionHeader, StatusIndicator } from '../ui/Primitives.tsx';
 import { ProductReviewsSection } from './ProductReviewsSection.tsx';
+import {
+  JournalArticleView,
+  JournalIndexView,
+  PolicyPageView,
+} from './JournalAndPolicyViews.tsx';
 
 export interface BagLineItem {
   cartItemId: string;
@@ -57,7 +64,18 @@ export interface BagLineItem {
 }
 
 export interface StorefrontShellProps {
-  route: Extract<AppRoute, { view: 'storefront-home' | 'storefront-shop' | 'storefront-product' }>;
+  route: Extract<
+    AppRoute,
+    {
+      view:
+        | 'storefront-home'
+        | 'storefront-shop'
+        | 'storefront-product'
+        | 'storefront-journal'
+        | 'storefront-journal-article'
+        | 'storefront-policy';
+    }
+  >;
   cart: CartSummaryDto | null;
   bagItems: BagLineItem[];
   bagOpen: boolean;
@@ -106,6 +124,7 @@ export function StorefrontShell({
   const [liveCategories, setLiveCategories] = useState<
     Array<{ id: string; slug: string; name: string; description: string }>
   | null>(null);
+  const [homepageConfig, setHomepageConfig] = useState<HomepageConfigDto | null>(null);
 
   const staticCategories = useMemo(() => getPublicCategories(), []);
   const staticProducts = useMemo(() => getPublicProducts(), []);
@@ -115,13 +134,17 @@ export function StorefrontShell({
     Promise.all([
       catalogApi.listPublicCategories().catch(() => null),
       catalogApi.searchPublicProducts({}).catch(() => null),
-    ]).then(([catRes, prodRes]) => {
+      cmsSeoApi.getHomepageConfig().catch(() => null),
+    ]).then(([catRes, prodRes, hpRes]) => {
       if (!active) return;
       if (catRes?.categories) {
         setLiveCategories(catRes.categories);
       }
       if (prodRes?.products) {
         setLiveProducts(prodRes.products.map(mapCatalogProductToSeed));
+      }
+      if (hpRes?.homepage) {
+        setHomepageConfig(hpRes.homepage);
       }
     });
     return () => {
@@ -220,14 +243,15 @@ export function StorefrontShell({
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#1C1714]">
       {/* Slim Dismissible Top Bar (<= 36px — strict promotional restraint) */}
-      {bannerVisible && (
+      {bannerVisible && (homepageConfig?.announcementBarEnabled ?? true) && (
         <div className="bg-[#1C1714] text-[#FAF7F2] text-[11px] tracking-[0.06em]">
           <div className="mx-auto flex h-9 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
             <span className="hidden sm:inline text-[#C6B9A6]">
               India D2C &middot; INR
             </span>
             <p className="mx-auto sm:mx-0 text-center truncate">
-              Free pan-India shipping above ₹1,499 &middot; Tax-inclusive MRP
+              {homepageConfig?.announcementBarText ??
+                'Free pan-India shipping above ₹1,499 · Tax-inclusive MRP'}
             </p>
             <button
               type="button"
@@ -277,6 +301,18 @@ export function StorefrontShell({
                 className="hover:text-[#7C2D12] transition-colors cursor-pointer"
               >
                 Brass Craft
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateAndClose('/journal')}
+                className={`hover:text-[#7C2D12] transition-colors cursor-pointer ${
+                  route.view === 'storefront-journal' ||
+                  route.view === 'storefront-journal-article'
+                    ? 'text-[#7C2D12] font-semibold'
+                    : ''
+                }`}
+              >
+                Journal
               </button>
             </nav>
           </div>
@@ -511,26 +547,38 @@ export function StorefrontShell({
             onToggleWishlist={onToggleWishlist}
           />
         )}
+
+        {route.view === 'storefront-journal' && (
+          <JournalIndexView onNavigate={navigateAndClose} />
+        )}
+
+        {route.view === 'storefront-journal-article' && (
+          <JournalArticleView slug={route.slug} onNavigate={navigateAndClose} />
+        )}
+
+        {route.view === 'storefront-policy' && (
+          <PolicyPageView slug={route.slug} onNavigate={navigateAndClose} />
+        )}
       </main>
 
       {/* Architectural Footer */}
       <footer className="border-t border-[#DFD6C7] bg-[#F3ECE1] text-[#3E352F] mt-20">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 md:grid-cols-4 gap-10">
-          <div className="md:col-span-2 space-y-3">
+          <div className="space-y-3">
             <p className="font-display text-2xl font-semibold tracking-[0.18em] text-[#7C2D12]">
               CHINTAMANI
             </p>
-            <p className="text-sm leading-relaxed text-[#5A4F47] max-w-md">
+            <p className="text-sm leading-relaxed text-[#5A4F47]">
               Contemporary Indian sacred craft and devotional essentials prepared with honest material disclosure, tax-inclusive INR pricing, and Mon–Sat dispatch clarity.
             </p>
             <p className="text-xs text-[#786B60]">
-              Stage 2A Preview · Seed product specifications &amp; prices are conceptual placeholders pending owner catalogue finalization.
+              Built for India (INR &middot; Asia/Kolkata).
             </p>
           </div>
 
           <div className="space-y-3">
             <h3 className="font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9A6B2F]">
-              Sacred Craft
+              Sacred Craft &amp; Journal
             </h3>
             <ul className="space-y-2 text-sm">
               {categories.map((cat) => (
@@ -544,6 +592,59 @@ export function StorefrontShell({
                   </button>
                 </li>
               ))}
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigateAndClose('/journal')}
+                  className="hover:text-[#7C2D12] transition-colors cursor-pointer"
+                >
+                  Editorial Journal
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          <div className="space-y-3">
+            <h3 className="font-sans text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9A6B2F]">
+              Policies &amp; Disclosures
+            </h3>
+            <ul className="space-y-2 text-sm">
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigateAndClose('/policies/shipping-dispatch')}
+                  className="hover:text-[#7C2D12] transition-colors cursor-pointer"
+                >
+                  Shipping &amp; Dispatch Calendar
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigateAndClose('/policies/order-finality')}
+                  className="hover:text-[#7C2D12] transition-colors cursor-pointer"
+                >
+                  Order Finality &amp; Replacements
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigateAndClose('/policies/privacy-dpdp')}
+                  className="hover:text-[#7C2D12] transition-colors cursor-pointer"
+                >
+                  Privacy &amp; DPDP Consents
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => navigateAndClose('/policies/legal-metrology')}
+                  className="hover:text-[#7C2D12] transition-colors cursor-pointer"
+                >
+                  Legal Metrology Disclosure
+                </button>
+              </li>
             </ul>
           </div>
 
@@ -570,6 +671,25 @@ export function StorefrontShell({
                   <FolderArchive className="h-3.5 w-3.5 text-[#9A6B2F]" />
                   <span>Changed Files Patch (.zip) &amp; Blueprint</span>
                 </button>
+              </li>
+              <li>
+                <a
+                  href="/sitemap.xml"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-mono text-xs text-[#5A4F47] hover:text-[#7C2D12]"
+                >
+                  sitemap.xml
+                </a>
+                <span className="mx-1.5 text-[#C6B9A6]">&middot;</span>
+                <a
+                  href="/robots.txt"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="font-mono text-xs text-[#5A4F47] hover:text-[#7C2D12]"
+                >
+                  robots.txt
+                </a>
               </li>
             </ul>
           </div>

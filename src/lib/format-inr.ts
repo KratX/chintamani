@@ -36,6 +36,9 @@ export type AppRoute =
   | { view: 'storefront-home' }
   | { view: 'storefront-shop'; category?: string }
   | { view: 'storefront-product'; slug: string }
+  | { view: 'storefront-journal' }
+  | { view: 'storefront-journal-article'; slug: string }
+  | { view: 'storefront-policy'; slug: string }
   | { view: 'checkout' }
   | { view: 'account' }
   | { view: 'admin'; moduleSlug: string }
@@ -58,6 +61,28 @@ export function parseAppRoute(pathname: string, search = ''): AppRoute {
     const slug = decodeURIComponent(cleanPath.slice('/product/'.length));
     if (slug.trim().length > 0) {
       return { view: 'storefront-product', slug };
+    }
+  }
+
+  if (cleanPath === '/journal') {
+    return { view: 'storefront-journal' };
+  }
+
+  if (cleanPath.startsWith('/journal/')) {
+    const slug = decodeURIComponent(cleanPath.slice('/journal/'.length));
+    if (slug.trim().length > 0) {
+      return { view: 'storefront-journal-article', slug };
+    }
+  }
+
+  if (cleanPath === '/policies') {
+    return { view: 'storefront-policy', slug: 'shipping-dispatch' };
+  }
+
+  if (cleanPath.startsWith('/policies/')) {
+    const slug = decodeURIComponent(cleanPath.slice('/policies/'.length));
+    if (slug.trim().length > 0) {
+      return { view: 'storefront-policy', slug };
     }
   }
 
