@@ -1147,3 +1147,62 @@ export const seoRedirects = pgTable(
   ],
 );
 
+// ============================================================================
+// Stage 11: Server-Side Grounded Gemini AI Shopping Guide & Governance
+// ============================================================================
+
+export const aiGovernanceConfig = pgTable('ai_governance_config', {
+  id: text('id').primaryKey(), // singleton 'default'
+  aiEnabled: boolean('ai_enabled').notNull().default(false),
+  modelName: text('model_name').notNull().default('gemini-4-hydrogen'),
+  dailyBudgetMinor: integer('daily_budget_minor').notNull().default(10000), // INR paise (₹100.00 default)
+  maxPromptChars: integer('max_prompt_chars').notNull().default(400),
+  maxRecommendedProducts: integer('max_recommended_products').notNull().default(3),
+  strictCatalogGrounding: boolean('strict_catalog_grounding').notNull().default(true),
+  blockSuperstitiousClaims: boolean('block_superstitious_claims').notNull().default(true),
+  updatedByUserId: uuid('updated_by_user_id'),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+export const aiInteractionLogs = pgTable(
+  'ai_interaction_logs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    dayKeyIst: text('day_key_ist').notNull(), // YYYY-MM-DD in Asia/Kolkata
+    mode: text('mode').notNull(), // 'gemini_grounded' | 'catalog_search_fallback' | 'guardrail_refusal' | 'upstream_error'
+    modelName: text('model_name').notNull(),
+    promptRedacted: text('prompt_redacted').notNull(), // Strictly PII-redacted before persistence
+    promptInjectionDetected: boolean('prompt_injection_detected').notNull().default(false),
+    superstitiousQueryFlagged: boolean('superstitious_query_flagged').notNull().default(false),
+    recommendedProductIds: jsonb('recommended_product_ids').notNull(), // Active CatalogStore product IDs only
+    strippedHallucinatedIds: jsonb('stripped_hallucinated_ids').notNull(), // Any non-existent or draft IDs stripped by server
+    inputTokens: integer('input_tokens').notNull().default(0),
+    outputTokens: integer('output_tokens').notNull().default(0),
+    estimatedCostMinor: integer('estimated_cost_minor').notNull().default(0), // INR paise
+    latencyMs: integer('latency_ms').notNull().default(0),
+    status: text('status').notNull().default('ok'), // 'ok' | 'blocked' | 'fallback' | 'error'
+    errorCode: text('error_code'),
+    correlationId: text('correlation_id').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('idx_ai_interaction_logs_day').on(table.dayKeyIst, table.createdAt),
+    index('idx_ai_interaction_logs_mode').on(table.mode),
+  ],
+);
+
+export const aiEvalRuns = pgTable(
+  'ai_eval_runs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    triggeredByUserId: uuid('triggered_by_user_id'),
+    totalCases: integer('total_cases').notNull(),
+    passedCases: integer('passed_cases').notNull(),
+    failedCases: integer('failed_cases').notNull(),
+    resultsJson: jsonb('results_json').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('idx_ai_eval_runs_created').on(table.createdAt)],
+);
+
+

@@ -30,6 +30,7 @@ import { createOrderRouter } from './src/routes/order-routes.ts';
 import { createPipelineRouter } from './src/routes/pipeline-routes.ts';
 import { createSupportReviewRouter } from './src/routes/support-review-routes.ts';
 import { createCmsSeoRouter } from './src/routes/cms-seo-routes.ts';
+import { createAiGuideRouter } from './src/routes/ai-guide-routes.ts';
 import { AuthService } from './src/services/auth-service.ts';
 import { createAuthStoreFromEnv, type AuthStore } from './src/services/auth-store.ts';
 import { CatalogStore } from './src/services/catalog-store.ts';
@@ -38,6 +39,7 @@ import { ShippingStore } from './src/services/shipping-store.ts';
 import { OrderStore } from './src/services/order-store.ts';
 import { SupportReviewStore } from './src/services/support-review-store.ts';
 import { CmsSeoStore } from './src/services/cms-seo-store.ts';
+import { AiGuideStore } from './src/services/ai-guide-store.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -51,6 +53,7 @@ export interface CreateAppOptions {
   eventPipeline?: EventPipelineStore;
   supportReviewStore?: SupportReviewStore;
   cmsSeoStore?: CmsSeoStore;
+  aiGuideStore?: AiGuideStore;
   paymentGateway?: PaymentGateway;
   rateLimiter?: RateLimiter;
   smsProvider?: SmsProvider;
@@ -131,6 +134,13 @@ export function createApp(options: CreateAppOptions = {}) {
       catalogStore,
       env,
     });
+  const aiGuideStore =
+    options.aiGuideStore ??
+    new AiGuideStore({
+      catalogStore,
+      cmsSeoStore,
+      env,
+    });
   const authService = new AuthService({
     store: authStore,
     rateLimiter,
@@ -173,7 +183,7 @@ export function createApp(options: CreateAppOptions = {}) {
           qstashConfigured: Boolean(env.QSTASH_TOKEN),
           paymentProvider: env.PAYMENT_PROVIDER,
           smsProvider: env.SMS_PROVIDER,
-          aiEnabled: env.AI_ENABLED && Boolean(env.GEMINI_API_KEY),
+          aiEnabled: aiGuideStore.getPublicStatus().aiEnabled,
         },
       },
       req.correlationId ?? 'unknown',
@@ -223,6 +233,12 @@ export function createApp(options: CreateAppOptions = {}) {
   app.use(
     '/api/v1',
     createCmsSeoRouter({ cmsSeoStore, authService, authStore }),
+  );
+
+  // Stage 11 Server-Side Grounded Gemini AI Shopping Guide & Admin AI Governance
+  app.use(
+    '/api/v1',
+    createAiGuideRouter({ aiGuideStore, authService, authStore, rateLimiter }),
   );
 
   // Stage 10 Dynamic XML Sitemap & Robots.txt (strictly excludes drafts, /admin, /account, /checkout)

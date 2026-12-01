@@ -40,6 +40,7 @@ import { AdminSupportWorkspace } from './AdminSupportWorkspace.tsx';
 import { AdminReviewsWorkspace } from './AdminReviewsWorkspace.tsx';
 import { AdminJournalCmsWorkspace } from './AdminJournalCmsWorkspace.tsx';
 import { AdminHomepagePagesWorkspace } from './AdminHomepagePagesWorkspace.tsx';
+import { AdminAiConsoleWorkspace } from './AdminAiConsoleWorkspace.tsx';
 
 export interface AdminShellProps {
   activeModuleSlug: string;
@@ -303,6 +304,8 @@ export function AdminShell({
             <AdminJournalCmsWorkspace authToken={authToken} />
           ) : activeModule.slug === 'homepage-pages' ? (
             <AdminHomepagePagesWorkspace authToken={authToken} />
+          ) : activeModule.slug === 'ai-console' ? (
+            <AdminAiConsoleWorkspace authToken={authToken} />
           ) : (
             <ModuleShellWorkspace module={activeModule} onSelectModule={handleSelectModule} />
           )}

@@ -46,6 +46,7 @@ import {
   JournalIndexView,
   PolicyPageView,
 } from './JournalAndPolicyViews.tsx';
+import { AiShoppingGuideDrawer } from './AiShoppingGuideDrawer.tsx';
 
 export interface BagLineItem {
   cartItemId: string;
@@ -116,6 +117,7 @@ export function StorefrontShell({
   const [bannerVisible, setBannerVisible] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [apiSearchResults, setApiSearchResults] = useState<CatalogProduct[] | null>(null);
   const [couponInput, setCouponInput] = useState('');
@@ -237,6 +239,7 @@ export function StorefrontShell({
   const navigateAndClose = (path: string) => {
     setMobileMenuOpen(false);
     setSearchOpen(false);
+    setGuideOpen(false);
     onNavigate(path);
   };
 
@@ -328,6 +331,17 @@ export function StorefrontShell({
 
           {/* Right Utility Layer */}
           <div className="flex items-center gap-3 sm:gap-5">
+            <button
+              type="button"
+              aria-label="Open Craft Guide"
+              onClick={() => setGuideOpen(true)}
+              className="inline-flex items-center gap-1.5 text-[12px] font-medium tracking-wide text-[#9A6B2F] hover:text-[#7C2D12] transition-colors cursor-pointer"
+              title="Grounded CHINTAMANI Craft & Shopping Guide"
+            >
+              <Sparkles className="h-[15px] w-[15px]" />
+              <span className="hidden lg:inline">Craft Guide</span>
+            </button>
+
             <button
               type="button"
               aria-label="Search catalog"
@@ -943,6 +957,13 @@ export function StorefrontShell({
           </div>
         </div>
       )}
+
+      {/* Stage 11 — Grounded Server-Side Craft & Shopping Guide Drawer */}
+      <AiShoppingGuideDrawer
+        open={guideOpen}
+        onClose={() => setGuideOpen(false)}
+        onNavigate={onNavigate}
+      />
     </div>
   );
 }
