@@ -357,6 +357,7 @@ export default function App() {
         cart={cart}
         bagItems={bagItems}
         bagOpen={bagOpen}
+        authToken={authToken}
         currentUser={authUser}
         wishlistKeys={wishlistProductKeys}
         onOpenAuthModal={() => setAuthModalOpen(true)}

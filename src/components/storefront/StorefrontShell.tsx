@@ -38,6 +38,7 @@ import type { CatalogBundle, CatalogProduct } from '../../services/catalog-store
 import type { CartSummaryDto } from '../../services/commerce-store.ts';
 import type { ServiceabilityResultDto } from '../../services/shipping-store.ts';
 import { Button, PriceDisplay, SectionHeader, StatusIndicator } from '../ui/Primitives.tsx';
+import { ProductReviewsSection } from './ProductReviewsSection.tsx';
 
 export interface BagLineItem {
   cartItemId: string;
@@ -60,6 +61,7 @@ export interface StorefrontShellProps {
   cart: CartSummaryDto | null;
   bagItems: BagLineItem[];
   bagOpen: boolean;
+  authToken: string | null;
   currentUser: AuthSessionUser | null;
   wishlistKeys: Set<string>;
   onOpenAuthModal: () => void;
@@ -80,6 +82,7 @@ export function StorefrontShell({
   cart,
   bagItems,
   bagOpen,
+  authToken,
   currentUser,
   wishlistKeys,
   onOpenAuthModal,
@@ -500,7 +503,9 @@ export function StorefrontShell({
         {route.view === 'storefront-product' && (
           <ProductDetailView
             slug={route.slug}
+            authToken={authToken}
             wishlistKeys={wishlistKeys}
+            onOpenAuthModal={onOpenAuthModal}
             onNavigate={navigateAndClose}
             onAddToBag={onAddToBag}
             onToggleWishlist={onToggleWishlist}
@@ -1256,13 +1261,17 @@ function mapCatalogProductToSeed(p: CatalogProduct): SeedProduct {
 
 function ProductDetailView({
   slug,
+  authToken,
   wishlistKeys,
+  onOpenAuthModal,
   onNavigate,
   onAddToBag,
   onToggleWishlist,
 }: {
   slug: string;
+  authToken: string | null;
   wishlistKeys: Set<string>;
+  onOpenAuthModal: () => void;
   onNavigate: (path: string) => void;
   onAddToBag: (product: SeedProduct, variant: SeedVariant, quantity: number) => void;
   onToggleWishlist: (productIdOrSlug: string) => void;
@@ -1675,6 +1684,14 @@ function ProductDetailView({
           </div>
         </div>
       </div>
+
+      {/* Stage 9 — Verified-Purchase Patron Reviews (Zero Synthetic Ratings) */}
+      <ProductReviewsSection
+        productSlug={product.slug}
+        productTitle={product.title}
+        authToken={authToken}
+        onOpenAuthModal={onOpenAuthModal}
+      />
     </div>
   );
 }

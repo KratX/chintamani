@@ -36,6 +36,8 @@ import { AdminPaymentsReconWorkspace } from './AdminPaymentsReconWorkspace.tsx';
 import { AdminGstInvoicesWorkspace } from './AdminGstInvoicesWorkspace.tsx';
 import { AdminKafkaAuditWorkspace } from './AdminKafkaAuditWorkspace.tsx';
 import { AdminMarketingConsentsWorkspace } from './AdminMarketingConsentsWorkspace.tsx';
+import { AdminSupportWorkspace } from './AdminSupportWorkspace.tsx';
+import { AdminReviewsWorkspace } from './AdminReviewsWorkspace.tsx';
 
 export interface AdminShellProps {
   activeModuleSlug: string;
@@ -291,6 +293,10 @@ export function AdminShell({
             />
           ) : activeModule.slug === 'marketing-consents' ? (
             <AdminMarketingConsentsWorkspace authToken={authToken} />
+          ) : activeModule.slug === 'support' ? (
+            <AdminSupportWorkspace authToken={authToken} />
+          ) : activeModule.slug === 'reviews' ? (
+            <AdminReviewsWorkspace authToken={authToken} />
           ) : (
             <ModuleShellWorkspace module={activeModule} onSelectModule={handleSelectModule} />
           )}

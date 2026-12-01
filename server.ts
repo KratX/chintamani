@@ -28,12 +28,14 @@ import { createCommerceRouter } from './src/routes/commerce-routes.ts';
 import { createShippingRouter } from './src/routes/shipping-routes.ts';
 import { createOrderRouter } from './src/routes/order-routes.ts';
 import { createPipelineRouter } from './src/routes/pipeline-routes.ts';
+import { createSupportReviewRouter } from './src/routes/support-review-routes.ts';
 import { AuthService } from './src/services/auth-service.ts';
 import { createAuthStoreFromEnv, type AuthStore } from './src/services/auth-store.ts';
 import { CatalogStore } from './src/services/catalog-store.ts';
 import { CommerceStore } from './src/services/commerce-store.ts';
 import { ShippingStore } from './src/services/shipping-store.ts';
 import { OrderStore } from './src/services/order-store.ts';
+import { SupportReviewStore } from './src/services/support-review-store.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -45,6 +47,7 @@ export interface CreateAppOptions {
   shippingStore?: ShippingStore;
   orderStore?: OrderStore;
   eventPipeline?: EventPipelineStore;
+  supportReviewStore?: SupportReviewStore;
   paymentGateway?: PaymentGateway;
   rateLimiter?: RateLimiter;
   smsProvider?: SmsProvider;
@@ -68,17 +71,24 @@ export function createApp(options: CreateAppOptions = {}) {
 
   app.use(requestContextMiddleware);
 
-  // Parse JSON for standard API routes while preserving raw body buffer for future payment webhooks
-  app.use(
-    express.json({
-      limit: '1mb',
-      verify: (req, _res, buf) => {
-        if ((req as Request).originalUrl?.startsWith('/api/v1/webhooks/')) {
-          (req as Request & { rawBody?: Buffer }).rawBody = buf;
-        }
-      },
-    }),
-  );
+  // Parse JSON (1mb global cap; 8mb strictly scoped to authenticated support evidence photo uploads)
+  // while preserving raw body buffer for HMAC-verified webhooks
+  const standardJsonParser = express.json({
+    limit: '1mb',
+    verify: (req, _res, buf) => {
+      if ((req as Request).originalUrl?.startsWith('/api/v1/webhooks/')) {
+        (req as Request & { rawBody?: Buffer }).rawBody = buf;
+      }
+    },
+  });
+  const attachmentJsonParser = express.json({ limit: '8mb' });
+  app.use((req: Request, res: Response, next: NextFunction) => {
+    if (req.originalUrl?.includes('/attachments')) {
+      attachmentJsonParser(req, res, next);
+      return;
+    }
+    standardJsonParser(req, res, next);
+  });
 
   const rateLimiter = options.rateLimiter ?? createRateLimiterFromEnv(env);
   const authStore = options.authStore ?? createAuthStoreFromEnv(env);
@@ -103,6 +113,14 @@ export function createApp(options: CreateAppOptions = {}) {
       smsProvider,
       eventPipeline,
       quoteSigningSecret: env.BETTER_AUTH_SECRET,
+    });
+  const supportReviewStore =
+    options.supportReviewStore ??
+    new SupportReviewStore({
+      catalogStore,
+      orderStore,
+      eventPipeline,
+      env,
     });
   const authService = new AuthService({
     store: authStore,
@@ -184,6 +202,12 @@ export function createApp(options: CreateAppOptions = {}) {
   app.use(
     '/api/v1',
     createPipelineRouter({ eventPipeline, authService, authStore }),
+  );
+
+  // Stage 9 Support Tickets (Private Photo Uploads) & Verified-Purchase Product Reviews
+  app.use(
+    '/api/v1',
+    createSupportReviewRouter({ supportReviewStore, authService, authStore }),
   );
 
   // Catch-all 404 for unknown API paths so they return JSON instead of HTML

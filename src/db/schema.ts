@@ -928,6 +928,117 @@ export const notificationDispatches = pgTable(
   ],
 );
 
+// ============================================================================
+// Stage 9 — Support Tickets (Private B2 Attachments) & Verified-Purchase Reviews
+// ============================================================================
 
+export const supportTickets = pgTable(
+  'support_tickets',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    ticketNumber: text('ticket_number').notNull().unique(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    orderNumber: text('order_number'),
+    category: text('category').notNull(), // 'transit_damage' | 'missing_item' | 'backorder_inquiry' | 'gst_invoice_query' | 'general_craft_care'
+    subject: text('subject').notNull(),
+    status: text('status').notNull().default('open'), // 'open' | 'awaiting_customer' | 'resolved' | 'closed'
+    priority: text('priority').notNull().default('normal'), // 'normal' | 'high'
+    replacementOrderNumber: text('replacement_order_number'),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('idx_support_tickets_user').on(table.userId),
+    index('idx_support_tickets_status').on(table.status),
+    index('idx_support_tickets_order').on(table.orderNumber),
+  ],
+);
 
+export const supportMessages = pgTable(
+  'support_messages',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    ticketId: uuid('ticket_id')
+      .notNull()
+      .references(() => supportTickets.id, { onDelete: 'cascade' }),
+    authorType: text('author_type').notNull(), // 'customer' | 'owner_admin'
+    authorId: uuid('author_id').notNull(),
+    body: text('body').notNull(),
+    isInternal: boolean('is_internal').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('idx_support_messages_ticket').on(table.ticketId)],
+);
 
+export const supportAttachments = pgTable(
+  'support_attachments',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    ticketId: uuid('ticket_id')
+      .notNull()
+      .references(() => supportTickets.id, { onDelete: 'cascade' }),
+    uploadedByUserId: uuid('uploaded_by_user_id').notNull(),
+    originalFilename: text('original_filename').notNull(),
+    mimeType: text('mime_type').notNull(), // strictly 'image/jpeg' | 'image/png' | 'image/webp'
+    byteSize: integer('byte_size').notNull(),
+    storageObjectKey: text('storage_object_key').notNull(), // strictly under support/{ticketNumber}/...
+    sha256Hex: text('sha256_hex').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [index('idx_support_attachments_ticket').on(table.ticketId)],
+);
+
+export const productReviews = pgTable(
+  'product_reviews',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    productId: uuid('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    productSlug: text('product_slug').notNull(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    authorDisplayName: text('author_display_name').notNull(),
+    orderId: uuid('order_id').notNull(),
+    orderNumber: text('order_number').notNull(),
+    rating: integer('rating').notNull(), // 1..5
+    title: text('title').notNull(),
+    body: text('body').notNull(),
+    verifiedPurchase: boolean('verified_purchase').notNull().default(true),
+    status: text('status').notNull().default('pending_moderation'), // 'pending_moderation' | 'approved' | 'rejected'
+    moderationReason: text('moderation_reason'),
+    moderatedByUserId: uuid('moderated_by_user_id'),
+    moderatedAt: timestamp('moderated_at', { withTimezone: true }),
+    helpfulCount: integer('helpful_count').notNull().default(0),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('idx_product_reviews_product_status').on(table.productId, table.status),
+    index('idx_product_reviews_slug_status').on(table.productSlug, table.status),
+    uniqueIndex('uq_product_reviews_user_product_order').on(
+      table.userId,
+      table.productId,
+      table.orderId,
+    ),
+  ],
+);
+
+export const reviewHelpfulVotes = pgTable(
+  'review_helpful_votes',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    reviewId: uuid('review_id')
+      .notNull()
+      .references(() => productReviews.id, { onDelete: 'cascade' }),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('uq_review_helpful_vote').on(table.reviewId, table.userId),
+  ],
+);

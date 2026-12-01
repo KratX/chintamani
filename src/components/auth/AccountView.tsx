@@ -35,6 +35,7 @@ import type { BuyAgainItemDto, WishlistItemDto } from '../../services/commerce-s
 import type { OrderDto } from '../../services/order-store.ts';
 import type { PinDirectoryRecord } from '../../services/shipping-store.ts';
 import { Button, StatusIndicator } from '../ui/Primitives.tsx';
+import { AccountSupportSection } from './AccountSupportSection.tsx';
 
 export interface AccountViewProps {
   token: string | null;
@@ -748,6 +749,9 @@ export function AccountView({
                 </div>
               )}
             </section>
+
+            {/* Stage 9 — Customer Support Tickets & Private Photo Evidence */}
+            <AccountSupportSection token={token} orders={orders} />
 
             {/* Stage 8 — DPDP Granular Communication & Privacy Consents */}
             <section className="border border-[#DFD6C7] bg-white p-6 space-y-5">
