@@ -1205,4 +1205,33 @@ export const aiEvalRuns = pgTable(
   (table) => [index('idx_ai_eval_runs_created').on(table.createdAt)],
 );
 
+// ============================================================================
+// Stage 12: Async CSV Accounting Reports & Private Export Vault Ledger
+// ============================================================================
+
+export const asyncExportJobs = pgTable(
+  'async_export_jobs',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    reportType: text('report_type').notNull(), // 'gst_summary' | 'inventory_valuation' | 'order_fulfilment_ledger'
+    status: text('status').notNull().default('queued'), // 'queued' | 'processing' | 'ready' | 'failed'
+    rowCount: integer('row_count').notNull().default(0),
+    fileName: text('file_name').notNull(),
+    storageObjectKey: text('storage_object_key').notNull(), // strictly under exports/{reportType}/...
+    storageMode: text('storage_mode').notNull().default('local_private_vault'), // 'b2_private_presigned' | 'local_private_vault'
+    contentSha256: text('content_sha256'),
+    byteSize: integer('byte_size').notNull().default(0),
+    requestedByUserId: uuid('requested_by_user_id'),
+    downloadCount: integer('download_count').notNull().default(0),
+    lastDownloadedAt: timestamp('last_downloaded_at', { withTimezone: true }),
+    errorMessage: text('error_message'),
+    completedAt: timestamp('completed_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index('idx_async_export_jobs_type_status').on(table.reportType, table.status),
+    index('idx_async_export_jobs_created').on(table.createdAt),
+  ],
+);
+
 

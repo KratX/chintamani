@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
-  AlertTriangle,
   ArrowUpRight,
   CheckCircle2,
   FolderArchive,
@@ -16,16 +15,16 @@ import {
   findAdminModule,
   type AdminModuleDefinition,
 } from '../../data/admin-modules.ts';
-import { SEED_CATEGORIES, SEED_PRODUCTS } from '../../data/seed-catalog-preview.ts';
 import {
   authApi,
   type AdminSecurityOverviewDto,
   type AuthSessionUser,
 } from '../../lib/auth-client.ts';
-import { formatInrMinor } from '../../lib/format-inr.ts';
 import { Button, StatusIndicator } from '../ui/Primitives.tsx';
+import { AdminOverviewWorkspace } from './AdminOverviewWorkspace.tsx';
 import { AdminCatalogueWorkspace } from './AdminCatalogueWorkspace.tsx';
 import { AdminBundlesWorkspace } from './AdminBundlesWorkspace.tsx';
+import { AdminCollectionsWorkspace } from './AdminCollectionsWorkspace.tsx';
 import { AdminInventoryWorkspace } from './AdminInventoryWorkspace.tsx';
 import { AdminPromotionsWorkspace } from './AdminPromotionsWorkspace.tsx';
 import { AdminShippingWorkspace } from './AdminShippingWorkspace.tsx';
@@ -34,6 +33,7 @@ import { AdminOrdersWorkspace } from './AdminOrdersWorkspace.tsx';
 import { AdminCodRtoWorkspace } from './AdminCodRtoWorkspace.tsx';
 import { AdminPaymentsReconWorkspace } from './AdminPaymentsReconWorkspace.tsx';
 import { AdminGstInvoicesWorkspace } from './AdminGstInvoicesWorkspace.tsx';
+import { AdminReportsExportsWorkspace } from './AdminReportsExportsWorkspace.tsx';
 import { AdminKafkaAuditWorkspace } from './AdminKafkaAuditWorkspace.tsx';
 import { AdminMarketingConsentsWorkspace } from './AdminMarketingConsentsWorkspace.tsx';
 import { AdminSupportWorkspace } from './AdminSupportWorkspace.tsx';
@@ -262,11 +262,16 @@ export function AdminShell({
 
         <main className="flex-1 px-5 py-7 lg:px-8 max-w-6xl w-full mx-auto space-y-6">
           {activeModule.slug === 'overview' ? (
-            <OverviewWorkspace onSelectModule={handleSelectModule} />
+            <AdminOverviewWorkspace
+              authToken={authToken}
+              onSelectModule={handleSelectModule}
+            />
           ) : activeModule.slug === 'catalogue' ? (
             <AdminCatalogueWorkspace authToken={authToken} onSelectModule={handleSelectModule} />
           ) : activeModule.slug === 'bundles' ? (
             <AdminBundlesWorkspace authToken={authToken} />
+          ) : activeModule.slug === 'collections' ? (
+            <AdminCollectionsWorkspace authToken={authToken} />
           ) : activeModule.slug === 'inventory' ? (
             <AdminInventoryWorkspace authToken={authToken} />
           ) : activeModule.slug === 'promotions' ? (
@@ -279,6 +284,8 @@ export function AdminShell({
             <AdminPaymentsReconWorkspace authToken={authToken} />
           ) : activeModule.slug === 'invoices-gst' ? (
             <AdminGstInvoicesWorkspace authToken={authToken} />
+          ) : activeModule.slug === 'reports-exports' ? (
+            <AdminReportsExportsWorkspace authToken={authToken} />
           ) : activeModule.slug === 'pin-shipping' ? (
             <AdminShippingWorkspace
               authToken={authToken}
@@ -312,167 +319,6 @@ export function AdminShell({
         </main>
       </div>
     </div>
-  );
-}
-
-function OverviewWorkspace({ onSelectModule }: { onSelectModule: (slug: string) => void }) {
-  const activeCategories = SEED_CATEGORIES.filter((c) => c.status === 'active');
-  const draftCategories = SEED_CATEGORIES.filter((c) => c.status === 'draft');
-
-  return (
-    <>
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#DFD6C7] pb-5">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
-            Operations Command &middot; Pre-Launch Baseline
-          </p>
-          <h1 className="mt-1.5 font-display text-3xl font-semibold text-[#1C1714]">
-            CHINTAMANI Store Overview
-          </h1>
-        </div>
-        <StatusIndicator tone="nominal" label="Shell Verified · INR · IST" />
-      </div>
-
-      {/* Flat Single-Elevation 4-Column Stat Grid (Honest Baseline Only) */}
-      <section
-        aria-label="Store Baseline Summary"
-        className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 border border-[#DFD6C7] bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#DFD6C7]"
-      >
-        <div className="p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
-            Live Orders (Today)
-          </p>
-          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#1C1714]">0</p>
-          <p className="mt-1 text-xs text-[#5A4F47]">Checkout &amp; payment ledger wire in Stage 7</p>
-        </div>
-
-        <div className="p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
-            Active Seed Families
-          </p>
-          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#1C1714]">
-            {activeCategories.length}
-          </p>
-          <p className="mt-1 text-xs text-[#5A4F47]">
-            + {draftCategories.length} hidden draft ({draftCategories[0]?.name})
-          </p>
-        </div>
-
-        <div className="p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
-            Dispatch Cutoff
-          </p>
-          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#1C1714]">14:00 IST</p>
-          <p className="mt-1 text-xs text-[#5A4F47]">Mon–Sat working calendar · 2-day default</p>
-        </div>
-
-        <div className="p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
-            GST Invoicing
-          </p>
-          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#B45309]">OFF</p>
-          <p className="mt-1 text-xs text-[#5A4F47]">Locked off until accountant GSTIN sign-off</p>
-        </div>
-      </section>
-
-      {/* Delayed Backorders Alert Watchlist (Empty State per Blueprint v3.3) */}
-      <section className="border border-[#DFD6C7] bg-white">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#E6DDD0] px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <AlertTriangle className="h-4 w-4 text-[#B45309] shrink-0" />
-            <h2 className="font-sans text-sm font-semibold text-[#1C1714]">
-              Delayed Backorders Alert Queue
-            </h2>
-          </div>
-          <Button variant="secondary" size="sm" onClick={() => onSelectModule('inventory')}>
-            Open Inventory Ledger
-          </Button>
-        </div>
-        <div className="px-5 py-8 text-center">
-          <p className="text-sm font-medium text-[#1C1714]">
-            No overdue backorders pending customer notification.
-          </p>
-          <p className="mt-1 text-xs text-[#5A4F47] max-w-lg mx-auto">
-            When an incoming artisan batch passes its promised restock date, affected orders surface here for 1-click honest delay updates via Email &amp; WhatsApp Utility.
-          </p>
-        </div>
-      </section>
-
-      {/* Compact High-Density Seed Catalogue & Category Readiness Table */}
-      <section className="border border-[#DFD6C7] bg-white overflow-hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#E6DDD0] px-5 py-4">
-          <div>
-            <h2 className="font-sans text-sm font-semibold text-[#1C1714]">
-              Seed Catalogue Readiness (Conceptual Placeholders)
-            </h2>
-            <p className="text-xs text-[#5A4F47]">
-              Draft categories stay strictly hidden from public storefront and search results.
-            </p>
-          </div>
-          <Button variant="secondary" size="sm" onClick={() => onSelectModule('catalogue')}>
-            Manage Catalogue
-          </Button>
-        </div>
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse">
-            <thead>
-              <tr className="border-b border-[#DFD6C7] bg-[#FAF7F2] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
-                <th className="py-2.5 px-5 whitespace-nowrap">Category / Product</th>
-                <th className="py-2.5 px-4 whitespace-nowrap">SKU</th>
-                <th className="py-2.5 px-4 whitespace-nowrap">Visibility</th>
-                <th className="py-2.5 px-4 text-right whitespace-nowrap">Placeholder MRP</th>
-                <th className="py-2.5 px-5 text-right whitespace-nowrap">Seed Units</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E6DDD0] text-sm">
-              {SEED_PRODUCTS.map((product) => {
-                const primaryVariant = product.variants[0];
-                const totalQty = product.variants.reduce((sum, v) => sum + v.availableQty, 0);
-                return (
-                  <tr key={product.id} className="hover:bg-[#FAF7F2] transition-colors">
-                    <td className="py-3 px-5">
-                      <p className="font-medium text-[#1C1714]">{product.title}</p>
-                      <p className="text-xs text-[#5A4F47]">{product.categoryName}</p>
-                    </td>
-                    <td className="py-3 px-4 font-mono text-xs text-[#3E352F] whitespace-nowrap">
-                      {primaryVariant.sku}
-                    </td>
-                    <td className="py-3 px-4 whitespace-nowrap">
-                      <StatusIndicator
-                        tone={primaryVariant.stockState === 'in_stock' ? 'nominal' : 'warning'}
-                        label={primaryVariant.stockState === 'in_stock' ? 'Active · In Stock' : 'Active · Backorder'}
-                      />
-                    </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums text-[#1C1714] whitespace-nowrap">
-                      {formatInrMinor(primaryVariant.mrpMinor)}
-                    </td>
-                    <td className="py-3 px-5 text-right font-mono tabular-nums text-[#3E352F] whitespace-nowrap">
-                      {totalQty}
-                    </td>
-                  </tr>
-                );
-              })}
-
-              {draftCategories.map((draftCat) => (
-                <tr key={draftCat.id} className="bg-[#FAF7F2]/60">
-                  <td className="py-3 px-5">
-                    <p className="font-medium text-[#5A4F47]">{draftCat.name}</p>
-                    <p className="text-xs text-[#786B60]">{draftCat.description}</p>
-                  </td>
-                  <td className="py-3 px-4 font-mono text-xs text-[#786B60]">—</td>
-                  <td className="py-3 px-4">
-                    <StatusIndicator tone="muted" label="Hidden Draft Category" />
-                  </td>
-                  <td className="py-3 px-4 text-right font-mono tabular-nums text-[#786B60]">—</td>
-                  <td className="py-3 px-5 text-right font-mono tabular-nums text-[#786B60]">0</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    </>
   );
 }
 

@@ -31,6 +31,7 @@ import { createPipelineRouter } from './src/routes/pipeline-routes.ts';
 import { createSupportReviewRouter } from './src/routes/support-review-routes.ts';
 import { createCmsSeoRouter } from './src/routes/cms-seo-routes.ts';
 import { createAiGuideRouter } from './src/routes/ai-guide-routes.ts';
+import { createOperationsReportsRouter } from './src/routes/operations-reports-routes.ts';
 import { AuthService } from './src/services/auth-service.ts';
 import { createAuthStoreFromEnv, type AuthStore } from './src/services/auth-store.ts';
 import { CatalogStore } from './src/services/catalog-store.ts';
@@ -40,6 +41,7 @@ import { OrderStore } from './src/services/order-store.ts';
 import { SupportReviewStore } from './src/services/support-review-store.ts';
 import { CmsSeoStore } from './src/services/cms-seo-store.ts';
 import { AiGuideStore } from './src/services/ai-guide-store.ts';
+import { OperationsReportsStore } from './src/services/operations-reports-store.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -54,6 +56,7 @@ export interface CreateAppOptions {
   supportReviewStore?: SupportReviewStore;
   cmsSeoStore?: CmsSeoStore;
   aiGuideStore?: AiGuideStore;
+  operationsReportsStore?: OperationsReportsStore;
   paymentGateway?: PaymentGateway;
   rateLimiter?: RateLimiter;
   smsProvider?: SmsProvider;
@@ -66,14 +69,42 @@ export function createApp(options: CreateAppOptions = {}) {
   // Trust proxy headers in Cloud Run / reverse proxy environments
   app.set('trust proxy', 1);
 
-  // Security headers (frameguard disabled so preview iframe renders cleanly; CSP tightened in Stage 12)
+  // Stage 12 Security Headers: helmet baseline + strict Referrer-Policy, Permissions-Policy,
+  // X-Content-Type-Options: nosniff, and production Content-Security-Policy
+  // (frameguard disabled & frame-ancestors omitted so AI Studio preview iframe embeds cleanly).
   app.use(
     helmet({
       frameguard: false,
-      contentSecurityPolicy: false,
+      contentSecurityPolicy:
+        env.NODE_ENV === 'production'
+          ? {
+              useDefaults: false,
+              directives: {
+                defaultSrc: ["'self'"],
+                baseUri: ["'self'"],
+                objectSrc: ["'none'"],
+                scriptSrc: ["'self'"],
+                styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+                fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+                imgSrc: ["'self'", 'data:', 'blob:', 'https://ik.imagekit.io'],
+                connectSrc: ["'self'"],
+                formAction: ["'self'"],
+              },
+            }
+          : false,
       crossOriginEmbedderPolicy: false,
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     }),
   );
+
+  app.use((_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader(
+      'Permissions-Policy',
+      'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+    );
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    next();
+  });
 
   app.use(requestContextMiddleware);
 
@@ -139,6 +170,18 @@ export function createApp(options: CreateAppOptions = {}) {
     new AiGuideStore({
       catalogStore,
       cmsSeoStore,
+      env,
+    });
+  const operationsReportsStore =
+    options.operationsReportsStore ??
+    new OperationsReportsStore({
+      catalogStore,
+      commerceStore,
+      orderStore,
+      supportReviewStore,
+      eventPipeline,
+      cmsSeoStore,
+      aiGuideStore,
       env,
     });
   const authService = new AuthService({
@@ -239,6 +282,12 @@ export function createApp(options: CreateAppOptions = {}) {
   app.use(
     '/api/v1',
     createAiGuideRouter({ aiGuideStore, authService, authStore, rateLimiter }),
+  );
+
+  // Stage 12 Live Operations Overview, Delayed Backorder Notice & Async CSV Accounting Reports
+  app.use(
+    '/api/v1',
+    createOperationsReportsRouter({ operationsReportsStore, authService, authStore }),
   );
 
   // Stage 10 Dynamic XML Sitemap & Robots.txt (strictly excludes drafts, /admin, /account, /checkout)

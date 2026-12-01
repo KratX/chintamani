@@ -887,6 +887,75 @@ export class CatalogStore {
     return this.hydrateBundle(id)!;
   }
 
+  createCollection(input: {
+    slug: string;
+    title: string;
+    description: string;
+    status: 'active' | 'draft';
+    productSlugs: string[];
+  }): CatalogCollection {
+    const slug = input.slug.trim().toLowerCase();
+    for (const existing of this.collectionsMap.values()) {
+      if (existing.slug === slug) {
+        throw new CatalogServiceError(
+          409,
+          'CONFLICT',
+          `Collection slug "${slug}" already exists.`,
+        );
+      }
+    }
+
+    const activePublicSlugs = new Set(this.searchPublicProducts({}).map((p) => p.slug));
+    const uniqueValidSlugs: string[] = [];
+    for (const rawSlug of input.productSlugs) {
+      const clean = rawSlug.trim().toLowerCase();
+      if (!activePublicSlugs.has(clean)) {
+        throw new CatalogServiceError(
+          400,
+          'VALIDATION_ERROR',
+          `Product "${clean}" is not an active public product. Collections never surface draft items.`,
+        );
+      }
+      if (!uniqueValidSlugs.includes(clean)) {
+        uniqueValidSlugs.push(clean);
+      }
+    }
+
+    if (uniqueValidSlugs.length === 0) {
+      throw new CatalogServiceError(
+        400,
+        'VALIDATION_ERROR',
+        'Select at least one active public product for this collection.',
+      );
+    }
+
+    const collection: CatalogCollection = {
+      id: `col-${crypto.randomUUID().slice(0, 8)}`,
+      slug,
+      title: input.title.trim(),
+      description: input.description.trim(),
+      status: input.status,
+      productSlugs: uniqueValidSlugs,
+      sortOrder: this.collectionsMap.size + 1,
+    };
+
+    this.collectionsMap.set(collection.id, collection);
+    return { ...collection, productSlugs: [...collection.productSlugs] };
+  }
+
+  updateCollectionStatus(
+    collectionId: string,
+    status: 'active' | 'draft',
+  ): CatalogCollection {
+    const existing = this.collectionsMap.get(collectionId);
+    if (!existing) {
+      throw new CatalogServiceError(404, 'NOT_FOUND', 'Collection not found.');
+    }
+    const updated: CatalogCollection = { ...existing, status };
+    this.collectionsMap.set(collectionId, updated);
+    return { ...updated, productSlugs: [...updated.productSlugs] };
+  }
+
   exportCsv(): string {
     const rows: CatalogCsvRow[] = [];
     for (const prod of this.getAllHydratedProducts()) {

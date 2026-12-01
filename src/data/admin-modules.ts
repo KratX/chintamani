@@ -28,7 +28,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     label: 'Overview & Alerts',
     group: 'Operations',
     stageNumber: 'Stage 2A / 12',
-    status: 'shell_ready',
+    status: 'live',
     summary: 'Daily owner briefing: order queue, Delayed Backorders alert with 1-click honest delay notice, low-stock items, and reconciliation flags.',
     keyInvariants: [
       'Zero hallucinated KPIs or fabricated revenue charts',
@@ -42,7 +42,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     label: 'Orders & Fulfilment',
     group: 'Operations',
     stageNumber: 'Stage 7',
-    status: 'shell_ready',
+    status: 'live',
     summary: 'Whole-order single-parcel lifecycle, packing slips, price-free gift slips, optional Share Courier/AWB/Tracking Link toggle, and linked Replacement Orders.',
     keyInvariants: [
       'No customer self-cancel or post-placement edits after finality acknowledgment',
@@ -56,7 +56,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     label: 'COD & RTO Ops',
     group: 'Operations',
     stageNumber: 'Stage 7',
-    status: 'shell_ready',
+    status: 'live',
     summary: 'Per-order COD OTP verification audit, RTO_INITIATED → RTO_RECEIVED_QC_PENDING → RESTOCKED / DAMAGED_WRITEOFF workflow, and repeat-RTO COD suppression.',
     keyInvariants: [
       'Gift orders are strictly prepaid-only; backorders prepaid-only by default',
@@ -70,7 +70,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     label: 'PIN & Shipping',
     group: 'Operations',
     stageNumber: 'Stage 6',
-    status: 'shell_ready',
+    status: 'live',
     summary: 'Seeded India Post PIN directory, serviceability rules, flat/free-shipping thresholds (post-discount), and COD PIN allow/block overrides.',
     keyInvariants: [
       '6-digit India PIN auto-fills City and State during checkout',
@@ -84,7 +84,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     label: 'Holiday Calendar',
     group: 'Operations',
     stageNumber: 'Stage 6',
-    status: 'shell_ready',
+    status: 'live',
     summary: 'Mon–Sat working dispatch calendar with India public/regional holidays that accurately shift promised dispatch dates.',
     keyInvariants: [
       'Sundays and configured holidays never count as dispatch working days',
@@ -100,7 +100,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     label: 'Catalogue & Variants',
     group: 'Catalogue',
     stageNumber: 'Stage 4',
-    status: 'shell_ready',
+    status: 'live',
     summary: 'Products, variants, sellable units, structured PDP clarity ("What\'s in the Box", dimensions/weight, Packaging & Care, Legal Metrology), and bulk CSV import/export.',
     keyInvariants: [
       'Tax-inclusive MRP stored strictly as integer paise (INR)',
@@ -114,7 +114,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     label: 'Inventory Ledger',
     group: 'Catalogue',
     stageNumber: 'Stage 5',
-    status: 'shell_ready',
+    status: 'live',
     summary: 'Double-entry stock ledger (on_hand, reserved, committed, backordered, incoming), sorted row-lock reservation tracking, and FIFO backorder allocation.',
     keyInvariants: [
       'Every stock mutation writes an immutable ledger entry with actor + reason',
@@ -128,7 +128,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     label: 'Bundles & Builders',
     group: 'Catalogue',
     stageNumber: 'Stage 4 / 5',
-    status: 'shell_ready',
+    status: 'live',
     summary: 'Fixed ceremonial bundles and custom build-your-own puja bundle templates that expand cleanly into component sellable units at reservation time.',
     keyInvariants: [
       'Bundle availability derives dynamically from minimum component availability',
@@ -142,7 +142,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     label: 'Collections',
     group: 'Catalogue',
     stageNumber: 'Stage 4',
-    status: 'shell_ready',
+    status: 'live',
     summary: 'Manual and rule-based seasonal/festival collections (e.g., Griha Pravesh, Daily Aarti, Diwali) and factual occasion/budget filters.',
     keyInvariants: [
       'Collections never surface draft products or draft categories',
@@ -158,7 +158,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     label: 'Promotions & Coupons',
     group: 'Commerce & Finance',
     stageNumber: 'Stage 5',
-    status: 'shell_ready',
+    status: 'live',
     summary: 'Deterministic one-best-offer promotion engine with single-coupon codes, minimum spend rules, and per-customer Postgres-enforced redemption caps.',
     keyInvariants: [
       'Strictly one best eligible offer applies — never uncontrolled discount stacking',
@@ -172,7 +172,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     label: 'Payments & Recon',
     group: 'Commerce & Finance',
     stageNumber: 'Stage 7',
-    status: 'shell_ready',
+    status: 'live',
     summary: 'Razorpay/Cashfree webhook ledger, QStash T+2m/5m/14m UPI status polling monitor, and Late-Success Reconciliation Exception Queue.',
     keyInvariants: [
       'Raw-body HMAC signature verification precedes every webhook mutation',
@@ -186,7 +186,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     label: 'Invoices & GST',
     group: 'Commerce & Finance',
     stageNumber: 'Stage 7',
-    status: 'shell_ready',
+    status: 'live',
     summary: 'Configurable tax-inclusive GST back-calculation (CGST+SGST vs. IGST, largest-remainder rounding), sequential pdf-lib invoices & credit notes stored in Backblaze B2.',
     keyInvariants: [
       'GST invoicing stays disabled until owner confirms GSTIN & accountant sign-off',
@@ -200,7 +200,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     label: 'Async CSV Reports',
     group: 'Commerce & Finance',
     stageNumber: 'Stage 12',
-    status: 'shell_ready',
+    status: 'live',
     summary: 'Queued accountant GST summaries, inventory valuation exports, and order fulfilment ledgers delivered via private B2 presigned downloads.',
     keyInvariants: [
       'Large exports execute asynchronously without blocking request threads',
@@ -216,7 +216,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     label: 'Support Tickets',
     group: 'Customers & Content',
     stageNumber: 'Stage 9',
-    status: 'shell_ready',
+    status: 'live',
     summary: 'Customer ticket inbox with order context, private Backblaze B2 photo attachments (for transit damage claims), customer replies, and internal-only owner notes.',
     keyInvariants: [
       'Internal notes never serialize into customer-facing API responses',
@@ -230,7 +230,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     label: 'Verified Reviews',
     group: 'Customers & Content',
     stageNumber: 'Stage 9',
-    status: 'shell_ready',
+    status: 'live',
     summary: 'Moderation queue for verified-purchase customer reviews, customer photos, helpful votes, and post-delivery QStash review invitations.',
     keyInvariants: [
       'Only customers with a delivered order containing the item can submit a review',
@@ -244,7 +244,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     label: 'Journal CMS',
     group: 'Customers & Content',
     stageNumber: 'Stage 10',
-    status: 'shell_ready',
+    status: 'live',
     summary: 'Tiptap structured JSON editorial articles on craft, brass care, and ritual etiquette with revision history, safe renderer, and scheduled publishing.',
     keyInvariants: [
       'Stored as sanitized structured JSON — never raw unsanitized HTML injection',
@@ -258,7 +258,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     label: 'Homepage & Pages',
     group: 'Customers & Content',
     stageNumber: 'Stage 10',
-    status: 'shell_ready',
+    status: 'live',
     summary: 'Homepage hero/featured section curation, policy pages (Shipping, Order Finality, Privacy, Legal Metrology), URL redirects, and sitemap/robots controls.',
     keyInvariants: [
       'Versioned Order Finality policy text tracked per order acknowledgement',
@@ -272,7 +272,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     label: 'Marketing & Consents',
     group: 'Customers & Content',
     stageNumber: 'Stage 8 / 10',
-    status: 'shell_ready',
+    status: 'live',
     summary: 'Granular email & WhatsApp utility/promotional consent ledger, newsletter subscribers, privacy/erasure queue, and Resend/WhatsApp/DLT SMS template status.',
     keyInvariants: [
       'Transactional order updates separated strictly from marketing opt-ins',
@@ -288,7 +288,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     label: 'Grounded AI Suite',
     group: 'Platform & Audit',
     stageNumber: 'Stage 11',
-    status: 'shell_ready',
+    status: 'live',
     summary: 'Server-side Gemini shopping guide governance: feature kill-switch, daily paise spend cap, DB-only product grounding rules, and adversarial eval status.',
     keyInvariants: [
       'AI resolves only real active product IDs from Postgres — zero hallucinated SKUs',
@@ -302,7 +302,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     label: 'Kafka DLQ & Audit',
     group: 'Platform & Audit',
     stageNumber: 'Stage 8 / 12',
-    status: 'shell_ready',
+    status: 'live',
     summary: 'Aiven Free Kafka 5-topic zero-PII outbox/inbox monitor, Dead-Letter Queue replay controls, immutable audit_events viewer, and Owner MFA/Store Settings.',
     keyInvariants: [
       'Kafka payloads contain only opaque UUIDs and codes — strictly zero PII',

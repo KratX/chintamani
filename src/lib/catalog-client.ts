@@ -151,6 +151,36 @@ export const catalogApi = {
       body: input as unknown as Record<string, unknown>,
     }),
 
+  createCollection: (
+    token: string,
+    input: {
+      slug: string;
+      title: string;
+      description: string;
+      status: 'active' | 'draft';
+      productSlugs: string[];
+    },
+  ) =>
+    catalogRequest<CatalogCollection>('/api/v1/admin/catalog/collections', {
+      method: 'POST',
+      token,
+      body: input,
+    }),
+
+  updateCollectionStatus: (
+    token: string,
+    collectionId: string,
+    status: 'active' | 'draft',
+  ) =>
+    catalogRequest<CatalogCollection>(
+      `/api/v1/admin/catalog/collections/${encodeURIComponent(collectionId)}`,
+      {
+        method: 'PATCH',
+        token,
+        body: { status },
+      },
+    ),
+
   exportCsvText: async (token: string): Promise<string> => {
     const res = await fetch('/api/v1/admin/catalog/export.csv', {
       headers: {

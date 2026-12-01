@@ -78,6 +78,21 @@ const createBundleSchema = z.object({
     .min(2),
 });
 
+const createCollectionSchema = z.object({
+  slug: z
+    .string()
+    .trim()
+    .regex(/^[a-z0-9-]{3,80}$/, 'Collection slug must be lowercase letters, digits, and hyphens.'),
+  title: z.string().trim().min(3).max(120),
+  description: z.string().trim().min(4).max(320),
+  status: z.enum(['active', 'draft']).default('active'),
+  productSlugs: z.array(z.string().trim().min(2).max(100)).min(1).max(20),
+});
+
+const updateCollectionStatusSchema = z.object({
+  status: z.enum(['active', 'draft']),
+});
+
 const csvImportSchema = z.object({
   csvText: z.string().min(10).max(500_000),
   dryRun: z.boolean().default(true),
@@ -300,6 +315,53 @@ export function createCatalogRouter(params: {
           correlationId: req.correlationId,
         });
         sendSuccess(res, 201, created, req.correlationId ?? 'unknown');
+      } catch (err) {
+        handleCatalogError(err, req, res);
+      }
+    },
+  );
+
+  router.post(
+    '/admin/catalog/collections',
+    requireOwnerAdmin({ requireMfa: true }),
+    async (req, res) => {
+      try {
+        const body = createCollectionSchema.parse(req.body);
+        const created = catalogStore.createCollection(body);
+        await authStore.appendAuditEvent({
+          actorType: 'owner_admin',
+          actorId: req.authContext!.userId,
+          action: 'CATALOG_COLLECTION_CREATED',
+          targetType: 'collection',
+          targetId: created.id,
+          reason: `Created ${created.status} collection "${created.title}" (${created.productSlugs.length} items)`,
+          correlationId: req.correlationId,
+        });
+        sendSuccess(res, 201, created, req.correlationId ?? 'unknown');
+      } catch (err) {
+        handleCatalogError(err, req, res);
+      }
+    },
+  );
+
+  router.patch(
+    '/admin/catalog/collections/:id',
+    requireOwnerAdmin({ requireMfa: true }),
+    async (req, res) => {
+      try {
+        const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+        const body = updateCollectionStatusSchema.parse(req.body);
+        const updated = catalogStore.updateCollectionStatus(id, body.status);
+        await authStore.appendAuditEvent({
+          actorType: 'owner_admin',
+          actorId: req.authContext!.userId,
+          action: 'CATALOG_COLLECTION_STATUS_UPDATED',
+          targetType: 'collection',
+          targetId: updated.id,
+          reason: `Updated collection "${updated.title}" visibility to ${updated.status}`,
+          correlationId: req.correlationId,
+        });
+        sendSuccess(res, 200, updated, req.correlationId ?? 'unknown');
       } catch (err) {
         handleCatalogError(err, req, res);
       }
