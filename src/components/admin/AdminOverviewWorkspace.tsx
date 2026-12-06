@@ -91,7 +91,7 @@ export function AdminOverviewWorkspace({
           </h1>
         </div>
         <div className="flex items-center gap-3">
-          <StatusIndicator tone="nominal" label="20 / 20 Modules Live · INR · IST" />
+          <StatusIndicator tone="nominal" label="INR · Asia/Kolkata (IST)" />
           <Button
             variant="secondary"
             size="sm"

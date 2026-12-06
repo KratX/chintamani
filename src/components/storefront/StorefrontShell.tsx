@@ -755,13 +755,6 @@ export function StorefrontShell({
                   >
                     Owner Console
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => navigateAndClose('/downloads')}
-                    className="ts-link hover:text-[var(--black)]"
-                  >
-                    Project Archives
-                  </button>
                 </li>
               </ul>
             </div>

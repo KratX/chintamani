@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowUpRight,
-  FolderArchive,
   LogOut,
   Menu,
   Search,
@@ -85,8 +84,7 @@ export function AdminShell({
     return ADMIN_MODULES.filter(
       (m) =>
         m.label.toLowerCase().includes(q) ||
-        m.group.toLowerCase().includes(q) ||
-        m.stageNumber.toLowerCase().includes(q),
+        m.group.toLowerCase().includes(q),
     );
   }, [sidebarQuery]);
 
@@ -107,7 +105,7 @@ export function AdminShell({
             CHINTAMANI
           </span>
           <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-[#5A4F47]">
-            Owner Console &middot; 20 Modules
+            Owner Console
           </span>
         </button>
         <button
@@ -127,7 +125,7 @@ export function AdminShell({
             type="search"
             value={sidebarQuery}
             onChange={(e) => setSidebarQuery(e.target.value)}
-            placeholder="Filter 20 modules..."
+            placeholder="Search console..."
             aria-label="Filter admin modules"
             className="w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] py-1.5 pl-8 pr-3 text-xs text-[#1C1714] placeholder:text-[#786B60] focus:border-[#9A6B2F] focus:bg-white focus:outline-none"
           />
@@ -160,9 +158,6 @@ export function AdminShell({
                         }`}
                       >
                         <span className="truncate">{mod.label}</span>
-                        <span className="font-mono text-[10px] text-[#786B60] shrink-0 ml-2">
-                          {mod.stageNumber.replace('Stage ', 'S')}
-                        </span>
                       </button>
                     </li>
                   );
@@ -247,10 +242,6 @@ export function AdminShell({
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <Button variant="secondary" size="sm" onClick={() => onNavigate('/downloads')}>
-              <FolderArchive className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Patch ZIP</span>
-            </Button>
             <Button variant="primary" size="sm" onClick={() => onNavigate('/')}>
               <span>View Storefront</span>
               <ArrowUpRight className="h-3.5 w-3.5" />

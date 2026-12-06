@@ -88,7 +88,7 @@ export function AdminBundlesWorkspace({ authToken }: AdminBundlesWorkspaceProps)
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#DFD6C7] pb-5">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
-            Catalogue &amp; Merchandising &middot; Stage 4 Live
+            Catalogue &amp; Merchandising
           </p>
           <h1 className="mt-1.5 font-display text-3xl font-semibold text-[#1C1714]">
             Bundles &amp; Collections

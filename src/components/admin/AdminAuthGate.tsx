@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, Check, Copy, FolderArchive, KeyRound, Lock, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Check, Copy, KeyRound, Lock, ShieldCheck } from 'lucide-react';
 import {
   ApiClientError,
   authApi,
@@ -156,10 +156,6 @@ export function AdminAuthGate({
             CHINTAMANI
           </span>
           <div className="flex items-center gap-3">
-            <Button variant="secondary" size="sm" onClick={() => onNavigate('/downloads')}>
-              <FolderArchive className="h-3.5 w-3.5" />
-              <span>Patch ZIP</span>
-            </Button>
             <div className="hidden sm:block">
               <StatusIndicator tone="muted" label="Private Owner Gate" />
             </div>
