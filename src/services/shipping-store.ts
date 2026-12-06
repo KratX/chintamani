@@ -26,14 +26,21 @@ import {
 } from '../domain/dispatch-calendar.ts';
 
 export class ShippingServiceError extends Error {
+  public readonly statusCode: number;
+  public readonly code: ApiErrorCode;
+  public readonly details?: Record<string, unknown>;
+
   constructor(
-    public readonly statusCode: number,
-    public readonly code: ApiErrorCode,
+    statusCode: number,
+    code: ApiErrorCode,
     message: string,
-    public readonly details?: Record<string, unknown>,
+    details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'ShippingServiceError';
+    this.statusCode = statusCode;
+    this.code = code;
+    this.details = details;
   }
 }
 

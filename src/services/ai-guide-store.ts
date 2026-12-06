@@ -147,13 +147,14 @@ export interface AdminAiGovernanceSnapshotDto {
 }
 
 export class AiGuideServiceError extends Error {
-  constructor(
-    public readonly statusCode: number,
-    public readonly code: ApiErrorCode,
-    message: string,
-  ) {
+  public readonly statusCode: number;
+  public readonly code: ApiErrorCode;
+
+  constructor(statusCode: number, code: ApiErrorCode, message: string) {
     super(message);
     this.name = 'AiGuideServiceError';
+    this.statusCode = statusCode;
+    this.code = code;
   }
 }
 
@@ -208,14 +209,20 @@ export class AiGuideStore {
   private readonly evalRuns: AiEvalRunDto[] = [];
   private readonly geminiClient: GeminiGuideClient;
 
-  constructor(
-    private readonly deps: {
-      catalogStore: CatalogStore;
-      cmsSeoStore?: CmsSeoStore;
-      env?: AppEnv;
-      geminiClient?: GeminiGuideClient;
-    },
-  ) {
+  private readonly deps: {
+    catalogStore: CatalogStore;
+    cmsSeoStore?: CmsSeoStore;
+    env?: AppEnv;
+    geminiClient?: GeminiGuideClient;
+  };
+
+  constructor(deps: {
+    catalogStore: CatalogStore;
+    cmsSeoStore?: CmsSeoStore;
+    env?: AppEnv;
+    geminiClient?: GeminiGuideClient;
+  }) {
+    this.deps = deps;
     this.geminiClient = deps.geminiClient ?? new ServerGeminiGuideAdapter();
     const nowIso = new Date().toISOString();
     // Default ON in preview when GEMINI_API_KEY is present or AI_ENABLED=true; Owner Admin can toggle anytime

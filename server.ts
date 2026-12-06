@@ -4,7 +4,7 @@ import helmet from 'helmet';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createServer as createViteServer } from 'vite';
-import { getEnv } from './src/lib/env.ts';
+import { getEnv, isDatabaseConfigured } from './src/lib/env.ts';
 import { logger } from './src/lib/logger.ts';
 import { sendError, sendSuccess } from './src/lib/api-response.ts';
 import { requestContextMiddleware } from './src/middleware/request-context.ts';
@@ -83,16 +83,24 @@ export function createApp(options: CreateAppOptions = {}) {
                 defaultSrc: ["'self'"],
                 baseUri: ["'self'"],
                 objectSrc: ["'none'"],
-                scriptSrc: ["'self'"],
+                scriptSrc: ["'self'", 'https://apis.google.com'],
                 styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
                 fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
-                imgSrc: ["'self'", 'data:', 'blob:', 'https://ik.imagekit.io'],
-                connectSrc: ["'self'"],
+                imgSrc: ["'self'", 'data:', 'blob:', 'https://ik.imagekit.io', 'https://lh3.googleusercontent.com'],
+                connectSrc: [
+                  "'self'",
+                  'https://identitytoolkit.googleapis.com',
+                  'https://securetoken.googleapis.com',
+                  'https://upload.imagekit.io',
+                  'https://*.backblazeb2.com',
+                ],
+                frameSrc: ["'self'", 'https://*.firebaseapp.com', 'https://accounts.google.com'],
                 formAction: ["'self'"],
               },
             }
           : false,
       crossOriginEmbedderPolicy: false,
+      crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
       referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
     }),
   );
@@ -192,16 +200,8 @@ export function createApp(options: CreateAppOptions = {}) {
   });
   const customerDal = new CustomerDataAccessLayer(authStore);
 
-  const apiLimiter = createRateLimitMiddleware({
-    scope: 'api-public',
-    limit: 120,
-    windowSeconds: 60,
-    limiter: rateLimiter,
-  });
-
-  app.use('/api/v1', apiLimiter);
-
-  // Safe public liveness/readiness endpoint — never exposes secrets, URLs, or credentials
+  // Safe public liveness/readiness endpoint — registered before rate limiting so Cloud Run
+  // health probes never receive 429, and never exposes secrets, URLs, or credentials
   app.get('/api/v1/health', (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'no-store');
     sendSuccess(
@@ -214,12 +214,12 @@ export function createApp(options: CreateAppOptions = {}) {
         currency: env.STORE_CURRENCY,
         timezone: env.STORE_TIMEZONE,
         integrations: {
-          databaseConfigured: Boolean(env.DATABASE_URL),
+          databaseConfigured: isDatabaseConfigured(env),
           authStoreBackend: authStore.backend,
           redisConfigured: Boolean(env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN),
           rateLimiterBackend: rateLimiter.backend,
           authConfigured: Boolean(env.BETTER_AUTH_SECRET),
-          googleOAuthConfigured: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),
+          googleOAuthConfigured: authService.getGoogleOAuthStatus().configured,
           imageKitConfigured: Boolean(env.IMAGEKIT_PUBLIC_KEY && env.IMAGEKIT_URL_ENDPOINT),
           privateStorageConfigured: Boolean(env.B2_BUCKET_NAME && env.B2_S3_ENDPOINT),
           kafkaEnabled: env.KAFKA_ENABLED && Boolean(env.KAFKA_BROKERS),
@@ -232,6 +232,15 @@ export function createApp(options: CreateAppOptions = {}) {
       req.correlationId ?? 'unknown',
     );
   });
+
+  const apiLimiter = createRateLimitMiddleware({
+    scope: 'api-public',
+    limit: 120,
+    windowSeconds: 60,
+    limiter: rateLimiter,
+  });
+
+  app.use('/api/v1', apiLimiter);
 
   // Stage 3 Identity, Phone OTP, Owner Admin MFA & Ownership-Scoped DAL routes
   app.use('/api/v1', createAuthRouter(authService, customerDal));

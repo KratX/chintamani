@@ -1,50 +1,59 @@
 import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres';
 import { Pool } from 'pg';
 import * as schema from './schema.ts';
-import { getEnv } from '../lib/env.ts';
 import { logger } from '../lib/logger.ts';
 
 declare global {
-  var _neonPool: Pool | undefined;
+  var _postgresPool: Pool | undefined;
 }
 
 export type AppDatabase = NodePgDatabase<typeof schema>;
 
 let cachedDb: AppDatabase | null = null;
 
+export function isCloudSqlConfigured(): boolean {
+  return Boolean(
+    process.env.SQL_HOST &&
+      process.env.SQL_USER &&
+      process.env.SQL_PASSWORD &&
+      process.env.SQL_DB_NAME,
+  );
+}
+
 /**
- * Lazily initializes the Neon PostgreSQL connection pool.
- * Returns null if DATABASE_URL is not configured yet (e.g. local preview before
- * the owner adds their Neon secret), avoiding startup crashes or polling loops.
+ * Lazily creates or retrieves the Cloud SQL PostgreSQL connection pool using
+ * the Object Method (`SQL_HOST`, `SQL_USER`, `SQL_PASSWORD`, `SQL_DB_NAME`).
+ * Never runs eager startup probes or reconnect loops.
  */
-export function getPool(): Pool | null {
-  const { DATABASE_URL } = getEnv();
-  if (!DATABASE_URL) {
+export const createPool = (): Pool | null => {
+  if (!isCloudSqlConfigured()) {
     return null;
   }
 
-  if (!global._neonPool) {
-    const isLocalhost =
-      DATABASE_URL.includes('localhost') || DATABASE_URL.includes('127.0.0.1');
-
-    global._neonPool = new Pool({
-      connectionString: DATABASE_URL,
+  if (!global._postgresPool) {
+    global._postgresPool = new Pool({
+      host: process.env.SQL_HOST,
+      user: process.env.SQL_USER,
+      password: process.env.SQL_PASSWORD,
+      database: process.env.SQL_DB_NAME,
       max: 10,
-      idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 10_000,
-      ssl: isLocalhost ? false : { rejectUnauthorized: true },
+      connectionTimeoutMillis: 15000,
     });
 
-    global._neonPool.on('error', (err) => {
-      logger.error({ err: { message: err.message } }, 'Unexpected error on idle PostgreSQL client');
+    global._postgresPool.on('error', (err) => {
+      logger.error({ err: { message: err.message } }, 'Unexpected error on idle SQL pool client');
     });
   }
 
-  return global._neonPool;
+  return global._postgresPool;
+};
+
+export function getPool(): Pool | null {
+  return createPool();
 }
 
 export function getDb(): AppDatabase | null {
-  const pool = getPool();
+  const pool = createPool();
   if (!pool) return null;
 
   if (!cachedDb) {
@@ -54,9 +63,9 @@ export function getDb(): AppDatabase | null {
 }
 
 export async function closeDatabasePool(): Promise<void> {
-  if (global._neonPool) {
-    await global._neonPool.end();
-    global._neonPool = undefined;
+  if (global._postgresPool) {
+    await global._postgresPool.end();
+    global._postgresPool = undefined;
     cachedDb = null;
   }
 }

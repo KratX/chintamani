@@ -14,7 +14,7 @@ test('parseEnv accepts safe development defaults without requiring external secr
   const env = parseEnv({
     NODE_ENV: 'development',
     APP_ENV: 'development',
-    DATABASE_URL: '',
+    SQL_HOST: '',
     BETTER_AUTH_SECRET: '',
     UPSTASH_REDIS_REST_URL: '',
     UPSTASH_REDIS_REST_TOKEN: '',
@@ -24,7 +24,7 @@ test('parseEnv accepts safe development defaults without requiring external secr
   assert.equal(env.STORE_NAME, 'CHINTAMANI');
   assert.equal(env.STORE_CURRENCY, 'INR');
   assert.equal(env.STORE_TIMEZONE, 'Asia/Kolkata');
-  assert.equal(env.DATABASE_URL, undefined);
+  assert.equal(env.SQL_HOST, undefined);
   assert.equal(env.UPSTASH_REDIS_REST_URL, undefined);
   assert.equal(env.KAFKA_ENABLED, false);
   assert.equal(env.AI_ENABLED, false);
@@ -50,7 +50,7 @@ test('parseEnv rejects production startup when required secrets or live provider
         PAYMENT_PROVIDER: 'sandbox',
         SMS_PROVIDER: 'mock',
       }),
-    /DATABASE_URL.*BETTER_AUTH_SECRET.*PAYMENT_PROVIDER.*SMS_PROVIDER/,
+    /SQL_HOST.*BETTER_AUTH_SECRET.*PAYMENT_PROVIDER.*SMS_PROVIDER/,
   );
 });
 

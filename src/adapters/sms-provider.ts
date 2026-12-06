@@ -24,8 +24,11 @@ export interface SmsProvider {
 export class MockSmsProvider implements SmsProvider {
   readonly providerName = 'mock' as const;
   private readonly outbox: Array<SmsOtpPayload & { sentAt: Date }> = [];
+  private readonly allowDevPreview: boolean;
 
-  constructor(private readonly allowDevPreview: boolean) {}
+  constructor(allowDevPreview: boolean) {
+    this.allowDevPreview = allowDevPreview;
+  }
 
   async sendOtp(payload: SmsOtpPayload): Promise<SmsSendResult> {
     this.outbox.push({ ...payload, sentAt: new Date() });
@@ -60,14 +63,24 @@ export class MockSmsProvider implements SmsProvider {
 }
 
 export class TraiDltSmsProvider implements SmsProvider {
+  public readonly providerName: 'msg91' | 'fast2sms';
+  private readonly config: {
+    apiKey?: string;
+    dltEntityId?: string;
+    senderId?: string;
+  };
+
   constructor(
-    public readonly providerName: 'msg91' | 'fast2sms',
-    private readonly config: {
+    providerName: 'msg91' | 'fast2sms',
+    config: {
       apiKey?: string;
       dltEntityId?: string;
       senderId?: string;
     },
-  ) {}
+  ) {
+    this.providerName = providerName;
+    this.config = config;
+  }
 
   async sendOtp(payload: SmsOtpPayload): Promise<SmsSendResult> {
     if (!this.config.apiKey || !this.config.dltEntityId || !this.config.senderId) {

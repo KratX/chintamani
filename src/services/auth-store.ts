@@ -1,6 +1,7 @@
 import crypto from 'crypto';
 import { and, desc, eq, gt, isNull } from 'drizzle-orm';
 import { getDb } from '../db/index.ts';
+import { getOrCreateFirebaseUser } from '../db/users.ts';
 import {
   accounts,
   adminMfaConfigs,
@@ -10,12 +11,13 @@ import {
   sessions,
   users,
 } from '../db/schema.ts';
-import type { AppEnv } from '../lib/env.ts';
+import { isDatabaseConfigured, type AppEnv } from '../lib/env.ts';
 
 export type UserRole = 'customer' | 'owner_admin';
 
 export interface UserRecord {
   id: string;
+  firebaseUid?: string | null;
   role: UserRole;
   name: string;
   email: string | null;
@@ -114,6 +116,12 @@ export interface AuthStore {
     userId: string,
     patch: { name?: string; email?: string | null; phoneE164?: string | null; passwordHash?: string | null },
   ): Promise<UserRecord | null>;
+  upsertFirebaseUser(input: {
+    uid: string;
+    email: string | null;
+    name: string;
+    emailVerified: boolean;
+  }): Promise<UserRecord>;
 
   // OAuth / Provider Account Links
   linkProviderAccount(input: {
@@ -269,6 +277,49 @@ export class InMemoryAuthStore implements AuthStore {
       phoneE164: input.phoneE164 ?? null,
       phoneVerified: input.phoneVerified ?? false,
       passwordHash: input.passwordHash ?? null,
+      status: 'active',
+      createdAt: now,
+      updatedAt: now,
+    };
+    this.usersMap.set(record.id, record);
+    return record;
+  }
+
+  async upsertFirebaseUser(input: {
+    uid: string;
+    email: string | null;
+    name: string;
+    emailVerified: boolean;
+  }): Promise<UserRecord> {
+    for (const user of this.usersMap.values()) {
+      if (user.firebaseUid === input.uid) {
+        user.name = input.name || user.name;
+        if (input.email) user.email = input.email;
+        user.emailVerified = user.emailVerified || input.emailVerified;
+        user.updatedAt = new Date();
+        return user;
+      }
+    }
+    if (input.email) {
+      const existingByEmail = await this.findUserByEmail(input.email);
+      if (existingByEmail) {
+        existingByEmail.firebaseUid = input.uid;
+        existingByEmail.emailVerified = existingByEmail.emailVerified || input.emailVerified;
+        existingByEmail.updatedAt = new Date();
+        return existingByEmail;
+      }
+    }
+    const now = new Date();
+    const record: UserRecord = {
+      id: crypto.randomUUID(),
+      firebaseUid: input.uid,
+      role: 'customer',
+      name: input.name,
+      email: input.email,
+      emailVerified: input.emailVerified,
+      phoneE164: null,
+      phoneVerified: false,
+      passwordHash: null,
       status: 'active',
       createdAt: now,
       updatedAt: now,
@@ -559,9 +610,19 @@ export class DrizzlePostgresAuthStore implements AuthStore {
   private requireDb() {
     const db = getDb();
     if (!db) {
-      throw new Error('DATABASE_URL is not configured for DrizzlePostgresAuthStore.');
+      throw new Error('Cloud SQL environment variables are not configured for DrizzlePostgresAuthStore.');
     }
     return db;
+  }
+
+  async upsertFirebaseUser(input: {
+    uid: string;
+    email: string | null;
+    name: string;
+    emailVerified: boolean;
+  }): Promise<UserRecord> {
+    const row = await getOrCreateFirebaseUser(input);
+    return this.mapUser(row);
   }
 
   private mapUser(row: typeof users.$inferSelect): UserRecord {
@@ -981,7 +1042,7 @@ export class DrizzlePostgresAuthStore implements AuthStore {
 }
 
 export function createAuthStoreFromEnv(env: AppEnv): AuthStore {
-  if (env.DATABASE_URL) {
+  if (isDatabaseConfigured(env)) {
     return new DrizzlePostgresAuthStore();
   }
   return new InMemoryAuthStore();

@@ -358,6 +358,7 @@ export function buildLaunchReadinessChecklist(
         input.databaseConfigured &&
         input.redisConfigured &&
         input.paymentProvider !== 'sandbox' &&
+        input.smsProvider !== 'mock' &&
         input.smsProvider !== 'console' &&
         input.privateStorageConfigured
           ? 'pass'
@@ -366,14 +367,15 @@ export function buildLaunchReadinessChecklist(
         input.databaseConfigured &&
         input.redisConfigured &&
         input.paymentProvider !== 'sandbox' &&
+        input.smsProvider !== 'mock' &&
         input.smsProvider !== 'console' &&
         input.privateStorageConfigured
-          ? 'Neon Postgres, Upstash Redis, live payment gateway, TRAI DLT SMS, and private B2 storage are configured.'
+          ? 'Cloud SQL PostgreSQL, Upstash Redis, live payment gateway, TRAI DLT SMS, and private B2 storage are configured.'
           : `Sandbox/local fallback active (${[
-              !input.databaseConfigured ? 'Postgres' : null,
+              !input.databaseConfigured ? 'Cloud SQL PostgreSQL' : null,
               !input.redisConfigured ? 'Redis' : null,
               input.paymentProvider === 'sandbox' ? 'Payment Gateway' : null,
-              input.smsProvider === 'console' ? 'DLT SMS' : null,
+              input.smsProvider === 'mock' || input.smsProvider === 'console' ? 'DLT SMS' : null,
               !input.privateStorageConfigured ? 'Backblaze B2' : null,
             ]
               .filter(Boolean)

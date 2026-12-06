@@ -185,6 +185,21 @@ export const authApi = {
       expiresAt: string;
     }>('/api/v1/auth/login', { method: 'POST', body: input }),
 
+  loginWithFirebaseGoogle: (idToken: string) =>
+    apiRequest<{
+      token: string;
+      user: {
+        id: string;
+        role: 'customer' | 'owner_admin';
+        name: string;
+        email: string | null;
+        phoneE164: string | null;
+      };
+      mfaRequired: boolean;
+      mfaVerified: boolean;
+      expiresAt: string;
+    }>('/api/v1/auth/google/firebase', { method: 'POST', body: { idToken } }),
+
   bootstrapOwnerAdmin: (input: { name: string; email: string; password: string }) =>
     apiRequest<{
       token: string;

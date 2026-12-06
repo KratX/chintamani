@@ -27,14 +27,21 @@ import {
 } from './notification-channel.ts';
 
 export class PipelineServiceError extends Error {
+  public readonly statusCode: number;
+  public readonly code: ApiErrorCode;
+  public readonly details?: Record<string, unknown>;
+
   constructor(
-    public readonly statusCode: number,
-    public readonly code: ApiErrorCode,
+    statusCode: number,
+    code: ApiErrorCode,
     message: string,
-    public readonly details?: Record<string, unknown>,
+    details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'PipelineServiceError';
+    this.statusCode = statusCode;
+    this.code = code;
+    this.details = details;
   }
 }
 
@@ -152,6 +159,7 @@ export class EventPipelineStore {
   private readonly kafkaEnabled: boolean;
   private readonly kafkaBrokersConfigured: boolean;
   private readonly qstashConfigured: boolean;
+  private readonly qstashUrl: string;
   private readonly qstashSigningKey: string;
   private readonly qstashNextSigningKey?: string;
   public readonly notificationChannel: NotificationChannel;
@@ -164,6 +172,7 @@ export class EventPipelineStore {
     this.kafkaEnabled = Boolean(env.KAFKA_ENABLED);
     this.kafkaBrokersConfigured = Boolean(env.KAFKA_BROKERS);
     this.qstashConfigured = Boolean(env.QSTASH_TOKEN);
+    this.qstashUrl = env.QSTASH_URL?.replace(/\/+$/, '') || 'https://qstash.upstash.io';
     this.qstashSigningKey =
       env.QSTASH_CURRENT_SIGNING_KEY?.trim() ||
       env.BETTER_AUTH_SECRET?.trim() ||

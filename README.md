@@ -26,19 +26,38 @@ pnpm run test:unit  # Run all 70 Stage 1-12 unit & HTTP integration tests
 pnpm run build      # Production Vite client bundle
 ```
 
-## Database Migrations (Neon PostgreSQL)
+## Database (Google Cloud SQL for PostgreSQL)
 
-Set `DATABASE_URL` (pooled runtime URL) and `MIGRATION_DATABASE_URL` (direct URL) in `.env`, then push the Drizzle schema (`src/db/schema.ts`):
+This app connects to Cloud SQL for PostgreSQL via the Cloud SQL Auth Proxy Unix socket using `SQL_HOST`, `SQL_DB_NAME`, `SQL_USER`, and `SQL_PASSWORD` (and `SQL_ADMIN_USER` / `SQL_ADMIN_PASSWORD` for schema migrations):
 
 ```bash
 pnpm run db:push
 ```
 
-## Production Deployment (Google Cloud Run / Docker)
+## Production Deployment (Google Cloud Run + Cloud SQL)
+
+The repository is pre-configured with a multi-stage `Dockerfile`, `.gcloudignore`, `cloudbuild.yaml`, `scripts/deploy-cloud-run.sh`, and native Node 22 entrypoint (`npm start` -> `node server.ts`).
+
+### Option A: Deploy directly from Google AI Studio
+Click **Deploy** in AI Studio to deploy straight to Google Cloud Run with your connected Cloud SQL instance and Firebase Auth configuration.
+
+### Option B: One-Command Deploy Script (Mumbai `asia-south1`)
 
 ```bash
-docker build -t chintamani-commerce .
-docker run -p 3000:3000 --env-file .env chintamani-commerce
+chmod +x scripts/deploy-cloud-run.sh
+GCP_PROJECT_ID=your-project-id \
+CLOUDSQL_INSTANCE_CONNECTION_NAME=your-project-id:asia-south1:your-instance \
+SQL_DB_NAME=chintamani \
+./scripts/deploy-cloud-run.sh
 ```
 
-Configure production secrets via your cloud Secret Manager (never bake `.env` into Docker images). Verify deployment readiness at `GET /api/v1/health` and inspect `/admin/overview` for the live Launch Readiness Checklist.
+The script automatically discovers and mounts existing Google Cloud Secret Manager secrets (`SQL_USER`, `SQL_PASSWORD`, `BETTER_AUTH_SECRET`, `GEMINI_API_KEY`, payment/SMS/Redis/ImageKit/B2 keys) and verifies `GET /api/v1/health` right after rollout.
+
+### Option C: CI/CD with Google Cloud Build
+
+```bash
+gcloud builds submit --config cloudbuild.yaml \
+  --substitutions=_REGION=asia-south1,_SERVICE=chintamani-commerce,_CLOUDSQL_INSTANCE=PROJECT_ID:asia-south1:INSTANCE_NAME,_SQL_DB_NAME=chintamani
+```
+
+Never bake `.env` into container images — store production credentials in Google Cloud Secret Manager and inspect `/admin/overview` for the live Launch Readiness Checklist.

@@ -1,0 +1,65 @@
+# Google Cloud Build pipeline for CHINTAMANI -> Google Cloud Run + Cloud SQL
+# Trigger manually:
+#   gcloud builds submit --config cloudbuild.yaml \
+#     --substitutions=_REGION=asia-south1,_SERVICE=chintamani-commerce,_CLOUDSQL_INSTANCE=PROJECT:asia-south1:INSTANCE,_SQL_DB_NAME=chintamani
+substitutions:
+  _REGION: asia-south1
+  _AR_REPO: cloud-run-source-deploy
+  _SERVICE: chintamani-commerce
+  _CLOUDSQL_INSTANCE: ''
+  _SQL_DB_NAME: chintamani
+  _APP_ENV: production
+  _PAYMENT_PROVIDER: razorpay
+  _SMS_PROVIDER: msg91
+
+steps:
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'Build Container Image'
+    args:
+      - 'build'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_SERVICE}:$SHORT_SHA'
+      - '-t'
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_SERVICE}:latest'
+      - '.'
+
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'Push Container Image'
+    args:
+      - 'push'
+      - '--all-tags'
+      - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_SERVICE}'
+
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
+    id: 'Deploy to Cloud Run'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        set -euo pipefail
+        EXTRA_FLAGS=()
+        ENV_VARS="NODE_ENV=production,APP_ENV=${_APP_ENV},STORE_NAME=CHINTAMANI,STORE_TIMEZONE=Asia/Kolkata,STORE_CURRENCY=INR,PAYMENT_PROVIDER=${_PAYMENT_PROVIDER},SMS_PROVIDER=${_SMS_PROVIDER}"
+        if [[ -n "${_CLOUDSQL_INSTANCE}" ]]; then
+          EXTRA_FLAGS+=(--add-cloudsql-instances "${_CLOUDSQL_INSTANCE}")
+          ENV_VARS="${ENV_VARS},SQL_HOST=/cloudsql/${_CLOUDSQL_INSTANCE},SQL_DB_NAME=${_SQL_DB_NAME}"
+        fi
+        gcloud run deploy "${_SERVICE}" \
+          --image "${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_SERVICE}:$SHORT_SHA" \
+          --region "${_REGION}" \
+          --platform managed \
+          --allow-unauthenticated \
+          --port 3000 \
+          --cpu 1 \
+          --memory 1Gi \
+          --concurrency 80 \
+          --min-instances 0 \
+          --max-instances 10 \
+          --set-env-vars "${ENV_VARS}" \
+          "$${EXTRA_FLAGS[@]}"
+
+images:
+  - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_SERVICE}:$SHORT_SHA'
+  - '${_REGION}-docker.pkg.dev/$PROJECT_ID/${_AR_REPO}/${_SERVICE}:latest'
+
+options:
+  logging: CLOUD_LOGGING_ONLY

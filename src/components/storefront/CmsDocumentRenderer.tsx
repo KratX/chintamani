@@ -7,14 +7,14 @@ import type { CmsDocument } from '../../domain/cms-seo.ts';
  */
 export function CmsDocumentRenderer({ doc }: { doc: CmsDocument }) {
   return (
-    <div className="space-y-6 text-[#3E352F]">
+    <div className="space-y-6 text-[var(--ink-soft)]">
       {doc.blocks.map((block, index) => {
         if (block.type === 'heading') {
           if (block.level === 3) {
             return (
               <h3
                 key={index}
-                className="pt-2 font-display text-xl font-semibold text-[#1C1714]"
+                className="pt-2 font-display text-[22px] font-normal leading-[1.25] text-[var(--ink)]"
               >
                 {block.text}
               </h3>
@@ -23,7 +23,7 @@ export function CmsDocumentRenderer({ doc }: { doc: CmsDocument }) {
           return (
             <h2
               key={index}
-              className="pt-3 font-display text-2xl font-semibold text-[#1C1714] border-b border-[#E6DDD0] pb-2"
+              className="pt-3 font-display text-[28px] font-normal leading-[1.2] tracking-[-0.02em] text-[var(--ink)] border-b border-[var(--line)] pb-2.5"
             >
               {block.text}
             </h2>
@@ -32,7 +32,7 @@ export function CmsDocumentRenderer({ doc }: { doc: CmsDocument }) {
 
         if (block.type === 'paragraph') {
           return (
-            <p key={index} className="text-[15px] leading-[1.78] text-[#3E352F]">
+            <p key={index} className="text-[16px] leading-[1.72] text-[var(--ink-soft)]">
               {block.text}
             </p>
           );
@@ -42,8 +42,11 @@ export function CmsDocumentRenderer({ doc }: { doc: CmsDocument }) {
           return (
             <ul key={index} className="space-y-2.5 pl-1">
               {block.items.map((item, idx) => (
-                <li key={idx} className="flex items-start gap-2.5 text-[15px] leading-relaxed">
-                  <span className="mt-0.5 font-mono text-[#9A6B2F] shrink-0">&mdash;</span>
+                <li
+                  key={idx}
+                  className="flex items-start gap-2.5 text-[16px] leading-[1.65] text-[var(--ink-soft)]"
+                >
+                  <span className="mt-0.5 text-[var(--action)] shrink-0">&ndash;</span>
                   <span>{item}</span>
                 </li>
               ))}
@@ -56,36 +59,33 @@ export function CmsDocumentRenderer({ doc }: { doc: CmsDocument }) {
           return (
             <aside
               key={index}
-              className={`border-l-2 px-5 py-4 space-y-1.5 ${
+              className={`rounded-[var(--r-md)] border px-5 py-4 space-y-1.5 ${
                 isEmerald
-                  ? 'border-[#2D5A3D] bg-[#F2F7F4]'
-                  : 'border-[#9A6B2F] bg-[#FAF7F2]'
+                  ? 'border-[var(--action)]/30 bg-[#e5ede8]'
+                  : 'border-[var(--line)] bg-[var(--g-main)]'
               }`}
             >
               <p
-                className={`text-xs font-semibold uppercase tracking-[0.16em] ${
-                  isEmerald ? 'text-[#2D5A3D]' : 'text-[#9A6B2F]'
+                className={`text-[14px] font-medium ${
+                  isEmerald ? 'text-[var(--action)]' : 'text-[var(--ink)]'
                 }`}
               >
                 {block.title}
               </p>
-              <p className="text-sm leading-relaxed text-[#3E352F]">{block.body}</p>
+              <p className="text-[15px] leading-[1.6] text-[var(--ink-soft)]">{block.body}</p>
             </aside>
           );
         }
 
         if (block.type === 'quote') {
           return (
-            <blockquote
-              key={index}
-              className="border-l-2 border-[#7C2D12] pl-5 py-1 space-y-1.5"
-            >
-              <p className="font-display text-xl italic text-[#1C1714]">
+            <blockquote key={index} className="border-y border-[var(--line)] py-5 space-y-2">
+              <p className="font-display text-[22px] leading-[1.35] text-[var(--ink)]">
                 &ldquo;{block.text}&rdquo;
               </p>
               {block.attribution && (
-                <footer className="text-xs font-mono uppercase tracking-[0.14em] text-[#786B60]">
-                  &mdash; {block.attribution}
+                <footer className="text-[13px] font-mono text-[var(--muted)]">
+                  &ndash; {block.attribution}
                 </footer>
               )}
             </blockquote>

@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { EXPANDED_CATALOG_SEEDS } from '../data/expanded-catalog-items.ts';
 import {
   exportCatalogToCsv,
   parseCatalogImportCsv,
@@ -155,14 +156,21 @@ export interface CreateBundleInput {
 }
 
 export class CatalogServiceError extends Error {
+  public readonly statusCode: number;
+  public readonly code: 'VALIDATION_ERROR' | 'NOT_FOUND' | 'CONFLICT';
+  public readonly details?: Record<string, unknown>;
+
   constructor(
-    public readonly statusCode: number,
-    public readonly code: 'VALIDATION_ERROR' | 'NOT_FOUND' | 'CONFLICT',
+    statusCode: number,
+    code: 'VALIDATION_ERROR' | 'NOT_FOUND' | 'CONFLICT',
     message: string,
-    public readonly details?: Record<string, unknown>,
+    details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'CatalogServiceError';
+    this.statusCode = statusCode;
+    this.code = code;
+    this.details = details;
   }
 }
 
@@ -466,6 +474,12 @@ export class CatalogStore {
         },
       ],
     );
+
+    // Seed 40 additional active craft editions (10 per active category -> 44 active public items total)
+    for (const item of EXPANDED_CATALOG_SEEDS) {
+      const { variants, ...productMeta } = item;
+      addSeedProduct(productMeta, variants);
+    }
 
     // Hidden Draft Product inside hidden draft category `Temple & Home Decor`
     addSeedProduct(

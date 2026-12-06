@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, BookOpen, Clock, FileText, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Clock } from 'lucide-react';
 import {
   buildArticleJsonLd,
   formatCmsCategoryLabel,
@@ -7,8 +7,8 @@ import {
 import { resolveCatalogImage } from '../../lib/catalog-client.ts';
 import { cmsSeoApi } from '../../lib/cms-seo-client.ts';
 import type { CmsArticleDto, CmsPolicyPageDto } from '../../services/cms-seo-store.ts';
-import { Button, StatusIndicator } from '../ui/Primitives.tsx';
 import { CmsDocumentRenderer } from './CmsDocumentRenderer.tsx';
+import { EditorialImage, LuxButton } from './StorefrontMotifs.tsx';
 
 export function useSeoHead(input: {
   title: string;
@@ -71,9 +71,9 @@ export function JournalIndexView({ onNavigate }: { onNavigate: (path: string) =>
   const [loading, setLoading] = useState(true);
 
   useSeoHead({
-    title: 'CHINTAMANI Journal — Sacred Brass Care, Rudraksha & Ritual Etiquette',
+    title: 'CHINTAMANI Journal — Brass Care, Rudraksha & Home Ritual Notes',
     description:
-      'Editorial notes from CHINTAMANI on Moradabad brass care, five-mukhi Nepali Rudraksha authenticity, and calm Indian home altar rituals.',
+      'Notes from CHINTAMANI on solid brass care, five-mukhi Rudraksha inspection, and Indian home altar practices.',
     canonicalPath: '/journal',
   });
 
@@ -94,90 +94,99 @@ export function JournalIndexView({ onNavigate }: { onNavigate: (path: string) =>
   }, []);
 
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-10 space-y-10">
-      <div className="border-b border-[#DFD6C7] pb-7 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-        <div className="max-w-2xl">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
-            Editorial Journal &middot; Craft &amp; Ritual Notes
+    <div className="bg-[var(--g-main)] pt-12 pb-20">
+      <div className="wrap space-y-10">
+        <header className="border-b border-[var(--line)] pb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+          <div className="max-w-2xl space-y-2.5">
+            <p className="text-[13px] font-medium text-[var(--muted)]">
+              Field notes &amp; material care
+            </p>
+            <h1 className="font-display text-[clamp(36px,4.5vw,52px)] font-normal leading-[1.06] tracking-[-0.025em] text-[var(--ink)]">
+              CHINTAMANI Journal
+            </h1>
+            <p className="text-[16px] leading-[1.6] text-[var(--ink-soft)]">
+              Factual notes on unlacquered brass maintenance, natural Rudraksha inspection, and
+              everyday home altar setup.
+            </p>
+          </div>
+          <p className="font-mono tabular-nums text-[13px] text-[var(--muted)]">
+            {articles.length} {articles.length === 1 ? 'edition' : 'editions'}
           </p>
-          <h1 className="mt-2 font-display text-4xl sm:text-5xl font-semibold text-[#1C1714]">
-            The CHINTAMANI Journal
-          </h1>
-          <p className="mt-3 text-sm sm:text-base leading-relaxed text-[#5A4F47]">
-            Quiet, factual writing on solid brass maintenance, organic Rudraksha inspection, and
-            thoughtful home altar etiquette.
-          </p>
-        </div>
-        <StatusIndicator tone="nominal" label={`${articles.length} Published Editions`} />
-      </div>
+        </header>
 
-      {loading ? (
-        <div className="border border-[#DFD6C7] bg-white p-10 text-sm text-[#5A4F47]">
-          Loading published craft notes...
-        </div>
-      ) : articles.length === 0 ? (
-        <div className="border border-dashed border-[#C6B9A6] bg-white p-12 text-center space-y-2">
-          <BookOpen className="mx-auto h-6 w-6 text-[#9A6B2F]" />
-          <p className="text-sm font-medium text-[#1C1714]">No published journal editions yet.</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-          {articles.map((article) => (
-            <article
-              key={article.id}
-              className="border border-[#DFD6C7] bg-white flex flex-col overflow-hidden"
-            >
-              <div className="aspect-[16/9] w-full bg-[#F3ECE1] border-b border-[#E6DDD0] overflow-hidden">
-                <img
-                  src={resolveCatalogImage(article.coverImageKey, null)}
-                  alt={article.title}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-
-              <div className="p-6 flex-1 flex flex-col justify-between space-y-5">
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className="font-semibold uppercase tracking-[0.16em] text-[#9A6B2F]">
-                      {formatCmsCategoryLabel(article.category)}
-                    </span>
-                    <span className="inline-flex items-center gap-1 font-mono text-[#786B60]">
-                      <Clock className="h-3 w-3" />
-                      {article.readingTimeMinutes} min read
-                    </span>
-                  </div>
-
-                  <h2 className="font-display text-2xl font-semibold leading-snug text-[#1C1714]">
-                    <button
-                      type="button"
-                      onClick={() => onNavigate(`/journal/${article.slug}`)}
-                      className="text-left hover:text-[#7C2D12] transition-colors cursor-pointer"
-                    >
-                      {article.title}
-                    </button>
-                  </h2>
-
-                  <p className="text-sm leading-relaxed text-[#5A4F47]">{article.excerpt}</p>
-                </div>
-
-                <div className="flex items-center justify-between border-t border-[#E6DDD0] pt-4 text-xs">
-                  <span className="font-mono text-[#786B60]">
-                    {(article.publishedAt ?? article.updatedAt).slice(0, 10)}
-                  </span>
+        {loading ? (
+          <div className="py-12 text-[16px] text-[var(--muted)]">Loading journal notes...</div>
+        ) : articles.length === 0 ? (
+          <div className="ts-card p-12 text-center text-[16px] text-[var(--muted)]">
+            No published journal notes yet.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            {articles.map((article) => (
+              <article
+                key={article.id}
+                className="ts-card ts-card--linked flex flex-col justify-between"
+              >
+                <div data-visual="">
                   <button
                     type="button"
                     onClick={() => onNavigate(`/journal/${article.slug}`)}
-                    className="inline-flex items-center gap-1.5 font-semibold text-[#7C2D12] hover:underline cursor-pointer"
+                    aria-label={`Read ${article.title}`}
+                    className="block aspect-[16/10] w-full bg-[var(--g-alt)] border-b border-[var(--line)] overflow-hidden cursor-pointer"
                   >
-                    <span>Read Edition</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
+                    <EditorialImage
+                      src={resolveCatalogImage(article.coverImageKey, null)}
+                      alt={article.title}
+                      fallbackTitle={article.title}
+                      className="ts-card-img h-full w-full object-cover"
+                    />
                   </button>
                 </div>
-              </div>
-            </article>
-          ))}
-        </div>
-      )}
+
+                <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between space-y-6">
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2 text-[13px] text-[var(--muted)]">
+                      <span>{formatCmsCategoryLabel(article.category)}</span>
+                      <span className="inline-flex items-center gap-1.5 font-mono text-[13px]">
+                        <Clock className="h-3.5 w-3.5" />
+                        {article.readingTimeMinutes} min
+                      </span>
+                    </div>
+
+                    <h2 className="font-display text-[24px] font-normal leading-[1.22] tracking-[-0.015em] text-[var(--ink)]">
+                      <button
+                        type="button"
+                        onClick={() => onNavigate(`/journal/${article.slug}`)}
+                        className="text-left hover:text-[var(--action)] transition-colors cursor-pointer"
+                      >
+                        {article.title}
+                      </button>
+                    </h2>
+
+                    <p className="text-[16px] leading-[1.58] text-[var(--ink-soft)]">
+                      {article.excerpt}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center justify-between border-t border-[var(--line)] pt-4 text-[13px]">
+                    <span className="font-mono text-[var(--muted)]">
+                      {(article.publishedAt ?? article.updatedAt).slice(0, 10)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate(`/journal/${article.slug}`)}
+                      className="ts-link text-[14px] font-medium text-[var(--ink)] hover:text-[var(--action)]"
+                    >
+                      <span>Read note</span>
+                      <ArrowRight className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -220,10 +229,9 @@ export function JournalArticleView({
     typeof window !== 'undefined' ? window.location.origin : 'https://chintamani.in';
 
   useSeoHead({
-    title: article?.metaTitle ?? 'CHINTAMANI Editorial Journal',
+    title: article?.metaTitle ?? 'CHINTAMANI Journal',
     description:
-      article?.metaDescription ??
-      'Craft heritage and ritual care guidance from CHINTAMANI.',
+      article?.metaDescription ?? 'Craft heritage and material care notes from CHINTAMANI.',
     canonicalPath: `/journal/${slug}`,
     jsonLd: article
       ? buildArticleJsonLd({
@@ -240,85 +248,88 @@ export function JournalArticleView({
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-20 text-center text-sm text-[#5A4F47]">
-        Loading editorial edition...
+      <div className="wrap py-20 text-center text-[16px] text-[var(--muted)]">
+        Loading article...
       </div>
     );
   }
 
   if (notFound || !article) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-20 text-center space-y-4">
-        <h1 className="font-display text-3xl font-semibold text-[#1C1714]">
+      <div className="wrap py-20 text-center space-y-4">
+        <h1 className="font-display text-[36px] font-normal text-[var(--ink)]">
           Article not published
         </h1>
-        <p className="text-sm text-[#5A4F47]">
-          This journal article may still be in editorial draft review or has moved.
+        <p className="text-[16px] text-[var(--ink-soft)]">
+          This journal note may still be in review or has moved.
         </p>
-        <Button variant="primary" onClick={() => onNavigate('/journal')}>
-          Return to Journal
-        </Button>
+        <LuxButton variant="primary" onClick={() => onNavigate('/journal')}>
+          Return to journal
+        </LuxButton>
       </div>
     );
   }
 
   return (
-    <article className="mx-auto max-w-3xl px-4 sm:px-6 pt-10 space-y-8">
-      <button
-        type="button"
-        onClick={() => onNavigate('/journal')}
-        className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#5A4F47] hover:text-[#7C2D12] cursor-pointer"
-      >
-        <ArrowLeft className="h-3.5 w-3.5" />
-        Back to Journal
-      </button>
+    <article className="bg-[var(--g-main)] pt-12 pb-20">
+      <div className="wrap">
+        <div className="mx-auto max-w-[760px] space-y-8">
+          <button
+            type="button"
+            onClick={() => onNavigate('/journal')}
+            className="ts-link text-[14px] font-medium text-[var(--muted)] hover:text-[var(--ink)]"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Back to journal</span>
+          </button>
 
-      <header className="space-y-4 border-b border-[#DFD6C7] pb-7">
-        <div className="flex flex-wrap items-center gap-3 text-[11px]">
-          <span className="font-semibold uppercase tracking-[0.18em] text-[#9A6B2F]">
-            {formatCmsCategoryLabel(article.category)}
-          </span>
-          <span className="text-[#C6B9A6]">&middot;</span>
-          <span className="font-mono text-[#5A4F47]">{article.readingTimeMinutes} min read</span>
-          <span className="text-[#C6B9A6]">&middot;</span>
-          <span className="font-mono text-[#5A4F47]">
-            {(article.publishedAt ?? article.updatedAt).slice(0, 10)}
-          </span>
+          <header className="space-y-4 border-b border-[var(--line)] pb-7">
+            <div className="flex flex-wrap items-center gap-2.5 text-[13px] text-[var(--muted)]">
+              <span>{formatCmsCategoryLabel(article.category)}</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono">{article.readingTimeMinutes} min read</span>
+              <span aria-hidden="true">·</span>
+              <span className="font-mono">
+                {(article.publishedAt ?? article.updatedAt).slice(0, 10)}
+              </span>
+            </div>
+
+            <h1 className="font-display text-[clamp(34px,4.5vw,50px)] font-normal leading-[1.08] tracking-[-0.025em] text-[var(--ink)]">
+              {article.title}
+            </h1>
+
+            {article.subtitle && (
+              <p className="text-[18px] leading-[1.55] text-[var(--ink-soft)]">
+                {article.subtitle}
+              </p>
+            )}
+          </header>
+
+          <div
+            data-visual=""
+            className="aspect-[16/10] w-full rounded-[var(--r-lg)] bg-[var(--g-alt)] border border-[var(--line)] overflow-hidden"
+          >
+            <EditorialImage
+              src={resolveCatalogImage(article.coverImageKey, null)}
+              alt={article.title}
+              fallbackTitle={article.title}
+              className="h-full w-full object-cover"
+            />
+          </div>
+
+          <div className="ts-card p-7 sm:p-10">
+            <CmsDocumentRenderer doc={article.contentDoc} />
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-t border-[var(--line)] pt-6">
+            <p className="text-[16px] text-[var(--ink-soft)]">
+              Browse sand-cast brass lamps and knotted Rudraksha malas dispatched across India.
+            </p>
+            <LuxButton variant="primary" size="md" onClick={() => onNavigate('/shop')}>
+              Browse catalogue
+            </LuxButton>
+          </div>
         </div>
-
-        <h1 className="font-display text-4xl sm:text-5xl font-semibold leading-tight text-[#1C1714]">
-          {article.title}
-        </h1>
-
-        {article.subtitle && (
-          <p className="text-base leading-relaxed text-[#5A4F47]">{article.subtitle}</p>
-        )}
-      </header>
-
-      <div className="aspect-[16/9] w-full border border-[#DFD6C7] bg-[#F3ECE1] overflow-hidden">
-        <img
-          src={resolveCatalogImage(article.coverImageKey, null)}
-          alt={article.title}
-          className="h-full w-full object-cover"
-        />
-      </div>
-
-      <div className="border border-[#DFD6C7] bg-white p-7 sm:p-10">
-        <CmsDocumentRenderer doc={article.contentDoc} />
-      </div>
-
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border border-[#DFD6C7] bg-[#FAF7F2] p-6">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#9A6B2F]">
-            Explore the Craft
-          </p>
-          <p className="mt-1 text-sm text-[#3E352F]">
-            Discover hand-cast brass lamps and lab-checked Rudraksha malas dispatched across India.
-          </p>
-        </div>
-        <Button variant="primary" size="sm" onClick={() => onNavigate('/shop')}>
-          Shop Catalogue
-        </Button>
       </div>
     </article>
   );
@@ -353,7 +364,7 @@ export function PolicyPageView({
   const activePolicy = policies.find((p) => p.slug === slug) ?? policies[0] ?? null;
 
   useSeoHead({
-    title: activePolicy ? `${activePolicy.title} | CHINTAMANI` : 'Storefront Policies | CHINTAMANI',
+    title: activePolicy ? `${activePolicy.title} | CHINTAMANI` : 'Store Policies | CHINTAMANI',
     description:
       activePolicy?.summary ??
       'CHINTAMANI shipping calendar, order finality, DPDP privacy, and legal metrology policies.',
@@ -361,87 +372,77 @@ export function PolicyPageView({
   });
 
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-10 space-y-8">
-      <div className="border-b border-[#DFD6C7] pb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
-            Transparent Store Governance &middot; Versioned Policies
-          </p>
-          <h1 className="mt-1.5 font-display text-4xl font-semibold text-[#1C1714]">
-            {activePolicy?.title ?? 'CHINTAMANI Store Policies'}
-          </h1>
-        </div>
-        {activePolicy && (
-          <div className="shrink-0 whitespace-nowrap">
-            <StatusIndicator
-              tone="nominal"
-              label={`Version ${activePolicy.versionLabel} · Effective ${activePolicy.effectiveDateIst}`}
-            />
+    <div className="bg-[var(--g-main)] pt-12 pb-20">
+      <div className="wrap space-y-8">
+        <header className="border-b border-[var(--line)] pb-7 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+          <div className="space-y-2">
+            <p className="text-[13px] font-medium text-[var(--muted)]">Statutory disclosures</p>
+            <h1 className="font-display text-[clamp(34px,4vw,46px)] font-normal leading-[1.08] tracking-[-0.025em] text-[var(--ink)]">
+              {activePolicy?.title ?? 'Store Policies'}
+            </h1>
+          </div>
+          {activePolicy && (
+            <p className="font-mono text-[13px] text-[var(--muted)] whitespace-nowrap">
+              {activePolicy.versionLabel} · Effective {activePolicy.effectiveDateIst}
+            </p>
+          )}
+        </header>
+
+        {loading ? (
+          <div className="py-10 text-[16px] text-[var(--muted)]">Loading policy document...</div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <nav
+              aria-label="Storefront Policies"
+              className="lg:col-span-4 ts-card divide-y divide-[var(--line)]"
+            >
+              {policies.map((pol) => {
+                const isSelected = activePolicy?.slug === pol.slug;
+                return (
+                  <button
+                    key={pol.slug}
+                    type="button"
+                    onClick={() => onNavigate(`/policies/${pol.slug}`)}
+                    className={`w-full px-5 py-4 text-left transition-colors cursor-pointer space-y-1.5 ${
+                      isSelected
+                        ? 'bg-[var(--g-alt)]'
+                        : 'bg-[var(--card)] hover:bg-[var(--g-main)]'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`text-[15px] ${
+                          isSelected
+                            ? 'font-semibold text-[var(--ink)]'
+                            : 'font-medium text-[var(--ink-soft)]'
+                        }`}
+                      >
+                        {pol.title}
+                      </span>
+                      <span className="font-mono text-[13px] text-[var(--muted)] shrink-0">
+                        {pol.versionLabel}
+                      </span>
+                    </div>
+                    <p className="text-[14px] leading-[1.45] text-[var(--muted)] line-clamp-2">
+                      {pol.summary}
+                    </p>
+                  </button>
+                );
+              })}
+            </nav>
+
+            {activePolicy && (
+              <div className="lg:col-span-8 ts-card p-7 sm:p-10 space-y-6">
+                <p className="text-[16px] leading-[1.6] text-[var(--ink-soft)] border-b border-[var(--line)] pb-5">
+                  {activePolicy.summary}
+                </p>
+
+                <CmsDocumentRenderer doc={activePolicy.contentDoc} />
+              </div>
+            )}
           </div>
         )}
       </div>
-
-      {loading ? (
-        <div className="border border-[#DFD6C7] bg-white p-8 text-sm text-[#5A4F47]">
-          Loading store policy document...
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Policy Directory Navigation */}
-          <nav
-            aria-label="Storefront Policies"
-            className="lg:col-span-4 border border-[#DFD6C7] bg-white divide-y divide-[#E6DDD0]"
-          >
-            {policies.map((pol) => {
-              const isSelected = activePolicy?.slug === pol.slug;
-              return (
-                <button
-                  key={pol.slug}
-                  type="button"
-                  onClick={() => onNavigate(`/policies/${pol.slug}`)}
-                  className={`w-full px-5 py-4 text-left transition-colors cursor-pointer space-y-1 ${
-                    isSelected
-                      ? 'bg-[#F9F0EC] border-l-2 border-[#7C2D12]'
-                      : 'bg-white hover:bg-[#FAF7F2]'
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-sm font-semibold text-[#1C1714]">{pol.title}</span>
-                    <span className="font-mono text-[10px] text-[#9A6B2F] shrink-0">
-                      {pol.versionLabel}
-                    </span>
-                  </div>
-                  <p className="text-xs text-[#5A4F47] line-clamp-2">{pol.summary}</p>
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* Policy Document Body */}
-          {activePolicy && (
-            <div className="lg:col-span-8 border border-[#DFD6C7] bg-white p-7 sm:p-9 space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6DDD0] pb-4 text-xs text-[#5A4F47]">
-                <span className="inline-flex items-center gap-1.5 font-medium text-[#1C1714]">
-                  <FileText className="h-3.5 w-3.5 text-[#9A6B2F]" />
-                  <span>Canonical Route: /policies/{activePolicy.slug}</span>
-                </span>
-                <span className="inline-flex items-center gap-1.5 font-mono text-[#2D5A3D]">
-                  <ShieldCheck className="h-3.5 w-3.5" />
-                  <span>
-                    {activePolicy.versionLabel} &middot; {activePolicy.effectiveDateIst}
-                  </span>
-                </span>
-              </div>
-
-              <p className="text-sm leading-relaxed text-[#5A4F47] bg-[#FAF7F2] border border-[#E6DDD0] p-4">
-                {activePolicy.summary}
-              </p>
-
-              <CmsDocumentRenderer doc={activePolicy.contentDoc} />
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 }

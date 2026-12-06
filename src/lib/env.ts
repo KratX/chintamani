@@ -27,9 +27,13 @@ export const envSchema = z
     STORE_CURRENCY: z.literal('INR').default('INR'),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 
-    // Database (Neon PostgreSQL)
-    DATABASE_URL: optionalString(),
-    MIGRATION_DATABASE_URL: optionalString(),
+    // Database (Google Cloud SQL for PostgreSQL via Auth Proxy)
+    SQL_HOST: optionalString(),
+    SQL_DB_NAME: optionalString(),
+    SQL_USER: optionalString(),
+    SQL_PASSWORD: optionalString(),
+    SQL_ADMIN_USER: optionalString(),
+    SQL_ADMIN_PASSWORD: optionalString(),
 
     // Auth & Private Owner Admin MFA
     BETTER_AUTH_SECRET: optionalString(),
@@ -58,6 +62,7 @@ export const envSchema = z
     KAFKA_SSL_CA_BASE64: optionalString(),
 
     // Delayed Jobs & Rate Limiting (Upstash QStash + Upstash Redis Free)
+    QSTASH_URL: z.preprocess(emptyToUndefined, z.string().url().optional()),
     QSTASH_TOKEN: optionalString(),
     QSTASH_CURRENT_SIGNING_KEY: optionalString(),
     QSTASH_NEXT_SIGNING_KEY: optionalString(),
@@ -92,11 +97,11 @@ export const envSchema = z
     }
 
     if (data.APP_ENV === 'production') {
-      if (!data.DATABASE_URL) {
+      if (!data.SQL_HOST || !data.SQL_DB_NAME || !data.SQL_USER || !data.SQL_PASSWORD) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          path: ['DATABASE_URL'],
-          message: 'DATABASE_URL is required when APP_ENV=production',
+          path: ['SQL_HOST'],
+          message: 'SQL_HOST, SQL_DB_NAME, SQL_USER, and SQL_PASSWORD are required when APP_ENV=production',
         });
       }
       if (!data.BETTER_AUTH_SECRET || data.BETTER_AUTH_SECRET.length < 32) {
@@ -124,6 +129,10 @@ export const envSchema = z
   });
 
 export type AppEnv = z.infer<typeof envSchema>;
+
+export function isDatabaseConfigured(env: AppEnv): boolean {
+  return Boolean(env.SQL_HOST && env.SQL_DB_NAME && env.SQL_USER && env.SQL_PASSWORD);
+}
 
 export function parseEnv(raw: Record<string, string | undefined>): AppEnv {
   const result = envSchema.safeParse(raw);

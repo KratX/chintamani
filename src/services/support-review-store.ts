@@ -30,14 +30,21 @@ import type { CatalogStore } from './catalog-store.ts';
 import type { OrderDto, OrderStore } from './order-store.ts';
 
 export class SupportReviewServiceError extends Error {
+  public readonly statusCode: number;
+  public readonly code: ApiErrorCode;
+  public readonly details?: Record<string, unknown>;
+
   constructor(
-    public readonly statusCode: number,
-    public readonly code: ApiErrorCode,
+    statusCode: number,
+    code: ApiErrorCode,
     message: string,
-    public readonly details?: Record<string, unknown>,
+    details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'SupportReviewServiceError';
+    this.statusCode = statusCode;
+    this.code = code;
+    this.details = details;
   }
 }
 
@@ -152,14 +159,20 @@ export class SupportReviewStore {
   private readonly b2Config: B2PrivateConfig;
   private ticketSeq = 1000;
 
-  constructor(
-    private readonly deps: {
-      catalogStore: CatalogStore;
-      orderStore: OrderStore;
-      eventPipeline?: EventPipelineStore;
-      env?: Partial<AppEnv>;
-    },
-  ) {
+  private readonly deps: {
+    catalogStore: CatalogStore;
+    orderStore: OrderStore;
+    eventPipeline?: EventPipelineStore;
+    env?: Partial<AppEnv>;
+  };
+
+  constructor(deps: {
+    catalogStore: CatalogStore;
+    orderStore: OrderStore;
+    eventPipeline?: EventPipelineStore;
+    env?: Partial<AppEnv>;
+  }) {
+    this.deps = deps;
     this.b2Config = deps.env
       ? getMediaAdaptersFromEnv(deps.env as AppEnv).b2
       : {};

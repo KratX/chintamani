@@ -27,7 +27,11 @@ export interface CreateAddressInput {
 }
 
 export class CustomerDataAccessLayer {
-  constructor(private readonly store: AuthStore) {}
+  private readonly store: AuthStore;
+
+  constructor(store: AuthStore) {
+    this.store = store;
+  }
 
   private assertAuthenticated(ctx: AuthContext | null): asserts ctx is AuthContext {
     if (!ctx) {

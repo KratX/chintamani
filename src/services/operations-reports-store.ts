@@ -18,7 +18,7 @@ import {
   type LaunchReadinessCheckItem,
 } from '../domain/operations-reports.ts';
 import type { ApiErrorCode } from '../lib/api-response.ts';
-import type { AppEnv } from '../lib/env.ts';
+import { isDatabaseConfigured, type AppEnv } from '../lib/env.ts';
 import type { AiGuideStore } from './ai-guide-store.ts';
 import type { CatalogStore } from './catalog-store.ts';
 import type {
@@ -31,14 +31,21 @@ import type { OrderDto, OrderStore } from './order-store.ts';
 import type { SupportReviewStore } from './support-review-store.ts';
 
 export class OperationsReportsError extends Error {
+  public readonly statusCode: number;
+  public readonly code: ApiErrorCode;
+  public readonly details?: Record<string, unknown>;
+
   constructor(
-    public readonly statusCode: number,
-    public readonly code: ApiErrorCode,
+    statusCode: number,
+    code: ApiErrorCode,
     message: string,
-    public readonly details?: Record<string, unknown>,
+    details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'OperationsReportsError';
+    this.statusCode = statusCode;
+    this.code = code;
+    this.details = details;
   }
 }
 
@@ -135,7 +142,11 @@ export interface OperationsReportsDeps {
 export class OperationsReportsStore {
   private readonly exportJobs = new Map<string, InternalExportJob>();
 
-  constructor(private readonly deps: OperationsReportsDeps) {}
+  private readonly deps: OperationsReportsDeps;
+
+  constructor(deps: OperationsReportsDeps) {
+    this.deps = deps;
+  }
 
   // ==========================================================================
   // 1. Live Operations Overview (Strictly Real Data — Zero Fabricated KPIs)
@@ -193,7 +204,7 @@ export class OperationsReportsStore {
       aiEnabled: aiSnapshot.config.aiEnabled,
       aiEvalRunPresent: Boolean(latestEval),
       aiEvalPassedAll: Boolean(latestEval && latestEval.failedCases === 0 && latestEval.totalCases > 0),
-      databaseConfigured: Boolean(this.deps.env.DATABASE_URL),
+      databaseConfigured: isDatabaseConfigured(this.deps.env),
       redisConfigured: Boolean(
         this.deps.env.UPSTASH_REDIS_REST_URL && this.deps.env.UPSTASH_REDIS_REST_TOKEN,
       ),

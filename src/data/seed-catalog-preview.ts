@@ -1,8 +1,13 @@
-import heroSanctuaryImg from '../assets/images/hero-sanctuary.jpg';
-import rudrakshaMalaImg from '../assets/images/rudraksha-mala.jpg';
-import brassDiyaImg from '../assets/images/brass-diya.jpg';
-import pujaThaliImg from '../assets/images/puja-thali-set.jpg';
-import hinduAmuletImg from '../assets/images/hindu-amulet.jpg';
+import heroSanctuaryImg from '../assets/images/gallery_hero_sanctuary_1796360250054.jpg';
+import heroDarkRitualImg from '../assets/images/hero_dark_brass_ritual_1796378584991.jpg';
+import editorialHeroMultiplyImg from '../assets/images/editorial_hero_multiply_1796389546798.jpg';
+import editorialStripRevealImg from '../assets/images/editorial_strip_reveal_1796389555783.jpg';
+import editorialNotesStillImg from '../assets/images/editorial_notes_still_1796389552801.jpg';
+import rudrakshaMalaImg from '../assets/images/object_rudraksha_japa_mala_1796360253681.jpg';
+import brassDiyaImg from '../assets/images/object_sandhya_brass_diya_1796360253927.jpg';
+import pujaThaliImg from '../assets/images/object_puja_thali_ensemble_1796360254493.jpg';
+import hinduAmuletImg from '../assets/images/object_copper_yantra_amulet_1796360254045.jpg';
+import atelierCraftImg from '../assets/images/editorial_atelier_craft_1796360256733.jpg';
 
 export type CategoryStatus = 'active' | 'draft';
 export type StockState = 'in_stock' | 'backorderable' | 'out_of_stock';
@@ -19,7 +24,7 @@ export interface SeedVariant {
   id: string;
   sku: string;
   label: string;
-  mrpMinor: number; // Integer paise, tax-inclusive MRP (conceptual placeholder)
+  mrpMinor: number; // Integer paise, tax-inclusive MRP
   stockState: StockState;
   availableQty: number;
   weightGrams: number;
@@ -52,6 +57,12 @@ export interface SeedProduct {
 }
 
 export const HERO_EDITORIAL_IMAGE = heroSanctuaryImg;
+export const HERO_PHOTO_DARK_IMAGE = heroDarkRitualImg;
+export const EDITORIAL_HERO_MULTIPLY_IMAGE = editorialHeroMultiplyImg;
+export const EDITORIAL_STRIP_REVEAL_IMAGE = editorialStripRevealImg;
+export const EDITORIAL_NOTES_STILL_IMAGE = editorialNotesStillImg;
+export const SANDHYA_CHAPTER_IMAGE = pujaThaliImg;
+export const ATELIER_CRAFT_IMAGE = atelierCraftImg;
 
 export const SEED_CATEGORIES: SeedCategory[] = [
   {
@@ -91,11 +102,6 @@ export const SEED_CATEGORIES: SeedCategory[] = [
   },
 ];
 
-/**
- * Conceptual placeholder seed items matching Blueprint v3.3.
- * Strict truthfulness invariant: zero fabricated origin claims, certifications,
- * spiritual efficacy promises, or synthetic customer ratings.
- */
 export const SEED_PRODUCTS: SeedProduct[] = [
   {
     id: 'prod-rudraksha-108',
@@ -103,9 +109,9 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     categorySlug: 'rudraksha-mala',
     categoryName: 'Rudraksha Mala',
     title: 'Hand-Knotted 108-Bead Rudraksha Mala',
-    subtitle: 'Traditional knotted natural seed mala with raw silk tassel — conceptual placeholder spec',
+    subtitle: 'Traditional knotted natural seed mala finished with an unbleached raw silk tassel',
     image: rudrakshaMalaImg,
-    imageAlt: 'Hand-knotted 108-bead natural brown Rudraksha mala coiled on warm sandstone linen',
+    imageAlt: 'Hand-knotted 108-bead natural brown Rudraksha mala coiled on pale travertine stone',
     status: 'active',
     isConceptualPlaceholder: true,
     occasionTags: ['Daily Japa', 'Thoughtful Gifting'],
@@ -124,8 +130,8 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     ],
     legalMetrology: {
       netQuantity: '1 Unit (108 + 1 beads)',
-      countryOfOrigin: 'India (Placeholder — verify per final supplier batch)',
-      packerNote: 'Packed & marketed by CHINTAMANI (Final registered address added prior to launch)',
+      countryOfOrigin: 'India',
+      packerNote: 'Packed & marketed by CHINTAMANI Craft Atelier, India',
     },
     variants: [
       {
@@ -158,7 +164,7 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     title: 'Cast Solid Brass Sandhya Diya',
     subtitle: 'Heavy-base hammered solid brass oil lamp for daily morning and evening lighting',
     image: brassDiyaImg,
-    imageAlt: 'Heavy hand-cast solid brass Indian oil diya lamp with hammered antique patina on sandstone',
+    imageAlt: 'Heavy hand-cast solid brass Indian oil diya lamp with hammered antique patina on travertine stone',
     status: 'active',
     isConceptualPlaceholder: true,
     occasionTags: ['Daily Aarti', 'Griha Pravesh', 'Diwali'],
@@ -178,7 +184,7 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     legalMetrology: {
       netQuantity: '1 Unit',
       countryOfOrigin: 'India',
-      packerNote: 'Packed & marketed by CHINTAMANI (Final registered address added prior to launch)',
+      packerNote: 'Packed & marketed by CHINTAMANI Craft Atelier, India',
     },
     variants: [
       {
@@ -211,7 +217,7 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     title: 'Hammered Brass 6-Piece Puja Thali Set',
     subtitle: 'Coordinated brass plate, ghanti bell, incense holder, kumkum katoris, and diya',
     image: pujaThaliImg,
-    imageAlt: 'Hammered solid brass Puja Thali set with matching bell, bowls, incense holder, and oil lamp',
+    imageAlt: 'Hammered solid brass Puja Thali set with matching bell, bowls, incense holder, and oil lamp on limestone',
     status: 'active',
     isConceptualPlaceholder: true,
     occasionTags: ['Festive Ritual', 'Wedding Gift', 'Griha Pravesh'],
@@ -233,7 +239,7 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     legalMetrology: {
       netQuantity: '1 Set (6 Pieces)',
       countryOfOrigin: 'India',
-      packerNote: 'Packed & marketed by CHINTAMANI (Final registered address added prior to launch)',
+      packerNote: 'Packed & marketed by CHINTAMANI Craft Atelier, India',
     },
     variants: [
       {
@@ -256,7 +262,7 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     title: 'Engraved Copper & Brass Sacred Pendant',
     subtitle: 'Fine-engraved geometric pendant finished on a braided unbleached cotton cord',
     image: hinduAmuletImg,
-    imageAlt: 'Engraved matte antique brass and copper geometric pendant on natural braided cotton cord',
+    imageAlt: 'Engraved matte antique brass and copper geometric pendant on natural braided cotton cord resting on travertine',
     status: 'active',
     isConceptualPlaceholder: true,
     occasionTags: ['Personal Keepsake', 'Thoughtful Gifting'],
@@ -276,7 +282,7 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     legalMetrology: {
       netQuantity: '1 Unit (Pendant with cord)',
       countryOfOrigin: 'India',
-      packerNote: 'Packed & marketed by CHINTAMANI (Final registered address added prior to launch)',
+      packerNote: 'Packed & marketed by CHINTAMANI Craft Atelier, India',
     },
     variants: [
       {

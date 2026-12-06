@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
   Check,
@@ -24,7 +25,10 @@ import { formatIstShortDate, shippingApi } from '../../lib/shipping-client.ts';
 import type { CartSummaryDto } from '../../services/commerce-store.ts';
 import type { CheckoutQuoteDto, OrderDto } from '../../services/order-store.ts';
 import type { PinDirectoryRecord } from '../../services/shipping-store.ts';
-import { Button, StatusIndicator } from '../ui/Primitives.tsx';
+import { AnimatedGliderTabs } from '../gallery/AnimatedGliderTabs.tsx';
+import { SlidingCount, SlidingInrPrice } from '../gallery/SlidingNumber.tsx';
+import { usePrefersReducedMotion } from '../motion/AnimePrimitives.tsx';
+import { ChintamaniWordmark, LuxButton } from './StorefrontMotifs.tsx';
 
 export interface CheckoutViewProps {
   cart: CartSummaryDto | null;
@@ -43,6 +47,9 @@ function generateIdempotencyKey(): string {
   return `chk_${Date.now()}_${Math.random().toString(36).slice(2, 12)}`;
 }
 
+const INPUT_CLASS =
+  'w-full min-h-[44px] rounded-[var(--r-btn)] border border-[var(--line-strong)] bg-[var(--g-main)] px-3.5 py-2.5 text-[15px] text-[var(--ink)] placeholder:text-[var(--muted)] transition-colors focus:border-[var(--action)] focus:bg-[var(--card)] focus:outline-none';
+
 export function CheckoutView({
   cart,
   authToken,
@@ -52,6 +59,9 @@ export function CheckoutView({
   onOrderCompleted,
   onNavigate,
 }: CheckoutViewProps) {
+  const reduced = usePrefersReducedMotion();
+  const confirmationCardRef = useRef<HTMLElement | null>(null);
+
   // Saved addresses for signed-in customer
   const [savedAddresses, setSavedAddresses] = useState<CustomerAddressDto[]>([]);
 
@@ -221,7 +231,7 @@ export function CheckoutView({
                 senderName: giftSenderName.trim() || authUser?.name || 'A Well-Wisher',
                 message:
                   giftMessage.trim() ||
-                  'May peace, light, and daily serenity bless your home.',
+                  'Wishing warmth, light, and daily blessing to your home.',
               }
             : null,
         },
@@ -338,123 +348,140 @@ export function CheckoutView({
   };
 
   const cartItems = cart?.items ?? [];
+  const totalUnitCount = cartItems.reduce((s, i) => s + i.quantity, 0);
+  const codBlocked = isGiftOrder || hasBackorderInCart;
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] text-[#1C1714]">
-      <header className="border-b border-[#DFD6C7] bg-white">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+    <div className="min-h-screen bg-[var(--g-main)] text-[var(--ink)]">
+      {/* Fixed Quiet Single-Row Checkout Navigation */}
+      <header className="unslop-nav">
+        <div className="wrap h-full flex items-center justify-between gap-4">
+          <a href="#top" className="skip-link">
+            Skip to checkout
+          </a>
+
           <button
             type="button"
             onClick={() => onNavigate('/shop')}
-            className="inline-flex items-center gap-2 text-xs font-medium text-[#5A4F47] hover:text-[#7C2D12] cursor-pointer"
+            className="ts-link text-[14px] font-medium text-[var(--muted)] hover:text-[var(--ink)]"
           >
-            <ArrowLeft className="h-4 w-4" />
-            <span>Return to Collection</span>
+            <ArrowLeft className="h-4 w-4" strokeWidth={1.5} />
+            <span>Back to catalogue</span>
           </button>
 
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className="font-display text-xl font-semibold tracking-[0.16em] text-[#7C2D12] cursor-pointer"
+            aria-label="Chintamani home"
+            className="cursor-pointer"
           >
-            CHINTAMANI
+            <ChintamaniWordmark />
           </button>
 
-          <div className="flex items-center gap-2 text-xs text-[#5A4F47]">
-            <Lock className="h-3.5 w-3.5 text-[#2D5A3D]" />
-            <span className="hidden sm:inline">Hashed Checkout &middot; INR</span>
+          <div className="flex items-center gap-2 text-[13px] text-[var(--muted)]">
+            <Lock className="h-4 w-4 text-[var(--accent)]" strokeWidth={1.5} />
+            <span className="hidden sm:inline font-mono">Hashed checkout · INR</span>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 sm:px-6 py-9">
+      <main id="top" className="wrap pt-[calc(var(--nav)+40px)] pb-20">
         {placedOrder ? (
-          <section className="mx-auto max-w-3xl border border-[#DFD6C7] bg-white p-6 sm:p-8 space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 border-b border-[#E6DDD0] pb-5">
+          <motion.section
+            ref={confirmationCardRef}
+            initial={reduced ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="mx-auto max-w-3xl ts-card p-6 sm:p-10 space-y-7"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 border-b border-[var(--line)] pb-6">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
+                <p className="text-[13px] font-medium text-[var(--action)]">
                   {placedOrder.status === 'payment_pending'
-                    ? 'Awaiting Payment Capture · 15-Min Stock Hold Active'
-                    : 'Order Confirmed · Single-Parcel Mon–Sat Dispatch'}
+                    ? 'Awaiting payment capture · 15-minute stock hold active'
+                    : 'Order confirmed · Single-parcel Mon–Sat dispatch'}
                 </p>
-                <h1 className="mt-1.5 font-display text-3xl font-semibold text-[#1C1714]">
+                <h1 className="mt-1.5 font-display text-[clamp(30px,4vw,42px)] font-normal leading-[1.08] tracking-[-0.02em] text-[var(--ink)]">
                   {placedOrder.orderNumber}
                 </h1>
-                <p className="mt-1 text-xs text-[#5A4F47]">
+                <p className="mt-2 text-[14px] text-[var(--muted)]">
                   Delivering to {placedOrder.shippingAddress.recipientName} &middot;{' '}
                   {placedOrder.shippingAddress.city}, {placedOrder.shippingAddress.stateCode}{' '}
                   {placedOrder.shippingAddress.pinCode}
                 </p>
               </div>
-              <StatusIndicator
-                tone={placedOrder.status === 'payment_pending' ? 'warning' : 'nominal'}
-                label={
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-[var(--r-btn)] border px-3.5 py-2 font-mono text-[13px] shrink-0 ${
                   placedOrder.status === 'payment_pending'
-                    ? 'Payment Pending'
-                    : placedOrder.paymentMethod === 'cod'
-                      ? 'COD Confirmed (OTP Verified)'
-                      : 'Prepaid Confirmed'
-                }
-              />
+                    ? 'border-[#8a5a12]/35 bg-[#f7efe0] text-[#8a5a12]'
+                    : 'border-[var(--action)]/30 bg-[#e5ede8] text-[var(--action)]'
+                }`}
+              >
+                {placedOrder.status === 'payment_pending'
+                  ? 'Payment pending'
+                  : placedOrder.paymentMethod === 'cod'
+                    ? 'COD confirmed'
+                    : 'Prepaid confirmed'}
+              </span>
             </div>
 
             {placeError && (
-              <div className="border border-[#DC2626] bg-[#FEF2F2] px-4 py-3 text-xs text-[#991B1B]">
+              <div className="rounded-[var(--r-btn)] border border-[#9b2c2c]/35 bg-[#fef2f2] px-4 py-3 text-[14px] text-[#9b2c2c]">
                 {placeError}
               </div>
             )}
 
             {placedOrder.status === 'payment_pending' && (
-              <div className="border border-[#B45309]/40 bg-[#FFFBEB] p-5 space-y-3">
-                <div className="flex items-start gap-2.5">
-                  <ShieldCheck className="h-4 w-4 text-[#B45309] shrink-0 mt-0.5" />
-                  <div className="space-y-1 text-xs text-[#3E352F]">
-                    <p className="font-semibold text-[#1C1714]">
-                      Sandbox Payment Gateway Checkout ({placedOrder.paymentAttempt?.provider ?? 'sandbox'})
+              <div className="rounded-[var(--r-md)] border border-[#8a5a12]/35 bg-[#f7efe0] p-5 sm:p-6 space-y-4">
+                <div className="flex items-start gap-3">
+                  <ShieldCheck className="h-5 w-5 text-[#8a5a12] shrink-0 mt-0.5" />
+                  <div className="space-y-1.5 text-[14px] leading-[1.6] text-[var(--ink-soft)]">
+                    <p className="font-semibold text-[var(--ink)]">
+                      Sandbox payment gateway checkout ({placedOrder.paymentAttempt?.provider ?? 'sandbox'})
                     </p>
                     <p>
-                      Stock is atomically reserved for 15 minutes and QStash UPI reconciliation polls
-                      are scheduled at T+2m, T+5m, and T+14m. Click below to simulate a signed
-                      raw-body HMAC <span className="font-mono">payment.captured</span> webhook:
+                      Stock is reserved for 15 minutes and UPI reconciliation polls are scheduled at
+                      T+2m, T+5m, and T+14m. Complete the signed raw-body HMAC{' '}
+                      <span className="font-mono">payment.captured</span> webhook below:
                     </p>
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 pt-1">
-                  <Button
+                  <LuxButton
                     variant="primary"
                     size="md"
                     disabled={captureBusy}
                     onClick={() => void handleSandboxCapture()}
                   >
                     {captureBusy
-                      ? 'Verifying HMAC Webhook...'
-                      : `Complete Sandbox Payment (${formatInrMinor(placedOrder.payableMinor)})`}
-                  </Button>
-                  <span className="font-mono text-[11px] text-[#5A4F47]">
-                    Provider Order: {placedOrder.paymentAttempt?.providerOrderId}
+                      ? 'Verifying HMAC webhook...'
+                      : `Complete sandbox payment (${formatInrMinor(placedOrder.payableMinor)})`}
+                  </LuxButton>
+                  <span className="font-mono text-[13px] text-[var(--muted)]">
+                    Provider order: {placedOrder.paymentAttempt?.providerOrderId}
                   </span>
                 </div>
               </div>
             )}
 
             {placedOrder.status !== 'payment_pending' && (
-              <div className="border border-[#2D5A3D]/30 bg-[#F4F8F5] p-5 flex items-start gap-3">
-                <CheckCircle2 className="h-5 w-5 text-[#2D5A3D] shrink-0 mt-0.5" />
-                <div className="space-y-1 text-xs text-[#3E352F]">
-                  <p className="font-semibold text-[#1C1714]">
-                    Thank you for inviting CHINTAMANI into your sacred space.
+              <div className="rounded-[var(--r-md)] border border-[var(--action)]/30 bg-[#e5ede8] p-5 flex items-start gap-3">
+                <CheckCircle2 className="h-5 w-5 text-[var(--action)] shrink-0 mt-0.5" />
+                <div className="space-y-1.5 text-[14px] leading-[1.6] text-[var(--ink-soft)]">
+                  <p className="font-semibold text-[var(--ink)]">
+                    Thank you for your CHINTAMANI order.
                   </p>
                   <p>
-                    Estimated Dispatch:{' '}
-                    <strong className="font-mono text-[#1C1714]">
+                    Estimated dispatch:{' '}
+                    <strong className="font-mono text-[var(--ink)]">
                       {formatIstShortDate(placedOrder.estimatedDispatchDateIst)}
                     </strong>{' '}
-                    (Mon–Sat working schedule, 2:00 PM IST cutoff)
+                    (Mon–Sat schedule, 2:00 PM IST cutoff)
                     {placedOrder.estimatedDeliveryStartIst && placedOrder.estimatedDeliveryEndIst && (
                       <>
                         {' '}
-                        &middot; Est. Delivery:{' '}
-                        <strong className="font-mono text-[#1C1714]">
+                        &middot; Est. delivery:{' '}
+                        <strong className="font-mono text-[var(--ink)]">
                           {formatIstShortDate(placedOrder.estimatedDeliveryStartIst)} –{' '}
                           {formatIstShortDate(placedOrder.estimatedDeliveryEndIst)}
                         </strong>
@@ -462,7 +489,7 @@ export function CheckoutView({
                     )}
                     .
                   </p>
-                  <p className="text-[#5A4F47]">
+                  <p className="text-[var(--muted)]">
                     Order Finality Policy ({placedOrder.finalityPolicyVersion}) acknowledged at{' '}
                     {placedOrder.finalityAcknowledgedAt.slice(0, 19).replace('T', ' ')} UTC.
                   </p>
@@ -471,23 +498,26 @@ export function CheckoutView({
             )}
 
             {/* Order Items & Totals */}
-            <div className="border border-[#E6DDD0] divide-y divide-[#E6DDD0]">
+            <div className="rounded-[var(--r-md)] border border-[var(--line)] overflow-hidden divide-y divide-[var(--line)]">
               {placedOrder.items.map((item) => (
-                <div key={item.id} className="px-4 py-3 flex items-center justify-between text-xs">
+                <div
+                  key={item.id}
+                  className="px-4 py-3.5 flex items-center justify-between gap-3 text-[14px]"
+                >
                   <div>
-                    <p className="font-semibold text-[#1C1714]">{item.title}</p>
-                    <p className="text-[#5A4F47]">
+                    <p className="font-medium text-[var(--ink)]">{item.title}</p>
+                    <p className="mt-0.5 text-[13px] text-[var(--muted)]">
                       {item.variantLabel} &middot; Qty {item.quantity} &middot; HSN {item.hsnCode}
                     </p>
                   </div>
-                  <span className="font-mono tabular-nums font-medium text-[#1C1714]">
+                  <span className="font-mono tabular-nums font-medium text-[var(--ink)]">
                     {formatInrMinor(item.lineNetMinor)}
                   </span>
                 </div>
               ))}
-              <div className="px-4 py-3 bg-[#FAF7F2] space-y-1 text-xs">
-                <div className="flex justify-between text-[#5A4F47]">
-                  <span>Shipping</span>
+              <div className="px-4 py-4 bg-[var(--g-main)] space-y-2 text-[14px]">
+                <div className="flex justify-between text-[var(--muted)]">
+                  <span>Pan-India shipping</span>
                   <span className="font-mono tabular-nums">
                     {placedOrder.shippingFeeMinor === 0
                       ? 'Complimentary'
@@ -495,156 +525,168 @@ export function CheckoutView({
                   </span>
                 </div>
                 {placedOrder.codFeeMinor > 0 && (
-                  <div className="flex justify-between text-[#5A4F47]">
-                    <span>COD Handling Fee</span>
+                  <div className="flex justify-between text-[var(--muted)]">
+                    <span>COD handling fee</span>
                     <span className="font-mono tabular-nums">
                       {formatInrMinor(placedOrder.codFeeMinor)}
                     </span>
                   </div>
                 )}
-                <div className="flex justify-between font-semibold text-sm text-[#1C1714] pt-1.5 border-t border-[#DFD6C7]">
-                  <span>Total Payable (Tax-Inclusive)</span>
-                  <span className="font-mono tabular-nums">
-                    {formatInrMinor(placedOrder.payableMinor)}
-                  </span>
+                <div className="flex justify-between font-medium text-[16px] text-[var(--ink)] pt-2.5 border-t border-[var(--line)]">
+                  <span>Total payable (Tax-inclusive)</span>
+                  <SlidingInrPrice minorPaise={placedOrder.payableMinor} className="font-semibold" />
                 </div>
               </div>
             </div>
 
             {placedOrder.isGiftOrder && placedOrder.giftNote && (
-              <div className="border border-[#9A6B2F]/40 bg-[#FAF7F2] p-4 space-y-1.5 text-xs">
-                <p className="font-semibold uppercase tracking-[0.14em] text-[#9A6B2F]">
-                  Enclosed Price-Free Gift Note
+              <div className="rounded-[var(--r-md)] border border-[var(--line-strong)] bg-[var(--g-main)] p-6 space-y-2">
+                <p className="text-[13px] font-medium text-[var(--action)]">
+                  Enclosed price-free keepsake card
                 </p>
-                <p className="text-[#1C1714]">
-                  <strong>To:</strong> {placedOrder.giftNote.recipientName} &middot;{' '}
-                  <strong>From:</strong> {placedOrder.giftNote.senderName}
+                <p className="font-display text-[20px] text-[var(--ink)]">
+                  Dear {placedOrder.giftNote.recipientName},
                 </p>
-                <p className="italic text-[#3E352F]">&ldquo;{placedOrder.giftNote.message}&rdquo;</p>
+                <p className="text-[15px] leading-6 text-[var(--ink-soft)]">
+                  &ldquo;{placedOrder.giftNote.message}&rdquo;
+                </p>
+                <p className="pt-1 text-[14px] font-medium text-[var(--muted)]">
+                  &mdash; {placedOrder.giftNote.senderName}
+                </p>
               </div>
             )}
 
             {pdfError && (
-              <p className="text-xs text-[#991B1B]">{pdfError}</p>
+              <div className="rounded-[var(--r-btn)] border border-[#9b2c2c]/35 bg-[#fef2f2] px-4 py-3 text-[14px] text-[#9b2c2c]">
+                {pdfError}
+              </div>
             )}
 
             <div className="flex flex-wrap items-center gap-3 pt-2">
               {placedOrder.invoiceNumber && (
-                <Button
+                <LuxButton
                   variant="secondary"
                   size="sm"
                   onClick={() => void handleDownloadPdf('invoice')}
                 >
-                  <Download className="h-3.5 w-3.5" />
+                  <Download className="h-4 w-4" />
                   <span>
-                    Download {placedOrder.gstSummary.gstEnabled ? 'Tax Invoice' : 'Bill of Supply'} (
+                    {placedOrder.gstSummary.gstEnabled ? 'Tax invoice' : 'Bill of supply'} (
                     {placedOrder.invoiceNumber})
                   </span>
-                </Button>
+                </LuxButton>
               )}
               {placedOrder.isGiftOrder && (
-                <Button
+                <LuxButton
                   variant="secondary"
                   size="sm"
                   onClick={() => void handleDownloadPdf('gift_slip')}
                 >
-                  <Gift className="h-3.5 w-3.5" />
-                  <span>Download Price-Free Gift Slip PDF</span>
-                </Button>
+                  <Gift className="h-4 w-4" />
+                  <span>Price-free gift slip PDF</span>
+                </LuxButton>
               )}
-              <Button variant="primary" size="sm" onClick={() => onNavigate('/shop')}>
-                Continue Exploring
-              </Button>
+              <LuxButton variant="primary" size="sm" onClick={() => onNavigate('/shop')}>
+                Continue browsing
+              </LuxButton>
               {authUser && (
-                <Button variant="secondary" size="sm" onClick={() => onNavigate('/account')}>
-                  View Account Orders
-                </Button>
+                <LuxButton variant="secondary" size="sm" onClick={() => onNavigate('/account')}>
+                  View account orders
+                </LuxButton>
               )}
             </div>
-          </section>
+          </motion.section>
         ) : cartItems.length === 0 ? (
-          <section className="mx-auto max-w-xl border border-[#DFD6C7] bg-white p-10 text-center space-y-4">
-            <Package className="mx-auto h-8 w-8 text-[#9A6B2F]" />
-            <h1 className="font-display text-3xl font-semibold text-[#1C1714]">
-              Your Shopping Bag is Empty
+          <section className="mx-auto max-w-xl ts-card p-12 text-center space-y-5">
+            <Package className="mx-auto h-7 w-7 text-[var(--action)]" />
+            <h1 className="font-display text-[32px] font-normal tracking-[-0.02em] text-[var(--ink)]">
+              Your bag is empty
             </h1>
-            <p className="text-sm text-[#5A4F47]">
-              Select sacred brass, Rudraksha, or ceremonial Puja sets before proceeding to checkout.
+            <p className="text-[16px] leading-[1.6] text-[var(--ink-soft)]">
+              Browse sand-cast brass diyas, Nepal Rudraksha malas, and ceremonial thalis before
+              proceeding to checkout.
             </p>
-            <Button variant="primary" size="md" onClick={() => onNavigate('/shop')}>
-              Browse Sacred Collection
-            </Button>
+            <LuxButton variant="primary" size="md" onClick={() => onNavigate('/shop')}>
+              Browse catalogue
+            </LuxButton>
           </section>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
             {/* Left Column: Address, Gift Note, Payment, Finality & Place Order */}
-            <div className="lg:col-span-7 space-y-6">
-              <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 border-b border-[#DFD6C7] pb-4">
+            <div className="lg:col-span-7 space-y-7">
+              <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[var(--line)] pb-6">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
-                    Pan-India Checkout &middot; Single-Parcel Mon–Sat Dispatch
+                  <p className="text-[13px] font-medium text-[var(--muted)]">
+                    Pan-India dispatch · Mumbai foundry
                   </p>
-                  <h1 className="mt-1 font-display text-3xl font-semibold text-[#1C1714]">
-                    Delivery, Gifting &amp; Payment
+                  <h1 className="mt-1.5 font-display text-[clamp(32px,4vw,44px)] font-normal leading-[1.08] tracking-[-0.025em] text-[var(--ink)]">
+                    Delivery, gifting &amp; payment
                   </h1>
                 </div>
                 {!authUser && (
                   <button
                     type="button"
                     onClick={onOpenAuthModal}
-                    className="text-xs font-medium text-[#7C2D12] hover:underline cursor-pointer text-left sm:text-right"
+                    className="ts-link text-[14px] font-medium text-[var(--action)] text-left sm:text-right"
                   >
-                    Sign in for saved addresses &amp; order history
+                    Sign in for saved addresses
                   </button>
                 )}
               </div>
 
-              <form onSubmit={handleGenerateQuote} className="space-y-6">
-                {/* 1. Delivery Address */}
-                <section className="border border-[#DFD6C7] bg-white p-5 sm:p-6 space-y-4">
-                  <div className="flex items-center justify-between gap-2 border-b border-[#E6DDD0] pb-3">
-                    <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#3E352F]">
-                      <MapPin className="h-4 w-4 text-[#9A6B2F]" />
-                      <span>1. Indian Delivery Address</span>
+              <form onSubmit={handleGenerateQuote} className="space-y-7">
+                {/* Delivery Address */}
+                <section className="ts-card p-6 sm:p-7 space-y-5">
+                  <div className="flex items-center justify-between gap-2 border-b border-[var(--line)] pb-4">
+                    <h2 className="flex items-center gap-2 text-[15px] font-medium text-[var(--ink)]">
+                      <MapPin className="h-4 w-4 text-[var(--action)]" />
+                      <span>Indian delivery address</span>
                     </h2>
-                    <span className="font-mono text-[10px] text-[#5A4F47]">
-                      6-Digit PIN Auto-Fill
+                    <span className="font-mono text-[13px] text-[var(--muted)]">
+                      India Post PIN lookup
                     </span>
                   </div>
 
                   {savedAddresses.length > 0 && (
-                    <div className="space-y-2">
-                      <p className="text-[11px] font-medium text-[#5A4F47]">
-                        Select a saved address:
+                    <div className="space-y-2.5">
+                      <p className="text-[13px] font-medium text-[var(--muted)]">
+                        Choose a saved address
                       </p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                        {savedAddresses.map((addr) => (
-                          <button
-                            key={addr.id}
-                            type="button"
-                            onClick={() => handleSelectSavedAddress(addr)}
-                            className={`text-left border p-3 text-xs transition-colors cursor-pointer ${
-                              pinCode === addr.pinCode && line1 === addr.line1
-                                ? 'border-[#7C2D12] bg-[#F9F0EC]'
-                                : 'border-[#DFD6C7] bg-[#FAF7F2] hover:border-[#9A6B2F]'
-                            }`}
-                          >
-                            <p className="font-semibold text-[#1C1714]">
-                              {addr.label} &middot; {addr.recipientName}
-                            </p>
-                            <p className="text-[#5A4F47] truncate">{addr.line1}</p>
-                            <p className="font-mono text-[11px] text-[#3E352F]">
-                              {addr.city}, {addr.stateCode} {addr.pinCode}
-                            </p>
-                          </button>
-                        ))}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        {savedAddresses.map((addr) => {
+                          const selected = pinCode === addr.pinCode && line1 === addr.line1;
+                          return (
+                            <button
+                              key={addr.id}
+                              type="button"
+                              onClick={() => handleSelectSavedAddress(addr)}
+                              className={`text-left rounded-[var(--r-md)] border p-4 text-[14px] transition-colors cursor-pointer ${
+                                selected
+                                  ? 'border-[var(--ink)] bg-[var(--g-main)]'
+                                  : 'border-[var(--line)] bg-[var(--card)] hover:border-[var(--line-strong)]'
+                              }`}
+                            >
+                              <p className="font-medium text-[var(--ink)]">
+                                {addr.label} &middot; {addr.recipientName}
+                              </p>
+                              <p className="mt-0.5 text-[13px] text-[var(--muted)] truncate">
+                                {addr.line1}
+                              </p>
+                              <p className="mt-1 font-mono text-[13px] text-[var(--ink-soft)]">
+                                {addr.city}, {addr.stateCode} {addr.pinCode}
+                              </p>
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-xs">
-                    <label className="space-y-1">
-                      <span className="font-medium text-[#3E352F]">Recipient Full Name *</span>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <label className="space-y-1.5">
+                      <span className="block text-[13px] font-medium text-[var(--muted)]">
+                        Recipient full name *
+                      </span>
                       <input
                         type="text"
                         required
@@ -654,11 +696,13 @@ export function CheckoutView({
                           invalidateQuote();
                         }}
                         placeholder="e.g. Ananya Deshmukh"
-                        className="w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2 text-[#1C1714] focus:border-[#7C2D12] focus:bg-white focus:outline-none"
+                        className={INPUT_CLASS}
                       />
                     </label>
-                    <label className="space-y-1">
-                      <span className="font-medium text-[#3E352F]">Indian Mobile (+91) *</span>
+                    <label className="space-y-1.5">
+                      <span className="block text-[13px] font-medium text-[var(--muted)]">
+                        Indian mobile (+91) *
+                      </span>
                       <input
                         type="tel"
                         required
@@ -668,12 +712,12 @@ export function CheckoutView({
                           invalidateQuote();
                         }}
                         placeholder="+919876543210"
-                        className="w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2 font-mono text-[#1C1714] focus:border-[#7C2D12] focus:bg-white focus:outline-none"
+                        className={`${INPUT_CLASS} font-mono`}
                       />
                     </label>
-                    <label className="sm:col-span-2 space-y-1">
-                      <span className="font-medium text-[#3E352F]">
-                        Email (for Invoice &amp; Dispatch Updates)
+                    <label className="sm:col-span-2 space-y-1.5">
+                      <span className="block text-[13px] font-medium text-[var(--muted)]">
+                        Email (invoice &amp; dispatch updates)
                       </span>
                       <input
                         type="email"
@@ -683,11 +727,13 @@ export function CheckoutView({
                           invalidateQuote();
                         }}
                         placeholder="name@example.com"
-                        className="w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2 text-[#1C1714] focus:border-[#7C2D12] focus:bg-white focus:outline-none"
+                        className={INPUT_CLASS}
                       />
                     </label>
-                    <label className="sm:col-span-2 space-y-1">
-                      <span className="font-medium text-[#3E352F]">Flat / House / Street Address *</span>
+                    <label className="sm:col-span-2 space-y-1.5">
+                      <span className="block text-[13px] font-medium text-[var(--muted)]">
+                        Flat / house / street address *
+                      </span>
                       <input
                         type="text"
                         required
@@ -697,11 +743,13 @@ export function CheckoutView({
                           invalidateQuote();
                         }}
                         placeholder="Flat 402, Shanti Residency, Linking Road"
-                        className="w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2 text-[#1C1714] focus:border-[#7C2D12] focus:bg-white focus:outline-none"
+                        className={INPUT_CLASS}
                       />
                     </label>
-                    <label className="space-y-1">
-                      <span className="font-medium text-[#3E352F]">Landmark (Optional)</span>
+                    <label className="space-y-1.5">
+                      <span className="block text-[13px] font-medium text-[var(--muted)]">
+                        Landmark (optional)
+                      </span>
                       <input
                         type="text"
                         value={landmark}
@@ -710,11 +758,13 @@ export function CheckoutView({
                           invalidateQuote();
                         }}
                         placeholder="Near Ganpati Mandir"
-                        className="w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2 text-[#1C1714] focus:border-[#7C2D12] focus:bg-white focus:outline-none"
+                        className={INPUT_CLASS}
                       />
                     </label>
-                    <label className="space-y-1">
-                      <span className="font-medium text-[#3E352F]">6-Digit India PIN Code *</span>
+                    <label className="space-y-1.5">
+                      <span className="block text-[13px] font-medium text-[var(--muted)]">
+                        6-digit India PIN code *
+                      </span>
                       <input
                         type="text"
                         inputMode="numeric"
@@ -726,11 +776,13 @@ export function CheckoutView({
                           invalidateQuote();
                         }}
                         placeholder="400001"
-                        className="w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2 font-mono text-[#1C1714] focus:border-[#7C2D12] focus:bg-white focus:outline-none"
+                        className={`${INPUT_CLASS} font-mono`}
                       />
                     </label>
-                    <label className="space-y-1">
-                      <span className="font-medium text-[#3E352F]">City (Auto-filled) *</span>
+                    <label className="space-y-1.5">
+                      <span className="block text-[13px] font-medium text-[var(--muted)]">
+                        City (auto-filled) *
+                      </span>
                       <input
                         type="text"
                         required
@@ -740,11 +792,13 @@ export function CheckoutView({
                           invalidateQuote();
                         }}
                         placeholder="Mumbai"
-                        className="w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2 text-[#1C1714] focus:border-[#7C2D12] focus:bg-white focus:outline-none"
+                        className={INPUT_CLASS}
                       />
                     </label>
-                    <label className="space-y-1">
-                      <span className="font-medium text-[#3E352F]">State Code (2-Letter) *</span>
+                    <label className="space-y-1.5">
+                      <span className="block text-[13px] font-medium text-[var(--muted)]">
+                        State code (2-letter) *
+                      </span>
                       <input
                         type="text"
                         maxLength={2}
@@ -755,14 +809,14 @@ export function CheckoutView({
                           invalidateQuote();
                         }}
                         placeholder="MH"
-                        className="w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2 font-mono uppercase text-[#1C1714] focus:border-[#7C2D12] focus:bg-white focus:outline-none"
+                        className={`${INPUT_CLASS} font-mono uppercase`}
                       />
                     </label>
                   </div>
 
                   {pinLookup && (
-                    <p className="text-[11px] text-[#2D5A3D] flex items-center gap-1.5">
-                      <Check className="h-3.5 w-3.5 shrink-0" />
+                    <p className="rounded-[var(--r-btn)] text-[14px] text-[var(--action)] flex items-center gap-2 border border-[var(--action)]/25 bg-[#e5ede8] px-4 py-3">
+                      <Check className="h-4 w-4 shrink-0" />
                       <span>
                         India Post verified: {pinLookup.officeName}, {pinLookup.city},{' '}
                         {pinLookup.stateName} ({pinLookup.regionZone.replace(/_/g, ' ')})
@@ -770,385 +824,453 @@ export function CheckoutView({
                     </p>
                   )}
                   {pinLookupError && (
-                    <p className="text-[11px] text-[#991B1B]">{pinLookupError}</p>
+                    <p className="rounded-[var(--r-btn)] text-[14px] text-[#9b2c2c] border border-[#9b2c2c]/30 bg-[#fef2f2] px-4 py-3">
+                      {pinLookupError}
+                    </p>
                   )}
                 </section>
 
-                {/* 2. Sacred Gifting & Live Price-Free Gift Note Preview */}
-                <section className="border border-[#DFD6C7] bg-white p-5 sm:p-6 space-y-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <label className="flex items-start gap-2.5 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={isGiftOrder}
-                        onChange={(e) => {
-                          setIsGiftOrder(e.target.checked);
-                          invalidateQuote();
-                        }}
-                        className="mt-1 h-4 w-4 accent-[#7C2D12]"
-                      />
-                      <div>
-                        <span className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#1C1714]">
-                          <Gift className="h-3.5 w-3.5 text-[#9A6B2F]" />
-                          <span>Send as a Sacred Gift (Price-Free Packing Slip)</span>
-                        </span>
-                        <p className="mt-0.5 text-xs text-[#5A4F47]">
-                          Omits all INR prices from the printed parcel slip and encloses a keepsake
-                          note card. Gift orders are Prepaid only.
-                        </p>
-                      </div>
-                    </label>
-                  </div>
+                {/* Gift Parcel & Live Cotton Card Preview */}
+                <section className="ts-card p-6 sm:p-7 space-y-5">
+                  <label className="flex items-start gap-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={isGiftOrder}
+                      onChange={(e) => {
+                        setIsGiftOrder(e.target.checked);
+                        invalidateQuote();
+                      }}
+                      className="mt-1 h-4 w-4 accent-[var(--action)] cursor-pointer"
+                    />
+                    <div>
+                      <span className="flex items-center gap-2 text-[15px] font-medium text-[var(--ink)]">
+                        <Gift className="h-4 w-4 text-[var(--action)]" />
+                        <span>Send as a gift (price-free slip &amp; cotton note card)</span>
+                      </span>
+                      <p className="mt-1 text-[14px] leading-[1.55] text-[var(--muted)]">
+                        Omits all INR prices from the printed parcel slip and encloses a 300gsm
+                        cotton-paper greeting card. Gift orders are Prepaid only.
+                      </p>
+                    </div>
+                  </label>
 
-                  {isGiftOrder && (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-5 border-t border-[#E6DDD0] pt-4">
-                      <div className="space-y-3 text-xs">
-                        <label className="block space-y-1">
-                          <span className="font-medium text-[#3E352F]">Recipient Name on Card</span>
-                          <input
-                            type="text"
-                            maxLength={100}
-                            value={giftRecipientName}
-                            onChange={(e) => {
-                              setGiftRecipientName(e.target.value);
-                              invalidateQuote();
-                            }}
-                            placeholder={recipientName || 'Dear Family'}
-                            className="w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2 text-[#1C1714] focus:border-[#7C2D12] focus:bg-white focus:outline-none"
-                          />
-                        </label>
-                        <label className="block space-y-1">
-                          <span className="font-medium text-[#3E352F]">Your Name (From)</span>
-                          <input
-                            type="text"
-                            maxLength={100}
-                            value={giftSenderName}
-                            onChange={(e) => {
-                              setGiftSenderName(e.target.value);
-                              invalidateQuote();
-                            }}
-                            placeholder="With love, ..."
-                            className="w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2 text-[#1C1714] focus:border-[#7C2D12] focus:bg-white focus:outline-none"
-                          />
-                        </label>
-                        <label className="block space-y-1">
-                          <span className="font-medium text-[#3E352F]">
-                            Personal Blessing / Message ({giftMessage.length}/260)
-                          </span>
-                          <textarea
-                            rows={3}
-                            maxLength={260}
-                            value={giftMessage}
-                            onChange={(e) => {
-                              setGiftMessage(e.target.value);
-                              invalidateQuote();
-                            }}
-                            placeholder="May peace, warmth, and daily serenity illuminate your home."
-                            className="w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2 text-[#1C1714] focus:border-[#7C2D12] focus:bg-white focus:outline-none"
-                          />
-                        </label>
-                      </div>
+                  <AnimatePresence initial={false}>
+                    {isGiftOrder && (
+                      <motion.div
+                        key="gift-stationery-panel"
+                        initial={reduced ? false : { opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={reduced ? undefined : { opacity: 0, height: 0 }}
+                        transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                        className="overflow-hidden"
+                      >
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 border-t border-[var(--line)] pt-5">
+                          <div className="space-y-4">
+                            <label className="block space-y-1.5">
+                              <span className="block text-[13px] font-medium text-[var(--muted)]">
+                                Recipient name on card
+                              </span>
+                              <input
+                                type="text"
+                                maxLength={100}
+                                value={giftRecipientName}
+                                onChange={(e) => {
+                                  setGiftRecipientName(e.target.value);
+                                  invalidateQuote();
+                                }}
+                                placeholder={recipientName || 'Dear Family'}
+                                className={INPUT_CLASS}
+                              />
+                            </label>
+                            <label className="block space-y-1.5">
+                              <span className="block text-[13px] font-medium text-[var(--muted)]">
+                                Signed from
+                              </span>
+                              <input
+                                type="text"
+                                maxLength={100}
+                                value={giftSenderName}
+                                onChange={(e) => {
+                                  setGiftSenderName(e.target.value);
+                                  invalidateQuote();
+                                }}
+                                placeholder="With warmth, ..."
+                                className={INPUT_CLASS}
+                              />
+                            </label>
+                            <label className="block space-y-1.5">
+                              <span className="flex items-center justify-between text-[13px] font-medium text-[var(--muted)]">
+                                <span>Personal note</span>
+                                <span className="font-mono text-[13px]">
+                                  {giftMessage.length}/260
+                                </span>
+                              </span>
+                              <textarea
+                                rows={3}
+                                maxLength={260}
+                                value={giftMessage}
+                                onChange={(e) => {
+                                  setGiftMessage(e.target.value);
+                                  invalidateQuote();
+                                }}
+                                placeholder="Wishing warmth, light, and daily blessing to your home."
+                                className={INPUT_CLASS}
+                              />
+                            </label>
+                          </div>
 
-                      {/* Live Letterpress Gift Card Preview */}
-                      <div className="border border-[#9A6B2F]/50 bg-[#FAF7F2] p-5 flex flex-col justify-between">
-                        <div className="space-y-3">
-                          <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-[#9A6B2F]">
-                            Live Gift Card Preview · Price-Free Slip
-                          </p>
-                          <div className="border-t border-[#DFD6C7] pt-3 space-y-2">
-                            <p className="font-display text-base font-semibold text-[#1C1714]">
-                              Dear {giftRecipientName.trim() || recipientName.trim() || 'Recipient'},
-                            </p>
-                            <p className="text-xs leading-relaxed italic text-[#3E352F]">
-                              &ldquo;
-                              {giftMessage.trim() ||
-                                'May peace, light, and daily serenity bless your home.'}
-                              &rdquo;
-                            </p>
-                            <p className="pt-1 text-xs font-medium text-[#7C2D12]">
-                              &mdash; {giftSenderName.trim() || authUser?.name || 'A Well-Wisher'}
-                            </p>
+                          {/* Live Letterpress Cotton Stationery Preview */}
+                          <div className="rounded-[var(--r-md)] border border-[var(--line-strong)] bg-[var(--g-main)] p-2.5 flex flex-col">
+                            <div className="flex-1 rounded-[var(--r-btn)] border border-[var(--line)] bg-[var(--card)] px-5 py-6 flex flex-col justify-between">
+                              <div className="space-y-4">
+                                <div className="flex items-center justify-between border-b border-[var(--line)] pb-3">
+                                  <span className="font-display text-[16px] text-[var(--ink)]">
+                                    Chintamani
+                                  </span>
+                                  <span className="font-mono text-[13px] text-[var(--action)]">
+                                    Price-free slip
+                                  </span>
+                                </div>
+                                <div className="space-y-2.5 pt-1">
+                                  <p className="font-display text-[20px] text-[var(--ink)]">
+                                    Dear{' '}
+                                    {giftRecipientName.trim() || recipientName.trim() || 'Recipient'},
+                                  </p>
+                                  <p className="text-[15px] leading-6 text-[var(--ink-soft)]">
+                                    &ldquo;
+                                    {giftMessage.trim() ||
+                                      'Wishing warmth, light, and daily blessing to your home.'}
+                                    &rdquo;
+                                  </p>
+                                  <p className="pt-2 text-[14px] font-medium text-[var(--action)]">
+                                    &mdash; {giftSenderName.trim() || authUser?.name || 'A Well-Wisher'}
+                                  </p>
+                                </div>
+                              </div>
+                              <p className="mt-5 border-t border-[var(--line)] pt-3 text-[13px] leading-[1.45] text-[var(--muted)]">
+                                Printed on 300gsm unbleached cotton card. Tax invoice stays private
+                                in your account.
+                              </p>
+                            </div>
                           </div>
                         </div>
-                        <p className="mt-4 border-t border-[#E6DDD0] pt-2.5 text-[10px] text-[#5A4F47]">
-                          CHINTAMANI &middot; Prices hidden inside box; tax invoice stays private in
-                          your account.
-                        </p>
-                      </div>
-                    </div>
-                  )}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </section>
 
-                {/* 3. Payment Method */}
-                <section className="border border-[#DFD6C7] bg-white p-5 sm:p-6 space-y-4">
-                  <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#3E352F] border-b border-[#E6DDD0] pb-3">
-                    2. Payment Method
-                  </h2>
+                {/* Payment Method */}
+                <section className="ts-card p-6 sm:p-7 space-y-5">
+                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[var(--line)] pb-4">
+                    <h2 className="text-[15px] font-medium text-[var(--ink)]">Payment method</h2>
+                    <AnimatedGliderTabs
+                      ariaLabel="Select payment method"
+                      layoutGroupId="checkout-payment-method-glider"
+                      variant="segmented"
+                      value={paymentMethod}
+                      onChange={(next) => {
+                        if (next === 'cod' && codBlocked) return;
+                        setPaymentMethod(next);
+                        invalidateQuote();
+                      }}
+                      options={[
+                        { id: 'prepaid_upi_card', label: 'Prepaid · UPI & Cards' },
+                        {
+                          id: 'cod',
+                          label: codBlocked ? 'COD (Unavailable)' : 'Cash on Delivery',
+                        },
+                      ]}
+                    />
+                  </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <button
                       type="button"
                       onClick={() => {
                         setPaymentMethod('prepaid_upi_card');
                         invalidateQuote();
                       }}
-                      className={`border p-4 text-left transition-colors cursor-pointer ${
+                      className={`rounded-[var(--r-md)] border p-4 text-left transition-colors cursor-pointer ${
                         paymentMethod === 'prepaid_upi_card'
-                          ? 'border-[#7C2D12] bg-[#F9F0EC]'
-                          : 'border-[#DFD6C7] bg-[#FAF7F2] hover:border-[#9A6B2F]'
+                          ? 'border-[var(--ink)] bg-[var(--g-main)]'
+                          : 'border-[var(--line)] bg-[var(--card)] hover:border-[var(--line-strong)]'
                       }`}
                     >
-                      <p className="text-xs font-semibold text-[#1C1714]">
+                      <p className="text-[15px] font-medium text-[var(--ink)]">
                         Prepaid (UPI / Cards / Netbanking)
                       </p>
-                      <p className="mt-1 text-[11px] text-[#5A4F47]">
-                        Zero COD handling fee · Fastest Mon–Sat priority dispatch.
+                      <p className="mt-1.5 text-[14px] leading-[1.5] text-[var(--muted)]">
+                        Zero COD handling fee · Fastest Mon–Sat dispatch from Mumbai.
                       </p>
                     </button>
 
                     <button
                       type="button"
-                      disabled={isGiftOrder || hasBackorderInCart}
+                      disabled={codBlocked}
                       onClick={() => {
                         setPaymentMethod('cod');
                         invalidateQuote();
                       }}
-                      className={`border p-4 text-left transition-colors ${
-                        isGiftOrder || hasBackorderInCart
-                          ? 'border-[#E6DDD0] bg-[#FAF7F2]/60 opacity-60 cursor-not-allowed'
+                      className={`rounded-[var(--r-md)] border p-4 text-left transition-colors ${
+                        codBlocked
+                          ? 'border-[var(--line)] bg-[var(--g-main)]/60 opacity-55 cursor-not-allowed'
                           : paymentMethod === 'cod'
-                            ? 'border-[#7C2D12] bg-[#F9F0EC] cursor-pointer'
-                            : 'border-[#DFD6C7] bg-[#FAF7F2] hover:border-[#9A6B2F] cursor-pointer'
+                            ? 'border-[var(--ink)] bg-[var(--g-main)] cursor-pointer'
+                            : 'border-[var(--line)] bg-[var(--card)] hover:border-[var(--line-strong)] cursor-pointer'
                       }`}
                     >
-                      <p className="text-xs font-semibold text-[#1C1714]">
+                      <p className="text-[15px] font-medium text-[var(--ink)]">
                         Cash on Delivery (COD)
                       </p>
-                      <p className="mt-1 text-[11px] text-[#5A4F47]">
+                      <p className="mt-1.5 text-[14px] leading-[1.5] text-[var(--muted)]">
                         {isGiftOrder
-                          ? 'Unavailable for Gift Orders (Prepaid only).'
+                          ? 'Unavailable for gift orders (Prepaid only).'
                           : hasBackorderInCart
-                            ? 'Unavailable for Backorder items (Prepaid only).'
-                            : 'Requires per-order +91 SMS OTP confirmation.'}
+                            ? 'Unavailable for backorder items (Prepaid only).'
+                            : 'Requires per-order +91 SMS OTP confirmation before dispatch.'}
                       </p>
                     </button>
                   </div>
 
                   {quoteError && (
-                    <div className="border border-[#DC2626] bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#991B1B]">
+                    <div className="rounded-[var(--r-btn)] border border-[#9b2c2c]/35 bg-[#fef2f2] px-4 py-3 text-[14px] text-[#9b2c2c]">
                       {quoteError}
                     </div>
                   )}
 
-                  <Button type="submit" variant="secondary" size="md" disabled={quoteBusy}>
+                  <LuxButton type="submit" variant="secondary" size="md" disabled={quoteBusy}>
                     {quoteBusy
-                      ? 'Computing Hashed Quote & Serviceability...'
+                      ? 'Computing hashed quote & serviceability...'
                       : quote
-                        ? 'Refresh Hashed Checkout Quote'
-                        : 'Verify PIN & Calculate Final Quote'}
-                  </Button>
+                        ? 'Refresh hashed checkout quote'
+                        : 'Verify PIN & calculate final quote'}
+                  </LuxButton>
                 </section>
               </form>
 
-              {/* 4. Locked Hashed Quote, Per-Order COD OTP, Order Finality & Place Order */}
-              {quote && (
-                <section className="border border-[#7C2D12]/40 bg-white p-5 sm:p-6 space-y-5">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#E6DDD0] pb-3">
-                    <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#7C2D12]">
-                        3. Signed Checkout Quote Ready
+              {/* Locked Hashed Quote, Per-Order COD OTP, Order Finality & Place Order */}
+              <AnimatePresence>
+                {quote && (
+                  <motion.section
+                    key={quote.quoteId}
+                    initial={reduced ? false : { opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduced ? undefined : { opacity: 0, y: -6 }}
+                    transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                    className="rounded-[var(--r-lg)] border-2 border-[var(--ink)] bg-[var(--card)] p-6 sm:p-7 space-y-5"
+                  >
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[var(--line)] pb-4">
+                      <div>
+                        <p className="text-[14px] font-medium text-[var(--action)]">
+                          Signed checkout quote ready
+                        </p>
+                        <p className="mt-1 font-mono text-[13px] text-[var(--muted)]">
+                          Quote hash: {quote.quoteHash.slice(0, 18)}&hellip;
+                        </p>
+                      </div>
+                      <span className="inline-flex items-center gap-1.5 rounded-[var(--r-btn)] border border-[var(--action)]/30 bg-[#e5ede8] px-3 py-1.5 font-mono text-[13px] text-[var(--action)]">
+                        <Check className="h-3.5 w-3.5" />
+                        PIN serviceable
+                      </span>
+                    </div>
+
+                    <div className="rounded-[var(--r-md)] bg-[var(--g-main)] border border-[var(--line)] p-4 text-[14px] space-y-1.5 text-[var(--ink-soft)]">
+                      <p className="flex items-center gap-2">
+                        <Truck className="h-4 w-4 text-[var(--action)] shrink-0" />
+                        <span>
+                          Promised dispatch:{' '}
+                          <strong className="font-mono text-[var(--ink)]">
+                            {formatIstShortDate(
+                              quote.serviceability.dispatch.estimatedDispatchDateIst,
+                            )}
+                          </strong>{' '}
+                          &middot; Delivery window:{' '}
+                          <strong className="font-mono text-[var(--ink)]">
+                            {formatIstShortDate(quote.serviceability.estimatedDeliveryStartIst)} –{' '}
+                            {formatIstShortDate(quote.serviceability.estimatedDeliveryEndIst)}
+                          </strong>
+                        </span>
                       </p>
-                      <p className="mt-0.5 font-mono text-[11px] text-[#5A4F47]">
-                        Quote Hash: {quote.quoteHash.slice(0, 18)}&hellip;
+                      <p className="text-[13px] text-[var(--muted)]">
+                        Single-parcel dispatch from Mumbai foundry (Mon–Sat, 2:00 PM IST cutoff).
                       </p>
                     </div>
-                    <StatusIndicator tone="nominal" label="PIN Serviceable" />
-                  </div>
 
-                  <div className="bg-[#FAF7F2] border border-[#E6DDD0] p-3.5 text-xs space-y-1.5 text-[#3E352F]">
-                    <p className="flex items-center gap-1.5">
-                      <Truck className="h-3.5 w-3.5 text-[#7C2D12] shrink-0" />
-                      <span>
-                        Promised Dispatch:{' '}
-                        <strong className="font-mono text-[#1C1714]">
-                          {formatIstShortDate(quote.serviceability.dispatch.estimatedDispatchDateIst)}
-                        </strong>{' '}
-                        &middot; Delivery Window:{' '}
-                        <strong className="font-mono text-[#1C1714]">
-                          {formatIstShortDate(quote.serviceability.estimatedDeliveryStartIst)} –{' '}
-                          {formatIstShortDate(quote.serviceability.estimatedDeliveryEndIst)}
-                        </strong>
-                      </span>
-                    </p>
-                    <p className="text-[11px] text-[#5A4F47]">
-                      Single-parcel dispatch from Mumbai Craft Sanctuary (Mon–Sat, 2:00 PM IST
-                      cutoff).
-                    </p>
-                  </div>
-
-                  {/* Per-Order COD OTP Verification Step */}
-                  {quote.paymentMethod === 'cod' && (
-                    <div className="border border-[#DFD6C7] bg-[#FAF7F2] p-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <p className="flex items-center gap-1.5 text-xs font-semibold text-[#1C1714]">
-                          <Smartphone className="h-4 w-4 text-[#9A6B2F]" />
-                          <span>Per-Order COD SMS OTP Confirmation</span>
-                        </p>
-                        {codOtpVerified && (
-                          <StatusIndicator tone="nominal" label="COD OTP Verified" />
-                        )}
-                      </div>
-
-                      {!codOtpVerified && (
-                        <div className="space-y-2.5 text-xs">
-                          <p className="text-[#5A4F47]">
-                            Every COD order requires a fresh 6-digit SMS OTP sent to{' '}
-                            <span className="font-mono text-[#1C1714]">
-                              {quote.shippingAddress.phoneE164}
-                            </span>{' '}
-                            to prevent failed deliveries.
+                    {/* Per-Order COD OTP Verification Step */}
+                    {quote.paymentMethod === 'cod' && (
+                      <div className="rounded-[var(--r-md)] border border-[var(--line)] bg-[var(--g-main)] p-4 space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="flex items-center gap-2 text-[14px] font-semibold text-[var(--ink)]">
+                            <Smartphone className="h-4 w-4 text-[var(--action)]" />
+                            <span>Per-order COD SMS OTP confirmation</span>
                           </p>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Button
-                              type="button"
-                              variant="secondary"
-                              size="sm"
-                              disabled={codOtpBusy}
-                              onClick={() => void handleRequestCodOtp()}
-                            >
-                              {codOtpSent ? 'Resend COD OTP' : 'Send COD OTP'}
-                            </Button>
-                            {codOtpSent?.devPreviewOtp && (
-                              <span className="font-mono text-[11px] text-[#2D5A3D]">
-                                Sandbox SMS OTP: <strong>{codOtpSent.devPreviewOtp}</strong>
-                              </span>
-                            )}
-                          </div>
-
-                          {codOtpSent && (
-                            <div className="flex gap-2 pt-1">
-                              <input
-                                type="text"
-                                inputMode="numeric"
-                                maxLength={6}
-                                value={codOtpInput}
-                                onChange={(e) =>
-                                  setCodOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6))
-                                }
-                                placeholder="Enter 6-digit OTP"
-                                aria-label="COD OTP code"
-                                className="w-40 rounded-[2px] border border-[#DFD6C7] bg-white px-3 py-1.5 font-mono text-xs text-[#1C1714] focus:border-[#7C2D12] focus:outline-none"
-                              />
-                              <Button
-                                type="button"
-                                variant="primary"
-                                size="sm"
-                                disabled={codOtpBusy || codOtpInput.length !== 6}
-                                onClick={() => void handleVerifyCodOtp()}
-                              >
-                                Verify OTP
-                              </Button>
-                            </div>
+                          {codOtpVerified && (
+                            <span className="font-mono text-[13px] font-medium text-[var(--action)]">
+                              Verified
+                            </span>
                           )}
                         </div>
-                      )}
-                    </div>
-                  )}
 
-                  {/* Mandatory Order Finality Acknowledgement */}
-                  <label className="flex items-start gap-2.5 border border-[#DFD6C7] bg-[#FAF7F2] p-4 cursor-pointer">
-                    <input
-                      type="checkbox"
-                      checked={finalityAccepted}
-                      onChange={(e) => setFinalityAccepted(e.target.checked)}
-                      className="mt-0.5 h-4 w-4 accent-[#7C2D12]"
-                    />
-                    <span className="text-xs leading-relaxed text-[#3E352F]">
-                      <strong className="text-[#1C1714]">
-                        Order Finality Acknowledgement ({quote.finalityPolicyVersion}):
-                      </strong>{' '}
-                      {quote.finalityPolicySummary}
-                    </span>
-                  </label>
+                        {!codOtpVerified && (
+                          <div className="space-y-3 text-[14px]">
+                            <p className="text-[var(--muted)]">
+                              Every COD order requires a fresh 6-digit SMS OTP sent to{' '}
+                              <span className="font-mono text-[var(--ink)]">
+                                {quote.shippingAddress.phoneE164}
+                              </span>{' '}
+                              to confirm doorstep delivery.
+                            </p>
+                            <div className="flex flex-wrap items-center gap-3">
+                              <LuxButton
+                                type="button"
+                                variant="secondary"
+                                size="sm"
+                                disabled={codOtpBusy}
+                                onClick={() => void handleRequestCodOtp()}
+                              >
+                                {codOtpSent ? 'Resend COD OTP' : 'Send COD OTP'}
+                              </LuxButton>
+                              {codOtpSent?.devPreviewOtp && (
+                                <span className="font-mono text-[13px] text-[var(--action)]">
+                                  Sandbox SMS OTP: <strong>{codOtpSent.devPreviewOtp}</strong>
+                                </span>
+                              )}
+                            </div>
 
-                  {placeError && (
-                    <div className="border border-[#DC2626] bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#991B1B]">
-                      {placeError}
-                    </div>
-                  )}
+                            {codOtpSent && (
+                              <div className="flex flex-wrap gap-2 pt-1">
+                                <input
+                                  type="text"
+                                  inputMode="numeric"
+                                  maxLength={6}
+                                  value={codOtpInput}
+                                  onChange={(e) =>
+                                    setCodOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6))
+                                  }
+                                  placeholder="Enter 6-digit OTP"
+                                  aria-label="COD OTP code"
+                                  className="w-48 min-h-[44px] rounded-[var(--r-btn)] border border-[var(--line-strong)] bg-[var(--card)] px-3.5 py-2 font-mono text-[14px] text-[var(--ink)] focus:border-[var(--action)] focus:outline-none"
+                                />
+                                <LuxButton
+                                  type="button"
+                                  variant="primary"
+                                  size="sm"
+                                  disabled={codOtpBusy || codOtpInput.length !== 6}
+                                  onClick={() => void handleVerifyCodOtp()}
+                                >
+                                  Verify OTP
+                                </LuxButton>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
 
-                  <Button
-                    type="button"
-                    variant="primary"
-                    size="lg"
-                    className="w-full"
-                    disabled={
-                      placeBusy ||
-                      !finalityAccepted ||
-                      (quote.paymentMethod === 'cod' && !codOtpVerified)
-                    }
-                    onClick={() => void handlePlaceOrder()}
-                  >
-                    {placeBusy
-                      ? 'Reserving Stock & Placing Order...'
-                      : quote.paymentMethod === 'cod'
-                        ? `Confirm COD Order · ${formatInrMinor(quote.gstSummary.grandTotalMinor)}`
-                        : `Place Prepaid Order · ${formatInrMinor(quote.gstSummary.grandTotalMinor)}`}
-                  </Button>
-                </section>
-              )}
+                    {/* Mandatory Order Finality Acknowledgement */}
+                    <label className="flex items-start gap-3 rounded-[var(--r-md)] border border-[var(--line)] bg-[var(--g-main)] p-4 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={finalityAccepted}
+                        onChange={(e) => setFinalityAccepted(e.target.checked)}
+                        className="mt-1 h-4 w-4 accent-[var(--action)] cursor-pointer"
+                      />
+                      <span className="text-[14px] leading-[1.55] text-[var(--ink-soft)]">
+                        <strong className="text-[var(--ink)]">
+                          Order Finality Acknowledgement ({quote.finalityPolicyVersion}):
+                        </strong>{' '}
+                        {quote.finalityPolicySummary}
+                      </span>
+                    </label>
+
+                    {placeError && (
+                      <div className="rounded-[var(--r-btn)] border border-[#9b2c2c]/35 bg-[#fef2f2] px-4 py-3 text-[14px] text-[#9b2c2c]">
+                        {placeError}
+                      </div>
+                    )}
+
+                    <LuxButton
+                      type="button"
+                      variant="primary"
+                      size="lg"
+                      className="w-full"
+                      disabled={
+                        placeBusy ||
+                        !finalityAccepted ||
+                        (quote.paymentMethod === 'cod' && !codOtpVerified)
+                      }
+                      onClick={() => void handlePlaceOrder()}
+                    >
+                      {placeBusy
+                        ? 'Reserving stock & placing order...'
+                        : quote.paymentMethod === 'cod'
+                          ? `Confirm COD order · ${formatInrMinor(quote.gstSummary.grandTotalMinor)}`
+                          : `Place prepaid order · ${formatInrMinor(quote.gstSummary.grandTotalMinor)}`}
+                    </LuxButton>
+                  </motion.section>
+                )}
+              </AnimatePresence>
             </div>
 
-            {/* Right Column: Order Summary */}
-            <aside className="lg:col-span-5 border border-[#DFD6C7] bg-white p-5 sm:p-6 space-y-4 lg:sticky lg:top-6">
-              <div className="flex items-center justify-between border-b border-[#E6DDD0] pb-3">
-                <h2 className="font-display text-xl font-semibold text-[#1C1714]">
-                  Order Summary ({cartItems.reduce((s, i) => s + i.quantity, 0)})
+            {/* Right Column: Sticky Order Summary */}
+            <aside className="lg:col-span-5 ts-card p-6 sm:p-7 space-y-5 lg:sticky lg:top-[calc(var(--nav)+24px)]">
+              <div className="flex items-center justify-between border-b border-[var(--line)] pb-4">
+                <h2 className="font-display text-[24px] font-normal text-[var(--ink)] flex items-baseline gap-2">
+                  <span>Order summary</span>
+                  <span className="font-mono text-[14px] text-[var(--muted)]">
+                    (<SlidingCount value={totalUnitCount} />)
+                  </span>
                 </h2>
-                <span className="font-mono text-[11px] text-[#5A4F47]">INR · Tax-Inclusive</span>
+                <span className="font-mono text-[13px] text-[var(--muted)]">
+                  INR · Tax-inclusive
+                </span>
               </div>
 
-              <ul className="divide-y divide-[#E6DDD0]">
+              <ul className="divide-y divide-[var(--line)]">
                 {cartItems.map((item) => (
-                  <li key={item.id} className="py-3 flex items-start justify-between gap-3 text-xs">
+                  <li
+                    key={item.id}
+                    className="py-3.5 flex items-start justify-between gap-3 text-[14px]"
+                  >
                     <div className="min-w-0">
-                      <p className="font-semibold text-[#1C1714]">{item.title}</p>
-                      <p className="text-[#5A4F47]">
+                      <p className="font-medium text-[var(--ink)]">{item.title}</p>
+                      <p className="mt-0.5 text-[13px] text-[var(--muted)]">
                         {item.variantLabel} &times; {item.quantity}
                       </p>
                       {item.stockState === 'backorder' && (
-                        <p className="mt-0.5 text-[11px] font-medium text-[#B45309]">
-                          Prepaid Backorder Item
+                        <p className="mt-1 font-mono text-[13px] text-[#8a5a12]">
+                          Prepaid backorder item
                         </p>
                       )}
                     </div>
-                    <span className="font-mono tabular-nums font-medium text-[#1C1714] shrink-0">
+                    <span className="font-mono tabular-nums font-medium text-[var(--ink)] shrink-0">
                       {formatInrMinor(item.unitPriceMinor * item.quantity)}
                     </span>
                   </li>
                 ))}
               </ul>
 
-              <div className="border-t border-[#E6DDD0] pt-3.5 space-y-2 text-xs">
-                <div className="flex justify-between text-[#5A4F47]">
-                  <span>Merchandise Subtotal (MRP)</span>
-                  <span className="font-mono tabular-nums text-[#1C1714]">
-                    {formatInrMinor(
+              <div className="border-t border-[var(--line)] pt-4 space-y-2.5 text-[14px]">
+                <div className="flex justify-between text-[var(--muted)]">
+                  <span>Merchandise subtotal (MRP)</span>
+                  <SlidingInrPrice
+                    minorPaise={
                       quote
                         ? quote.gstSummary.grossMerchandiseMinor
-                        : (cart?.pricing.merchandiseSubtotalMinor ?? 0),
-                    )}
-                  </span>
+                        : (cart?.pricing.merchandiseSubtotalMinor ?? 0)
+                    }
+                    className="text-[var(--ink)]"
+                  />
                 </div>
 
                 {(quote?.appliedOffer || cart?.pricing.appliedOffer) && (
-                  <div className="flex justify-between text-[#2D5A3D] font-medium">
+                  <div className="flex items-start justify-between gap-3 text-[var(--action)] font-medium">
                     <span>
-                      Best Offer:{' '}
+                      Offer applied:{' '}
                       {(quote?.appliedOffer ?? cart?.pricing.appliedOffer)?.code ??
                         (quote?.appliedOffer ?? cart?.pricing.appliedOffer)?.name}
                     </span>
-                    <span className="font-mono tabular-nums">
+                    <span className="font-mono tabular-nums whitespace-nowrap shrink-0">
                       &minus;
                       {formatInrMinor(
                         (quote?.appliedOffer ?? cart?.pricing.appliedOffer)?.discountMinor ?? 0,
@@ -1157,9 +1279,9 @@ export function CheckoutView({
                   </div>
                 )}
 
-                <div className="flex justify-between text-[#5A4F47]">
-                  <span>Pan-India Shipping</span>
-                  <span className="font-mono tabular-nums text-[#1C1714]">
+                <div className="flex justify-between text-[var(--muted)]">
+                  <span>Pan-India shipping</span>
+                  <span className="font-mono tabular-nums text-[var(--ink)]">
                     {quote
                       ? quote.serviceability.shippingFeeMinor === 0
                         ? 'Complimentary'
@@ -1169,36 +1291,37 @@ export function CheckoutView({
                 </div>
 
                 {quote && quote.gstSummary.codFeeMinor > 0 && (
-                  <div className="flex justify-between text-[#5A4F47]">
-                    <span>COD Handling Fee</span>
-                    <span className="font-mono tabular-nums text-[#1C1714]">
-                      {formatInrMinor(quote.gstSummary.codFeeMinor)}
-                    </span>
+                  <div className="flex justify-between text-[var(--muted)]">
+                    <span>COD handling fee</span>
+                    <SlidingInrPrice
+                      minorPaise={quote.gstSummary.codFeeMinor}
+                      className="text-[var(--ink)]"
+                    />
                   </div>
                 )}
 
                 {quote?.gstSummary.gstEnabled && (
-                  <div className="flex justify-between text-[11px] text-[#5A4F47] pt-1">
+                  <div className="flex justify-between text-[13px] text-[var(--muted)] pt-1">
                     <span>
-                      Included GST ({quote.gstSummary.supplyType === 'intra_state' ? 'CGST+SGST' : 'IGST'})
+                      Included GST (
+                      {quote.gstSummary.supplyType === 'intra_state' ? 'CGST + SGST' : 'IGST'})
                     </span>
-                    <span className="font-mono tabular-nums">
-                      {formatInrMinor(quote.gstSummary.totalTaxMinor)}
-                    </span>
+                    <SlidingInrPrice minorPaise={quote.gstSummary.totalTaxMinor} />
                   </div>
                 )}
 
-                <div className="flex items-baseline justify-between border-t border-[#DFD6C7] pt-3">
-                  <span className="text-sm font-semibold text-[#1C1714]">
-                    {quote ? 'Locked Payable Total' : 'Estimated Total'}
+                <div className="flex items-baseline justify-between border-t border-[var(--line)] pt-4">
+                  <span className="text-[15px] font-medium text-[var(--ink)]">
+                    {quote ? 'Locked payable total' : 'Estimated total'}
                   </span>
-                  <span className="font-mono tabular-nums text-xl font-semibold text-[#1C1714]">
-                    {formatInrMinor(
+                  <SlidingInrPrice
+                    minorPaise={
                       quote
                         ? quote.gstSummary.grandTotalMinor
-                        : (cart?.pricing.estimatedTotalMinor ?? 0),
-                    )}
-                  </span>
+                        : (cart?.pricing.estimatedTotalMinor ?? 0)
+                    }
+                    className="text-[22px] font-medium text-[var(--ink)]"
+                  />
                 </div>
               </div>
             </aside>

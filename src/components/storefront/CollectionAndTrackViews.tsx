@@ -2,17 +2,15 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  Compass,
+  Check,
   ExternalLink,
   FileDown,
   Gift,
-  Heart,
   Package,
   Search,
-  ShieldCheck,
   Truck,
 } from 'lucide-react';
-import type { SeedProduct } from '../../data/seed-catalog-preview.ts';
+import type { SeedProduct, SeedVariant } from '../../data/seed-catalog-preview.ts';
 import { ApiClientError, type AuthSessionUser } from '../../lib/auth-client.ts';
 import { catalogApi } from '../../lib/catalog-client.ts';
 import { formatInrMinor } from '../../lib/format-inr.ts';
@@ -20,17 +18,18 @@ import { downloadOrderPdfDocument, orderApi } from '../../lib/order-client.ts';
 import { formatIstShortDate } from '../../lib/shipping-client.ts';
 import type { CatalogCollection } from '../../services/catalog-store.ts';
 import type { OrderDto, OrderLifecycleStatus } from '../../services/order-store.ts';
-import { Button, PriceDisplay, StatusIndicator } from '../ui/Primitives.tsx';
+import { AnimatedGliderTabs } from '../gallery/AnimatedGliderTabs.tsx';
 import { useSeoHead } from './JournalAndPolicyViews.tsx';
+import { LuxButton, StorefrontProductCard } from './StorefrontMotifs.tsx';
 
 function formatOrderStatusLabel(status: OrderLifecycleStatus): string {
   switch (status) {
     case 'payment_pending':
-      return 'Payment Pending';
+      return 'Payment pending';
     case 'confirmed':
       return 'Confirmed';
     case 'packed':
-      return 'Packed for Dispatch';
+      return 'Packed for dispatch';
     case 'dispatched':
       return 'Dispatched';
     case 'delivered':
@@ -38,31 +37,51 @@ function formatOrderStatusLabel(status: OrderLifecycleStatus): string {
     case 'expired':
       return 'Expired';
     case 'requires_reconciliation':
-      return 'Under Reconciliation';
+      return 'Under reconciliation';
     case 'rto_initiated':
-      return 'RTO Initiated';
+      return 'RTO initiated';
     case 'rto_received_qc_pending':
-      return 'RTO QC Pending';
+      return 'RTO QC pending';
     case 'rto_restocked':
-      return 'RTO Restocked';
+      return 'RTO restocked';
     case 'rto_damaged_writeoff':
-      return 'RTO Closed';
+      return 'RTO closed';
     case 'refunded':
       return 'Refunded';
   }
 }
 
-function getOrderStatusTone(status: OrderLifecycleStatus): 'nominal' | 'warning' | 'alert' | 'muted' {
-  if (status === 'confirmed' || status === 'packed' || status === 'dispatched' || status === 'delivered') {
-    return 'nominal';
+function getOrderStatusTextClass(status: OrderLifecycleStatus): string {
+  if (
+    status === 'confirmed' ||
+    status === 'packed' ||
+    status === 'dispatched' ||
+    status === 'delivered'
+  ) {
+    return 'text-[var(--action)]';
   }
   if (status === 'payment_pending' || status === 'requires_reconciliation') {
-    return 'warning';
+    return 'text-[#8a5a12]';
   }
   if (status === 'expired' || status === 'rto_initiated' || status === 'rto_damaged_writeoff') {
-    return 'alert';
+    return 'text-[#9b2c2c]';
   }
-  return 'muted';
+  return 'text-[var(--muted)]';
+}
+
+function getMilestoneStepIndex(status: OrderLifecycleStatus): number {
+  switch (status) {
+    case 'confirmed':
+      return 0;
+    case 'packed':
+      return 1;
+    case 'dispatched':
+      return 2;
+    case 'delivered':
+      return 3;
+    default:
+      return -1;
+  }
 }
 
 function isSafeHttpsUrl(raw: string | null | undefined): boolean {
@@ -81,14 +100,16 @@ export function CollectionDetailView({
   wishlistKeys,
   onNavigate,
   onQuickAdd,
+  onQuickView,
   onToggleWishlist,
 }: {
   slug: string;
   allProducts: SeedProduct[];
   wishlistKeys: Set<string>;
   onNavigate: (path: string) => void;
-  onQuickAdd: (product: SeedProduct) => void;
-  onToggleWishlist: (productIdOrSlug: string) => void;
+  onQuickAdd: (product: SeedProduct, variant?: SeedVariant) => void;
+  onQuickView?: (product: SeedProduct) => void;
+  onToggleWishlist: (productIdOrSlug: string, productTitle?: string) => void;
 }) {
   const [collection, setCollection] = useState<CatalogCollection | null>(null);
   const [allCollections, setAllCollections] = useState<CatalogCollection[]>([]);
@@ -118,12 +139,10 @@ export function CollectionDetailView({
   }, [slug]);
 
   useSeoHead({
-    title: collection
-      ? `${collection.title} | CHINTAMANI Curated Collection`
-      : 'Curated Collection | CHINTAMANI',
+    title: collection ? `${collection.title} | CHINTAMANI` : 'Collection | CHINTAMANI',
     description:
       collection?.description ??
-      'Explore active curated Indian sacred craft collections prepared by CHINTAMANI.',
+      'Explore active Indian brass and ritual object collections from CHINTAMANI.',
     canonicalPath: `/collections/${encodeURIComponent(slug)}`,
   });
 
@@ -135,195 +154,112 @@ export function CollectionDetailView({
 
   if (loading) {
     return (
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-12">
-        <div className="border border-[#DFD6C7] bg-white p-10 text-sm text-[#5A4F47]">
-          Loading curated collection...
-        </div>
+      <div className="wrap py-20 text-[16px] text-[var(--muted)]">
+        Loading collection...
       </div>
     );
   }
 
   if (!collection) {
     return (
-      <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 pt-12 space-y-6">
-        <div className="border border-[#DFD6C7] bg-white p-8 sm:p-10 space-y-4">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
-            Collection Unavailable
-          </p>
-          <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[#1C1714]">
-            This curated edit is not published
-          </h1>
-          <p className="text-sm leading-relaxed text-[#5A4F47]">
-            The collection <span className="font-mono text-xs text-[#1C1714]">/collections/{slug}</span>{' '}
-            is either archived, in draft, or does not exist. Explore our active collections or full
-            catalogue below.
-          </p>
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            <Button variant="primary" onClick={() => onNavigate('/shop')}>
-              Explore Full Catalogue
-            </Button>
-            {allCollections.slice(0, 2).map((col) => (
-              <Button
-                key={col.id}
-                variant="secondary"
-                onClick={() => onNavigate(`/collections/${col.slug}`)}
-              >
-                {col.title}
-              </Button>
-            ))}
-          </div>
+      <div className="wrap py-20 max-w-3xl space-y-5">
+        <h1 className="font-display text-[36px] text-[var(--ink)]">Collection not published</h1>
+        <p className="text-[16px] text-[var(--muted)]">
+          The collection <span className="font-mono text-[var(--ink)]">/collections/{slug}</span> is
+          archived or does not exist.
+        </p>
+        <div className="flex flex-wrap items-center gap-3 pt-2">
+          <LuxButton variant="primary" onClick={() => onNavigate('/shop')}>
+            Browse catalogue
+          </LuxButton>
+          {allCollections.slice(0, 2).map((col) => (
+            <LuxButton
+              key={col.id}
+              variant="secondary"
+              onClick={() => onNavigate(`/collections/${col.slug}`)}
+            >
+              {col.title}
+            </LuxButton>
+          ))}
         </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-10 space-y-10">
-      <div className="space-y-4 border-b border-[#DFD6C7] pb-8">
-        <button
-          type="button"
-          onClick={() => onNavigate('/shop')}
-          className="inline-flex items-center gap-1.5 text-xs font-medium text-[#5A4F47] hover:text-[#7C2D12] cursor-pointer"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Back to Full Catalogue</span>
-        </button>
+    <div className="bg-[var(--g-main)] py-[var(--padt)]">
+      <div className="wrap space-y-10">
+        <header className="space-y-5">
+          <button
+            type="button"
+            onClick={() => onNavigate('/shop')}
+            className="ts-link text-[14px] font-medium text-[var(--muted)] hover:text-[var(--ink)]"
+          >
+            <ArrowLeft className="h-4 w-4" />
+            <span>Catalogue</span>
+          </button>
 
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-          <div className="max-w-2xl space-y-2">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
-              Curated Sacred Craft Edit
-            </p>
-            <h1 className="font-display text-4xl sm:text-5xl font-semibold text-[#1C1714]">
-              {collection.title}
-            </h1>
-            <p className="text-sm sm:text-base leading-relaxed text-[#5A4F47]">
-              {collection.description}
+          <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+            <div className="max-w-2xl space-y-2">
+              <p className="text-[13px] font-medium text-[var(--muted)]">Curated collection</p>
+              <h1 className="font-display text-[36px] sm:text-[46px] font-normal leading-[1.08] tracking-[-0.025em] text-[var(--ink)]">
+                {collection.title}
+              </h1>
+              <p className="text-[16px] leading-[1.6] text-[var(--ink-soft)]">
+                {collection.description}
+              </p>
+            </div>
+            <p className="font-mono tabular-nums text-[14px] text-[var(--muted)] whitespace-nowrap">
+              {collectionProducts.length}{' '}
+              {collectionProducts.length === 1 ? 'edition' : 'editions'}
             </p>
           </div>
-          <StatusIndicator
-            tone="nominal"
-            label={`${collectionProducts.length} Active ${collectionProducts.length === 1 ? 'Piece' : 'Pieces'}`}
-          />
-        </div>
 
-        {allCollections.length > 1 && (
-          <div className="flex flex-wrap items-center gap-2 pt-2">
-            {allCollections.map((item) => {
-              const active = item.slug === collection.slug;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => onNavigate(`/collections/${item.slug}`)}
-                  className={`border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-                    active
-                      ? 'border-[#7C2D12] bg-[#7C2D12] text-[#FAF7F2]'
-                      : 'border-[#DFD6C7] bg-white text-[#3E352F] hover:border-[#9A6B2F]'
-                  }`}
-                >
-                  {item.title}
-                </button>
-              );
-            })}
+          {allCollections.length > 1 && (
+            <AnimatedGliderTabs
+              options={allCollections.map((item) => ({ id: item.slug, label: item.title }))}
+              value={collection.slug}
+              onChange={(nextSlug) => onNavigate(`/collections/${nextSlug}`)}
+              layoutGroupId="collection-switcher-tabs"
+              variant="underline"
+              ariaLabel="Switch collection"
+            />
+          )}
+        </header>
+
+        {collectionProducts.length === 0 ? (
+          <div className="ts-card p-12 text-center space-y-4">
+            <p className="font-display text-[26px] text-[var(--ink)]">
+              No active objects in this edit
+            </p>
+            <p className="text-[16px] text-[var(--muted)]">
+              Browse cast brass diyas, Rudraksha malas, and hammered puja thalis.
+            </p>
+            <LuxButton variant="secondary" onClick={() => onNavigate('/shop')}>
+              Browse catalogue
+            </LuxButton>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {collectionProducts.map((product) => (
+              <StorefrontProductCard
+                key={product.id}
+                product={product}
+                isWishlisted={wishlistKeys.has(product.id) || wishlistKeys.has(product.slug)}
+                onOpen={() => onNavigate(`/product/${product.slug}`)}
+                onQuickAdd={(variant) => onQuickAdd(product, variant)}
+                onQuickView={onQuickView ? () => onQuickView(product) : undefined}
+                onToggleWishlist={() => onToggleWishlist(product.slug, product.title)}
+              />
+            ))}
           </div>
         )}
       </div>
-
-      {collectionProducts.length === 0 ? (
-        <div className="border border-dashed border-[#C6B9A6] bg-white p-12 text-center space-y-3">
-          <p className="font-display text-2xl text-[#1C1714]">No active pieces in this edit yet</p>
-          <p className="text-sm text-[#5A4F47]">
-            Explore our complete catalogue of hand-cast brass diyas, Rudraksha malas, and puja thalis.
-          </p>
-          <Button variant="secondary" onClick={() => onNavigate('/shop')}>
-            Browse Shop All
-          </Button>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-7">
-          {collectionProducts.map((product) => {
-            const defaultVariant = product.variants[0];
-            const isBackorder = defaultVariant.stockState === 'backorderable';
-            const isWishlisted = wishlistKeys.has(product.id) || wishlistKeys.has(product.slug);
-
-            return (
-              <article
-                key={product.id}
-                className="group relative flex flex-col border border-[#DFD6C7] bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#9A6B2F]"
-              >
-                <div className="relative">
-                  <button
-                    type="button"
-                    onClick={() => onNavigate(`/product/${product.slug}`)}
-                    className="block w-full aspect-[4/3] bg-[#F3ECE1] overflow-hidden cursor-pointer"
-                  >
-                    <img
-                      src={product.image}
-                      alt={product.imageAlt}
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                    />
-                  </button>
-                  <button
-                    type="button"
-                    aria-label={
-                      isWishlisted
-                        ? `Remove ${product.title} from wishlist`
-                        : `Save ${product.title} to wishlist`
-                    }
-                    onClick={() => onToggleWishlist(product.slug)}
-                    className={`absolute right-2.5 top-2.5 flex h-8 w-8 items-center justify-center border bg-white/95 transition-colors cursor-pointer ${
-                      isWishlisted
-                        ? 'border-[#7C2D12] text-[#7C2D12]'
-                        : 'border-[#DFD6C7] text-[#5A4F47] hover:border-[#7C2D12] hover:text-[#7C2D12]'
-                    }`}
-                  >
-                    <Heart className={`h-3.5 w-3.5 ${isWishlisted ? 'fill-[#7C2D12]' : ''}`} />
-                  </button>
-                </div>
-
-                <div className="flex flex-1 flex-col p-5">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
-                      {product.categoryName}
-                    </span>
-                    <StatusIndicator
-                      tone={isBackorder ? 'warning' : 'nominal'}
-                      label={isBackorder ? 'Backorder' : 'In Stock'}
-                    />
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => onNavigate(`/product/${product.slug}`)}
-                    className="mt-2 text-left font-sans text-base font-semibold leading-snug text-[#1C1714] group-hover:text-[#7C2D12] transition-colors cursor-pointer"
-                  >
-                    {product.title}
-                  </button>
-
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#5A4F47] line-clamp-2">
-                    {product.materialSummary}
-                  </p>
-
-                  <div className="mt-auto pt-4 flex items-center justify-between gap-3 border-t border-[#E6DDD0]">
-                    <PriceDisplay minorPaise={defaultVariant.mrpMinor} />
-                    <button
-                      type="button"
-                      onClick={() => onQuickAdd(product)}
-                      className="text-xs font-semibold uppercase tracking-[0.12em] text-[#7C2D12] hover:underline cursor-pointer"
-                    >
-                      + Add
-                    </button>
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 }
+
+const MILESTONE_LABELS = ['Order confirmed', 'Packed in kraft', 'Courier dispatched', 'Delivered'];
 
 export function TrackOrderView({
   initialOrderNumber,
@@ -348,7 +284,7 @@ export function TrackOrderView({
   useSeoHead({
     title: 'Track Order & Download Invoice | CHINTAMANI',
     description:
-      'Check live dispatch status, Mon–Sat IST delivery estimates, courier tracking, and download your sequential CHINTAMANI invoice PDF.',
+      'Check dispatch status, Mon–Sat IST delivery windows, courier tracking, and download your CHINTAMANI invoice PDF.',
     canonicalPath: '/track',
   });
 
@@ -356,12 +292,12 @@ export function TrackOrderView({
     e.preventDefault();
     const trimmedOrder = orderNumber.trim().toUpperCase();
     if (!trimmedOrder) {
-      setError('Please enter your CHINTAMANI Order Number (e.g., CHM-2026-0001).');
+      setError('Enter your CHINTAMANI Order Number (e.g., CHM-2026-0001).');
       return;
     }
     if (!authToken && !guestAccessToken.trim()) {
       setError(
-        'Enter the Guest Access Token from your order confirmation, or sign in to your account to view your orders.',
+        'Enter the guest access token from your order confirmation, or sign in to view your orders.',
       );
       return;
     }
@@ -380,7 +316,7 @@ export function TrackOrderView({
       setError(
         err instanceof ApiClientError
           ? err.message
-          : 'Unable to locate this order. Please verify the order number and access token.',
+          : 'Unable to locate this order. Verify the order number and access token.',
       );
     } finally {
       setBusy(false);
@@ -404,256 +340,274 @@ export function TrackOrderView({
     }
   };
 
+  const milestoneIdx = order ? getMilestoneStepIndex(order.status) : -1;
+
   return (
-    <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 pt-10 space-y-8">
-      <div className="border-b border-[#DFD6C7] pb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-        <div className="max-w-2xl">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
-            Order Status &amp; Documents
-          </p>
-          <h1 className="mt-2 font-display text-4xl font-semibold text-[#1C1714]">
-            Track Your Order
-          </h1>
-          <p className="mt-2 text-sm leading-relaxed text-[#5A4F47]">
-            Inspect live Mon–Sat dispatch timelines, courier updates, and download your sequential
-            tax invoice or price-free gift packing slip.
-          </p>
-        </div>
-        {currentUser ? (
-          <Button variant="secondary" size="sm" onClick={() => onNavigate('/account')}>
-            View All Orders in Account
-          </Button>
-        ) : (
-          <Button variant="secondary" size="sm" onClick={onOpenAuthModal}>
-            Sign In to View History
-          </Button>
-        )}
-      </div>
-
-      {/* Lookup Form */}
-      <form
-        onSubmit={handleLookup}
-        className="border border-[#DFD6C7] bg-white p-6 sm:p-8 space-y-5"
-      >
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label
-              htmlFor="track-order-number"
-              className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#3E352F]"
-            >
-              Order Number
-            </label>
-            <input
-              id="track-order-number"
-              type="text"
-              value={orderNumber}
-              onChange={(e) => setOrderNumber(e.target.value.toUpperCase())}
-              placeholder="e.g. CHM-2026-0001"
-              className="w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3.5 py-2.5 font-mono text-sm uppercase text-[#1C1714] placeholder:normal-case placeholder:font-sans placeholder:text-[#786B60] focus:border-[#7C2D12] focus:bg-white focus:outline-none"
-            />
+    <div className="bg-[var(--g-main)] py-[var(--padt)]">
+      <div className="wrap max-w-4xl space-y-8">
+        <header className="border-b border-[var(--line)] pb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+          <div className="max-w-2xl space-y-2">
+            <p className="text-[13px] font-medium text-[var(--muted)]">
+              Dispatch and tax invoice lookup
+            </p>
+            <h1 className="font-display text-[36px] sm:text-[44px] font-normal leading-[1.08] tracking-[-0.025em] text-[var(--ink)]">
+              Track order and invoice
+            </h1>
+            <p className="text-[16px] leading-[1.6] text-[var(--ink-soft)]">
+              Check Mon–Sat Mumbai dispatch dates, courier handover, and download your GST tax
+              invoice or price-free gift slip.
+            </p>
           </div>
-
-          <div className="space-y-1.5">
-            <label
-              htmlFor="track-guest-token"
-              className="block text-xs font-semibold uppercase tracking-[0.14em] text-[#3E352F]"
-            >
-              Guest Access Token{' '}
-              {currentUser && (
-                <span className="font-normal normal-case text-[#2D5A3D]">(Optional — signed in)</span>
-              )}
-            </label>
-            <input
-              id="track-guest-token"
-              type="password"
-              value={guestAccessToken}
-              onChange={(e) => setGuestAccessToken(e.target.value)}
-              placeholder={
-                currentUser
-                  ? 'Leave blank for orders on your account'
-                  : 'Paste guest token from checkout confirmation'
-              }
-              className="w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3.5 py-2.5 font-mono text-sm text-[#1C1714] placeholder:font-sans placeholder:text-[#786B60] focus:border-[#7C2D12] focus:bg-white focus:outline-none"
-            />
-          </div>
-        </div>
-
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
-          <p className="inline-flex items-center gap-1.5 text-xs text-[#5A4F47]">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#2D5A3D] shrink-0" />
-            <span>Order details and invoices are strictly scoped to the verified owner or token holder.</span>
-          </p>
-          <Button type="submit" variant="primary" disabled={busy}>
-            <Search className="h-4 w-4" />
-            <span>{busy ? 'Checking Order...' : 'Lookup Order'}</span>
-          </Button>
-        </div>
-
-        {error && (
-          <div className="border border-[#DC2626] bg-[#FEF2F2] px-4 py-3 text-xs text-[#991B1B]">
-            {error}
-          </div>
-        )}
-      </form>
-
-      {/* Verified Order Summary */}
-      {order && (
-        <section className="border border-[#DFD6C7] bg-white p-6 sm:p-8 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 border-b border-[#E6DDD0] pb-5">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
-                {order.isGiftOrder ? 'Gift Order · Price-Free Packing Slip' : 'Verified CHINTAMANI Order'}
-              </p>
-              <h2 className="mt-1 font-display text-3xl font-semibold text-[#1C1714]">
-                {order.orderNumber}
-              </h2>
-              <p className="mt-1 text-xs text-[#5A4F47]">
-                Delivering to {order.shippingAddress.recipientName} &middot;{' '}
-                {order.shippingAddress.city}, {order.shippingAddress.stateCode}{' '}
-                {order.shippingAddress.pinCode}
-              </p>
-            </div>
-            <StatusIndicator
-              tone={getOrderStatusTone(order.status)}
-              label={formatOrderStatusLabel(order.status)}
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 border border-[#E6DDD0] bg-[#FAF7F2] p-4 text-xs">
-            <div className="space-y-1">
-              <p className="font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
-                Promised Dispatch (IST)
-              </p>
-              <p className="font-mono text-sm font-medium text-[#1C1714]">
-                {formatIstShortDate(order.estimatedDispatchDateIst)}
-              </p>
-            </div>
-            <div className="space-y-1">
-              <p className="font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
-                Est. Delivery Window
-              </p>
-              <p className="font-mono text-sm font-medium text-[#1C1714]">
-                {order.estimatedDeliveryStartIst && order.estimatedDeliveryEndIst
-                  ? `${formatIstShortDate(order.estimatedDeliveryStartIst)} – ${formatIstShortDate(order.estimatedDeliveryEndIst)}`
-                  : 'Mon–Sat Pan-India Courier'}
-              </p>
-            </div>
-            <div className="space-y-1">
-              <p className="font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
-                Order Total (INR)
-              </p>
-              <p className="font-mono tabular-nums text-sm font-semibold text-[#1C1714]">
-                {formatInrMinor(order.payableMinor)}
-              </p>
-            </div>
-          </div>
-
-          {/* Conditional Courier / AWB Tracking Section */}
-          {order.shareTrackingLink && (order.courierName || order.awbNumber || order.trackingUrl) ? (
-            <div className="border border-[#2D5A3D]/30 bg-[#F4F8F5] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-              <div className="flex items-start gap-2.5 text-xs">
-                <Truck className="h-4 w-4 text-[#2D5A3D] shrink-0 mt-0.5" />
-                <div className="space-y-0.5">
-                  <p className="font-semibold text-[#1C1714]">
-                    Courier Dispatched{order.courierName ? ` via ${order.courierName}` : ''}
-                  </p>
-                  {order.awbNumber && (
-                    <p className="text-[#3E352F]">
-                      AWB Reference:{' '}
-                      <span className="font-mono font-semibold text-[#1C1714]">
-                        {order.awbNumber}
-                      </span>
-                    </p>
-                  )}
-                </div>
-              </div>
-              {isSafeHttpsUrl(order.trackingUrl) && (
-                <a
-                  href={order.trackingUrl!}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 border border-[#2D5A3D] bg-white px-3.5 py-2 text-xs font-medium text-[#2D5A3D] hover:bg-[#2D5A3D] hover:text-white transition-colors"
-                >
-                  <span>Open Courier Tracking</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </a>
-              )}
-            </div>
+          {currentUser ? (
+            <LuxButton variant="secondary" size="sm" onClick={() => onNavigate('/account')}>
+              View account orders
+            </LuxButton>
           ) : (
-            <div className="border border-[#E6DDD0] bg-[#FAF7F2] px-4 py-3 text-xs text-[#5A4F47] flex items-center gap-2">
-              <Package className="h-4 w-4 text-[#9A6B2F] shrink-0" />
-              <span>
-                Whole-order protective packing in progress. Courier AWB tracking appears here once
-                handover is verified.
-              </span>
+            <LuxButton variant="secondary" size="sm" onClick={onOpenAuthModal}>
+              Sign in for order history
+            </LuxButton>
+          )}
+        </header>
+
+        <form onSubmit={handleLookup} className="ts-card p-6 sm:p-8 space-y-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label
+                htmlFor="track-order-number"
+                className="block text-[14px] font-medium text-[var(--ink)]"
+              >
+                Order number
+              </label>
+              <input
+                id="track-order-number"
+                type="text"
+                value={orderNumber}
+                onChange={(e) => setOrderNumber(e.target.value.toUpperCase())}
+                placeholder="e.g. CHM-2026-0001"
+                className="w-full min-h-[44px] rounded-[var(--r-btn)] border border-[var(--line-strong)] bg-[var(--g-main)] px-3.5 font-mono text-[15px] uppercase text-[var(--ink)] placeholder:normal-case placeholder:font-sans placeholder:text-[var(--muted)]"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <label
+                htmlFor="track-guest-token"
+                className="block text-[14px] font-medium text-[var(--ink)]"
+              >
+                Guest access token{' '}
+                {currentUser && (
+                  <span className="font-normal text-[var(--action)]">(optional)</span>
+                )}
+              </label>
+              <input
+                id="track-guest-token"
+                type="password"
+                value={guestAccessToken}
+                onChange={(e) => setGuestAccessToken(e.target.value)}
+                placeholder={
+                  currentUser
+                    ? 'Leave blank for orders on your account'
+                    : 'Paste guest token from checkout confirmation'
+                }
+                className="w-full min-h-[44px] rounded-[var(--r-btn)] border border-[var(--line-strong)] bg-[var(--g-main)] px-3.5 font-mono text-[15px] text-[var(--ink)] placeholder:font-sans placeholder:text-[var(--muted)]"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pt-1">
+            <p className="text-[14px] text-[var(--muted)]">
+              Order records and PDFs are scoped to the verified account or guest token.
+            </p>
+            <LuxButton type="submit" variant="primary" disabled={busy}>
+              <Search className="h-4 w-4" />
+              <span>{busy ? 'Checking...' : 'Look up order'}</span>
+            </LuxButton>
+          </div>
+
+          {error && (
+            <div className="rounded-[var(--r-md)] border border-[#9b2c2c]/35 bg-[#fef2f2] px-4 py-3 text-[14px] text-[#9b2c2c]">
+              {error}
             </div>
           )}
+        </form>
 
-          {/* Items Table */}
-          <div className="space-y-2.5">
-            <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#5A4F47]">
-              Items in Parcel ({order.items.length})
-            </h3>
-            <div className="divide-y divide-[#E6DDD0] border border-[#DFD6C7]">
-              {order.items.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between gap-4 px-4 py-3 text-xs"
-                >
-                  <div className="min-w-0">
-                    <p className="font-semibold text-[#1C1714]">{item.title}</p>
-                    <p className="text-[#5A4F47]">
-                      {item.variantLabel} &middot; SKU{' '}
-                      <span className="font-mono">{item.sku}</span> &middot; Qty{' '}
-                      <span className="font-mono">{item.quantity}</span>
-                    </p>
-                  </div>
-                  <span className="font-mono tabular-nums font-medium text-[#1C1714] shrink-0">
-                    {formatInrMinor(item.lineNetMinor)}
-                  </span>
+        {order && (
+          <section className="ts-card p-6 sm:p-8 space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 border-b border-[var(--line)] pb-5">
+              <div>
+                <h2 className="font-display text-[32px] font-normal text-[var(--ink)]">
+                  {order.orderNumber}
+                </h2>
+                <p className="mt-1 text-[14px] text-[var(--muted)]">
+                  Delivering to {order.shippingAddress.recipientName} · {order.shippingAddress.city},{' '}
+                  {order.shippingAddress.stateCode} {order.shippingAddress.pinCode}
+                  {order.isGiftOrder ? ' · Gift order' : ''}
+                </p>
+              </div>
+              <span
+                className={`font-mono text-[14px] font-medium ${getOrderStatusTextClass(order.status)}`}
+              >
+                {formatOrderStatusLabel(order.status)}
+              </span>
+            </div>
+
+            {milestoneIdx >= 0 && (
+              <div className="space-y-3 py-2">
+                <div className="relative h-[2px] w-full bg-[var(--line)]">
+                  <div
+                    className="h-full bg-[var(--accent)] transition-[width] duration-300"
+                    style={{ width: `${(milestoneIdx / (MILESTONE_LABELS.length - 1)) * 100}%` }}
+                  />
                 </div>
-              ))}
-            </div>
-          </div>
+                <div className="grid grid-cols-4 gap-2 text-[13px]">
+                  {MILESTONE_LABELS.map((label, idx) => {
+                    const done = idx <= milestoneIdx;
+                    return (
+                      <div key={label} className="space-y-1.5">
+                        <span
+                          className={`inline-flex h-6 w-6 rounded-[6px] items-center justify-center border font-mono text-[12px] ${
+                            done
+                              ? 'border-[var(--action)] bg-[var(--action)] text-white'
+                              : 'border-[var(--line-strong)] bg-[var(--card)] text-[var(--muted)]'
+                          }`}
+                        >
+                          {done ? <Check className="h-3.5 w-3.5" /> : idx + 1}
+                        </span>
+                        <p className={done ? 'font-medium text-[var(--ink)]' : 'text-[var(--muted)]'}>
+                          {label}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
 
-          {/* Private PDF Downloads */}
-          <div className="border-t border-[#E6DDD0] pt-5 space-y-3">
-            <div className="flex flex-wrap items-center gap-3">
-              {order.invoiceNumber && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => void handleDownloadPdf('invoice')}
-                >
-                  <FileDown className="h-3.5 w-3.5" />
-                  <span>Download Invoice ({order.invoiceNumber})</span>
-                </Button>
-              )}
-              {order.isGiftOrder && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => void handleDownloadPdf('gift_slip')}
-                >
-                  <Gift className="h-3.5 w-3.5" />
-                  <span>Download Price-Free Gift Slip</span>
-                </Button>
-              )}
-              {order.creditNoteNumber && (
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => void handleDownloadPdf('credit_note')}
-                >
-                  <FileDown className="h-3.5 w-3.5" />
-                  <span>Download Credit Note ({order.creditNoteNumber})</span>
-                </Button>
-              )}
+            <dl className="grid grid-cols-1 sm:grid-cols-3 gap-4 rounded-[var(--r-md)] border border-[var(--line)] bg-[var(--g-main)] p-4 text-[14px]">
+              <div className="space-y-1">
+                <dt className="text-[var(--muted)]">Promised dispatch (IST)</dt>
+                <dd className="font-mono text-[15px] font-medium text-[var(--ink)]">
+                  {formatIstShortDate(order.estimatedDispatchDateIst)}
+                </dd>
+              </div>
+              <div className="space-y-1">
+                <dt className="text-[var(--muted)]">Delivery window</dt>
+                <dd className="font-mono text-[15px] font-medium text-[var(--ink)]">
+                  {order.estimatedDeliveryStartIst && order.estimatedDeliveryEndIst
+                    ? `${formatIstShortDate(order.estimatedDeliveryStartIst)} – ${formatIstShortDate(order.estimatedDeliveryEndIst)}`
+                    : 'Mon–Sat pan-India courier'}
+                </dd>
+              </div>
+              <div className="space-y-1">
+                <dt className="text-[var(--muted)]">Order total (INR)</dt>
+                <dd className="font-mono tabular-nums text-[15px] font-medium text-[var(--ink)]">
+                  {formatInrMinor(order.payableMinor)}
+                </dd>
+              </div>
+            </dl>
+
+            {order.shareTrackingLink && (order.courierName || order.awbNumber || order.trackingUrl) ? (
+              <div className="rounded-[var(--r-md)] border border-[var(--action)]/30 bg-[#e5ede8] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div className="flex items-start gap-2.5 text-[14px]">
+                  <Truck className="h-4 w-4 text-[var(--action)] shrink-0 mt-0.5" />
+                  <div className="space-y-0.5">
+                    <p className="font-medium text-[var(--ink)]">
+                      Dispatched{order.courierName ? ` via ${order.courierName}` : ''}
+                    </p>
+                    {order.awbNumber && (
+                      <p className="text-[var(--ink-soft)]">
+                        AWB:{' '}
+                        <span className="font-mono font-medium text-[var(--ink)]">
+                          {order.awbNumber}
+                        </span>
+                      </p>
+                    )}
+                  </div>
+                </div>
+                {isSafeHttpsUrl(order.trackingUrl) && (
+                  <a
+                    href={order.trackingUrl!}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn btn--secondary btn--sm"
+                  >
+                    <span>Open courier tracking</span>
+                    <ExternalLink className="h-4 w-4" />
+                  </a>
+                )}
+              </div>
+            ) : (
+              <div className="rounded-[var(--r-md)] border border-[var(--line)] bg-[var(--g-main)] px-4 py-3.5 text-[14px] text-[var(--muted)] flex items-center gap-2.5">
+                <Package className="h-4 w-4 text-[var(--action)] shrink-0" />
+                <span>
+                  Protective kraft packing in progress. Courier tracking appears once handover is
+                  recorded.
+                </span>
+              </div>
+            )}
+
+            <div className="space-y-2.5">
+              <h3 className="text-[13px] font-medium text-[var(--muted)]">
+                Items in parcel ({order.items.length})
+              </h3>
+              <div className="divide-y divide-[var(--line)] rounded-[var(--r-md)] border border-[var(--line)]">
+                {order.items.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between gap-4 px-4 py-3.5 text-[14px]"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-medium text-[var(--ink)]">{item.title}</p>
+                      <p className="text-[var(--muted)]">
+                        {item.variantLabel} · SKU <span className="font-mono">{item.sku}</span> ·
+                        Qty <span className="font-mono">{item.quantity}</span>
+                      </p>
+                    </div>
+                    <span className="font-mono tabular-nums font-medium text-[var(--ink)] shrink-0">
+                      {formatInrMinor(item.lineNetMinor)}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
-            {pdfError && <p className="text-xs text-[#991B1B]">{pdfError}</p>}
-          </div>
-        </section>
-      )}
+
+            <div className="border-t border-[var(--line)] pt-5 space-y-3">
+              <div className="flex flex-wrap items-center gap-3">
+                {order.invoiceNumber && (
+                  <LuxButton
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void handleDownloadPdf('invoice')}
+                  >
+                    <FileDown className="h-4 w-4" />
+                    <span>Invoice ({order.invoiceNumber})</span>
+                  </LuxButton>
+                )}
+                {order.isGiftOrder && (
+                  <LuxButton
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void handleDownloadPdf('gift_slip')}
+                  >
+                    <Gift className="h-4 w-4" />
+                    <span>Price-free gift slip</span>
+                  </LuxButton>
+                )}
+                {order.creditNoteNumber && (
+                  <LuxButton
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => void handleDownloadPdf('credit_note')}
+                  >
+                    <FileDown className="h-4 w-4" />
+                    <span>Credit note ({order.creditNoteNumber})</span>
+                  </LuxButton>
+                )}
+              </div>
+              {pdfError && <p className="text-[14px] text-[#9b2c2c]">{pdfError}</p>}
+            </div>
+          </section>
+        )}
+      </div>
     </div>
   );
 }
@@ -672,38 +626,28 @@ export function NotFoundView({
   });
 
   return (
-    <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8 pt-16 pb-8">
-      <div className="border border-[#DFD6C7] bg-white p-8 sm:p-12 text-center space-y-6">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center border border-[#DFD6C7] bg-[#FAF7F2] text-[#9A6B2F]">
-          <Compass className="h-5 w-5" />
-        </div>
+    <div className="bg-[var(--g-main)] py-24">
+      <div className="wrap max-w-2xl ts-card p-8 sm:p-12 text-center space-y-6">
+        <p className="font-mono text-[14px] text-[var(--muted)]">404</p>
         <div className="space-y-2">
-          <p className="font-mono text-xs font-semibold uppercase tracking-[0.22em] text-[#9A6B2F]">
-            404 &middot; Page Not Found
-          </p>
-          <h1 className="font-display text-4xl font-semibold text-[#1C1714]">
-            This sanctuary path could not be found
-          </h1>
-          <p className="mx-auto max-w-lg text-sm leading-relaxed text-[#5A4F47]">
-            The address <span className="font-mono text-xs text-[#1C1714]">{path}</span> does not
-            correspond to an active CHINTAMANI page, product, or published journal edition.
+          <h1 className="font-display text-[36px] font-normal text-[var(--ink)]">Page not found</h1>
+          <p className="mx-auto max-w-md text-[16px] leading-[1.6] text-[var(--muted)]">
+            The address <span className="font-mono text-[var(--ink)]">{path}</span> does not match
+            an active object, collection, or journal note.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
-          <Button variant="primary" onClick={() => onNavigate('/shop')}>
-            <span>Explore Sacred Craft</span>
+          <LuxButton variant="primary" onClick={() => onNavigate('/shop')}>
+            <span>Browse catalogue</span>
             <ArrowRight className="h-4 w-4" />
-          </Button>
-          <Button variant="secondary" onClick={() => onNavigate('/track')}>
-            Track an Order
-          </Button>
-          <Button variant="secondary" onClick={() => onNavigate('/journal')}>
-            Read Journal
-          </Button>
-          <Button variant="ghost" onClick={() => onNavigate('/')}>
-            Return Home
-          </Button>
+          </LuxButton>
+          <LuxButton variant="secondary" onClick={() => onNavigate('/track')}>
+            Track order
+          </LuxButton>
+          <LuxButton variant="ghost" onClick={() => onNavigate('/')}>
+            Home
+          </LuxButton>
         </div>
       </div>
     </div>

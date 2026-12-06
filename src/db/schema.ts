@@ -65,6 +65,7 @@ export const users = pgTable(
   'users',
   {
     id: uuid('id').defaultRandom().primaryKey(),
+    firebaseUid: text('firebase_uid'),
     role: text('role').notNull().default('customer'), // 'customer' | 'owner_admin'
     name: text('name').notNull(),
     email: text('email'),
@@ -77,6 +78,7 @@ export const users = pgTable(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
+    uniqueIndex('uq_users_firebase_uid').on(table.firebaseUid),
     uniqueIndex('uq_users_email').on(table.email),
     uniqueIndex('uq_users_phone_e164').on(table.phoneE164),
     index('idx_users_role').on(table.role),

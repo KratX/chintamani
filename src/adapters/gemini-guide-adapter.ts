@@ -27,18 +27,28 @@ export interface GroundedGeminiOutput {
 }
 
 export class GeminiAdapterError extends Error {
+  public readonly code:
+    | 'AI_NOT_CONFIGURED'
+    | 'AI_PERMISSION_DENIED'
+    | 'AI_QUOTA_EXHAUSTED'
+    | 'AI_MODEL_NOT_FOUND'
+    | 'AI_UPSTREAM_ERROR';
+  public readonly httpStatus: number;
+
   constructor(
-    public readonly code:
+    code:
       | 'AI_NOT_CONFIGURED'
       | 'AI_PERMISSION_DENIED'
       | 'AI_QUOTA_EXHAUSTED'
       | 'AI_MODEL_NOT_FOUND'
       | 'AI_UPSTREAM_ERROR',
-    public readonly httpStatus: number,
+    httpStatus: number,
     message: string,
   ) {
     super(message);
     this.name = 'GeminiAdapterError';
+    this.code = code;
+    this.httpStatus = httpStatus;
   }
 }
 

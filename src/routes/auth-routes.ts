@@ -33,6 +33,10 @@ const loginSchema = z.object({
   password: z.string().min(1, 'Password is required.').max(128),
 });
 
+const firebaseGoogleSchema = z.object({
+  idToken: z.string().trim().min(20, 'Valid Google sign-in token is required.'),
+});
+
 const adminBootstrapSchema = z.object({
   name: z.string().trim().min(2, 'Enter owner name.').max(80),
   email: z.string().trim().email('Enter a valid private owner email.'),
@@ -163,6 +167,28 @@ export function createAuthRouter(authService: AuthService, dal: CustomerDataAcce
     try {
       const body = otpVerifySchema.parse(req.body);
       const result = await authService.verifyPhoneOtp(body, getRequestMeta(req));
+      sendSuccess(
+        res,
+        200,
+        {
+          token: result.token,
+          user: result.user,
+          mfaRequired: result.mfaRequired,
+          mfaVerified: result.mfaVerified,
+          expiresAt: result.session.expiresAt.toISOString(),
+        },
+        req.correlationId ?? 'unknown',
+      );
+    } catch (err) {
+      handleRouteError(err, req, res);
+    }
+  });
+
+  // --- Customer Google Sign-In via Firebase Auth ID Token ---
+  router.post('/auth/google/firebase', async (req, res) => {
+    try {
+      const body = firebaseGoogleSchema.parse(req.body);
+      const result = await authService.loginWithFirebaseGoogle(body.idToken, getRequestMeta(req));
       sendSuccess(
         res,
         200,

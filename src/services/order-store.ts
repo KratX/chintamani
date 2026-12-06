@@ -29,14 +29,21 @@ import type { CommerceStore, CartSummaryDto } from './commerce-store.ts';
 import type { ShippingStore, ServiceabilityResultDto } from './shipping-store.ts';
 
 export class OrderServiceError extends Error {
+  public readonly statusCode: number;
+  public readonly code: ApiErrorCode;
+  public readonly details?: Record<string, unknown>;
+
   constructor(
-    public readonly statusCode: number,
-    public readonly code: ApiErrorCode,
+    statusCode: number,
+    code: ApiErrorCode,
     message: string,
-    public readonly details?: Record<string, unknown>,
+    details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'OrderServiceError';
+    this.statusCode = statusCode;
+    this.code = code;
+    this.details = details;
   }
 }
 
@@ -336,18 +343,28 @@ export class OrderStore {
   private creditNoteSeq = 0;
   private gstProfile: GstStoreProfileDto;
 
-  constructor(
-    private readonly deps: {
-      catalogStore: CatalogStore;
-      commerceStore: CommerceStore;
-      shippingStore: ShippingStore;
-      paymentGateway: PaymentGateway;
-      qstashScheduler: QStashReconciliationScheduler;
-      smsProvider: SmsProvider;
-      eventPipeline?: EventPipelineStore;
-      quoteSigningSecret?: string;
-    },
-  ) {
+  private readonly deps: {
+    catalogStore: CatalogStore;
+    commerceStore: CommerceStore;
+    shippingStore: ShippingStore;
+    paymentGateway: PaymentGateway;
+    qstashScheduler: QStashReconciliationScheduler;
+    smsProvider: SmsProvider;
+    eventPipeline?: EventPipelineStore;
+    quoteSigningSecret?: string;
+  };
+
+  constructor(deps: {
+    catalogStore: CatalogStore;
+    commerceStore: CommerceStore;
+    shippingStore: ShippingStore;
+    paymentGateway: PaymentGateway;
+    qstashScheduler: QStashReconciliationScheduler;
+    smsProvider: SmsProvider;
+    eventPipeline?: EventPipelineStore;
+    quoteSigningSecret?: string;
+  }) {
+    this.deps = deps;
     this.quoteSigningSecret =
       deps.quoteSigningSecret && deps.quoteSigningSecret.trim().length >= 16
         ? deps.quoteSigningSecret.trim()

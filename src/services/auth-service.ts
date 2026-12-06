@@ -20,17 +20,26 @@ import {
 } from '../lib/crypto-auth.ts';
 import type { ApiErrorCode } from '../lib/api-response.ts';
 import type { AppEnv } from '../lib/env.ts';
+import { adminAuth } from '../lib/firebase-admin.ts';
+import firebaseConfig from '../../firebase-applet-config.json' with { type: 'json' };
 import type { AuthStore, UserRecord, UserRole } from './auth-store.ts';
 
 export class AuthServiceError extends Error {
+  public readonly statusCode: number;
+  public readonly code: ApiErrorCode;
+  public readonly details?: Record<string, unknown>;
+
   constructor(
-    public readonly statusCode: number,
-    public readonly code: ApiErrorCode,
+    statusCode: number,
+    code: ApiErrorCode,
     message: string,
-    public readonly details?: Record<string, unknown>,
+    details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'AuthServiceError';
+    this.statusCode = statusCode;
+    this.code = code;
+    this.details = details;
   }
 }
 
@@ -389,11 +398,71 @@ export class AuthService {
   }
 
   getGoogleOAuthStatus() {
-    const configured = Boolean(this.env.GOOGLE_CLIENT_ID && this.env.GOOGLE_CLIENT_SECRET);
+    const firebaseConfigured = Boolean(
+      firebaseConfig.projectId &&
+        firebaseConfig.projectId !== 'remixed-project-id' &&
+        firebaseConfig.apiKey,
+    );
+    const configured =
+      firebaseConfigured || Boolean(this.env.GOOGLE_CLIENT_ID && this.env.GOOGLE_CLIENT_SECRET);
     return {
       configured,
-      callbackPath: '/api/v1/auth/google/callback',
+      provider: firebaseConfigured ? 'firebase_google' : 'oauth_legacy',
+      callbackPath: '/api/v1/auth/google/firebase',
     };
+  }
+
+  async loginWithFirebaseGoogle(idToken: string, meta: RequestMeta) {
+    const rateCheck = await this.rateLimiter.consume(`login:google:${meta.ipAddress}`, 20, 900);
+    if (!rateCheck.allowed) {
+      throw new AuthServiceError(
+        429,
+        'RATE_LIMITED',
+        'Too many Google sign-in attempts. Please wait a few minutes and try again.',
+        { retryAfterSeconds: rateCheck.retryAfterSeconds },
+      );
+    }
+
+    let decoded;
+    try {
+      decoded = await adminAuth.verifyIdToken(idToken);
+    } catch {
+      throw new AuthServiceError(
+        401,
+        'INVALID_CREDENTIALS',
+        'Google sign-in token could not be verified. Please try again.',
+      );
+    }
+
+    const email = decoded.email ? normalizeEmail(decoded.email) : null;
+    const displayName =
+      (typeof decoded.name === 'string' && decoded.name.trim().length >= 2
+        ? decoded.name.trim()
+        : email?.split('@')[0]) ?? 'CHINTAMANI Patron';
+
+    const user = await this.store.upsertFirebaseUser({
+      uid: decoded.uid,
+      email,
+      name: displayName,
+      emailVerified: Boolean(decoded.email_verified),
+    });
+
+    if (user.status !== 'active') {
+      throw new AuthServiceError(403, 'FORBIDDEN', 'This account is currently inactive.');
+    }
+
+    await this.store.linkProviderAccount({
+      userId: user.id,
+      providerId: 'google',
+      providerAccountId: decoded.uid,
+    });
+
+    return this.issueSession({
+      user,
+      mfaVerifiedAt: null,
+      reauthenticatedAt: this.now(),
+      meta,
+    });
   }
 
   // ==========================================================================

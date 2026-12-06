@@ -25,14 +25,21 @@ import {
 import type { CatalogStore } from './catalog-store.ts';
 
 export class CmsSeoServiceError extends Error {
+  public readonly statusCode: number;
+  public readonly code: ApiErrorCode;
+  public readonly details?: Record<string, unknown>;
+
   constructor(
-    public readonly statusCode: number,
-    public readonly code: ApiErrorCode,
+    statusCode: number,
+    code: ApiErrorCode,
     message: string,
-    public readonly details?: Record<string, unknown>,
+    details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = 'CmsSeoServiceError';
+    this.statusCode = statusCode;
+    this.code = code;
+    this.details = details;
   }
 }
 
@@ -120,12 +127,16 @@ export class CmsSeoStore {
   private readonly redirects = new Map<string, SeoRedirectDto>();
   private homepage: HomepageConfigDto;
 
-  constructor(
-    private readonly deps: {
-      catalogStore: CatalogStore;
-      env?: AppEnv;
-    },
-  ) {
+  private readonly deps: {
+    catalogStore: CatalogStore;
+    env?: AppEnv;
+  };
+
+  constructor(deps: {
+    catalogStore: CatalogStore;
+    env?: AppEnv;
+  }) {
+    this.deps = deps;
     const nowIso = new Date().toISOString();
     this.homepage = {
       id: 'default',

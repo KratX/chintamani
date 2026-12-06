@@ -29,6 +29,13 @@ interface ArchiveManifest {
   updatedAt: string;
 }
 
+function formatArchiveSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) {
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
 export function DownloadsView({ onNavigate }: { onNavigate: (path: string) => void }) {
   const [manifest, setManifest] = useState<ArchiveManifest | null>(null);
   const [fullManifest, setFullManifest] = useState<ArchiveManifest | null>(null);
@@ -76,17 +83,17 @@ export function DownloadsView({ onNavigate }: { onNavigate: (path: string) => vo
       <main className="mx-auto max-w-4xl px-6 py-12 space-y-6">
         <div className="border-b border-[#DFD6C7] pb-5">
           <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
-            Local Repository Sync &middot; All 12 Stages Complete
+            Google Cloud Run + Cloud SQL Deployment Ready
           </p>
           <h1 className="mt-2 font-display text-3xl md:text-4xl font-semibold text-[#1C1714]">
             Project, Patch &amp; Blueprint Downloads
           </h1>
           <p className="mt-2 text-sm text-[#5A4F47]">
-            Download either the complete 12-stage repository snapshot or only the latest delta patch — accessible directly without admin sign-in.
+            Download the complete deployment-ready repository (including all 44 studio product images, GSAP storefront, Dockerfile, Cloud Build config, and Cloud Run deploy script) or the latest delta patch.
           </p>
         </div>
 
-        {/* Complete 12-Stage Full Project Snapshot */}
+        {/* Complete Deployment-Ready Full Project Snapshot */}
         <section className="border border-[#DFD6C7] bg-white p-6">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-start gap-4">
@@ -95,15 +102,15 @@ export function DownloadsView({ onNavigate }: { onNavigate: (path: string) => vo
               </div>
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#2D5A3D]">
-                  {fullManifest?.label ?? 'Complete 12-Stage Production Codebase'}
+                  {fullManifest?.label ?? 'Complete Cloud Run + Cloud SQL Production Codebase'}
                 </p>
                 <p className="mt-0.5 text-base font-semibold text-[#1C1714] font-mono">
                   {FULL_ZIP_FILENAME}
                 </p>
                 <p className="mt-1 text-xs text-[#5A4F47]">
                   {fullManifest
-                    ? `${fullManifest.fileCount} files · ${Math.max(1, Math.round(fullManifest.bytes / 1024))} KB`
-                    : 'Full repository snapshot (Stages 1-12 + Dockerfile + README)'}
+                    ? `${fullManifest.fileCount} files · ${formatArchiveSize(fullManifest.bytes)}`
+                    : 'Full repository snapshot (Stages 1-12 + 44 Product Images + Cloud Run + Cloud SQL)'}
                   {fullManifest?.sha256 ? ` · SHA-256 ${fullManifest.sha256.slice(0, 12)}` : ''}
                 </p>
               </div>
@@ -140,7 +147,7 @@ export function DownloadsView({ onNavigate }: { onNavigate: (path: string) => vo
                 </p>
                 <p className="mt-1 text-xs text-[#5A4F47]">
                   {manifest
-                    ? `${manifest.fileCount} changed files · ${Math.max(1, Math.round(manifest.bytes / 1024))} KB`
+                    ? `${manifest.fileCount} changed files · ${formatArchiveSize(manifest.bytes)}`
                     : 'Changed & affected files only'}{' '}
                   &middot; Extract over your existing repo root
                 </p>

@@ -23,12 +23,14 @@ export const KAFKA_TOPICS = [
 export type KafkaTopicName = (typeof KAFKA_TOPICS)[number];
 
 export class PiiLeakBlockedError extends Error {
-  constructor(
-    public readonly violationPath: string,
-    public readonly reason: string,
-  ) {
+  public readonly violationPath: string;
+  public readonly reason: string;
+
+  constructor(violationPath: string, reason: string) {
     super(`Zero-PII Kafka guard blocked payload at "${violationPath}": ${reason}`);
     this.name = 'PiiLeakBlockedError';
+    this.violationPath = violationPath;
+    this.reason = reason;
   }
 }
 
