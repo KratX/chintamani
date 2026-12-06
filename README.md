@@ -2,7 +2,7 @@
 
 **Editorial D2C e-commerce platform and operations suite for Indian sacred craft and devotional essentials.**
 
-[Live Storefront](https://chintamani-811122524184.asia-south1.run.app/)
+[Live Storefront](https://chintamani.ai.studio)
 
 Chintamani showcases **44 uniquely photographed studio pieces** across sand-cast Moradabad brass oil lamps, hand-knotted 108-bead Rudraksha malas, hammered puja thalis, and engraved copper pendants. Built around transparent craftsmanship—every object lists exact gram weights, material disclosures, and tax-inclusive INR pricing—it pairs a scroll-choreographed editorial storefront with a full-stack Indian commerce backend and MFA-protected Owner Admin Console.
 
