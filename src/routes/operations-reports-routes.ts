@@ -176,7 +176,7 @@ export function createOperationsReportsRouter(params: {
   router.get(
     '/admin/reports/exports/:id/download',
     noStore,
-    ...ownerOnly,
+    requireOwnerAdmin({ requireMfa: true, allowDemoViewer: false }),
     async (req: Request, res: Response) => {
       try {
         const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;

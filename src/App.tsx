@@ -60,6 +60,10 @@ export default function App() {
   const [authModalOpen, setAuthModalOpen] = useState(false);
   const guestTokenRef = useRef<string | null>(null);
 
+  const isDemoViewer = authUser?.role === 'demo_viewer';
+  const storefrontAuthToken = isDemoViewer ? null : authToken;
+  const storefrontAuthUser = isDemoViewer ? null : authUser;
+
   const [wishlistProductKeys, setWishlistProductKeys] = useState<Set<string>>(() => new Set());
 
   const applyCartSnapshot = useCallback((next: CartSummaryDto) => {
@@ -71,16 +75,16 @@ export default function App() {
 
   const refreshCart = useCallback(() => {
     void commerceApi
-      .getCart({ token: authToken, guestToken: guestTokenRef.current })
+      .getCart({ token: storefrontAuthToken, guestToken: guestTokenRef.current })
       .then((res) => applyCartSnapshot(res))
       .catch(() => undefined);
-  }, [authToken, applyCartSnapshot]);
+  }, [storefrontAuthToken, applyCartSnapshot]);
 
   // Load initial persistent server cart (guest or customer)
   useEffect(() => {
     let active = true;
     commerceApi
-      .getCart({ token: authToken, guestToken: guestTokenRef.current })
+      .getCart({ token: storefrontAuthToken, guestToken: guestTokenRef.current })
       .then((res) => {
         if (active) applyCartSnapshot(res);
       })
@@ -88,17 +92,17 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [authToken, applyCartSnapshot]);
+  }, [storefrontAuthToken, applyCartSnapshot]);
 
-  // Load wishlist when signed in
+  // Load wishlist when signed in as a customer/owner (skip for read-only demo_viewer)
   useEffect(() => {
-    if (!authToken) {
+    if (!storefrontAuthToken) {
       setWishlistProductKeys(new Set());
       return;
     }
     let active = true;
     commerceApi
-      .listWishlist(authToken)
+      .listWishlist(storefrontAuthToken)
       .then((res) => {
         if (!active) return;
         const keys = new Set<string>();
@@ -112,7 +116,7 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, [authToken]);
+  }, [storefrontAuthToken]);
 
   useEffect(() => {
     const handlePopState = () => {
@@ -167,7 +171,7 @@ export default function App() {
     (product: SeedProduct, variant: SeedVariant, quantity: number) => {
       void commerceApi
         .addCartItem(
-          { token: authToken, guestToken: guestTokenRef.current },
+          { token: storefrontAuthToken, guestToken: guestTokenRef.current },
           {
             itemType: 'variant',
             variantId: variant.id,
@@ -184,14 +188,14 @@ export default function App() {
           setBagOpen(true);
         });
     },
-    [authToken, applyCartSnapshot],
+    [storefrontAuthToken, applyCartSnapshot],
   );
 
   const handleAddBundleToBag = useCallback(
     (bundleId: string) => {
       void commerceApi
         .addCartItem(
-          { token: authToken, guestToken: guestTokenRef.current },
+          { token: storefrontAuthToken, guestToken: guestTokenRef.current },
           { itemType: 'bundle', bundleId, quantity: 1 },
         )
         .then((nextCart) => {
@@ -200,14 +204,14 @@ export default function App() {
         })
         .catch(() => undefined);
     },
-    [authToken, applyCartSnapshot],
+    [storefrontAuthToken, applyCartSnapshot],
   );
 
   const handleAddSkuToBag = useCallback(
     (sku: string, variantId?: string) => {
       void commerceApi
         .addCartItem(
-          { token: authToken, guestToken: guestTokenRef.current },
+          { token: storefrontAuthToken, guestToken: guestTokenRef.current },
           { itemType: 'variant', variantId, sku, quantity: 1 },
         )
         .then((nextCart) => {
@@ -216,7 +220,7 @@ export default function App() {
         })
         .catch(() => undefined);
     },
-    [authToken, applyCartSnapshot],
+    [storefrontAuthToken, applyCartSnapshot],
   );
 
   const handleUpdateBagQty = useCallback(
@@ -226,45 +230,45 @@ export default function App() {
       const nextQty = Math.max(0, currentLine.quantity + delta);
       void commerceApi
         .updateCartItemQuantity(
-          { token: authToken, guestToken: guestTokenRef.current },
+          { token: storefrontAuthToken, guestToken: guestTokenRef.current },
           cartItemId,
           nextQty,
         )
         .then(applyCartSnapshot)
         .catch(() => undefined);
     },
-    [authToken, cart, applyCartSnapshot],
+    [storefrontAuthToken, cart, applyCartSnapshot],
   );
 
   const handleRemoveBagItem = useCallback(
     (cartItemId: string) => {
       void commerceApi
-        .removeCartItem({ token: authToken, guestToken: guestTokenRef.current }, cartItemId)
+        .removeCartItem({ token: storefrontAuthToken, guestToken: guestTokenRef.current }, cartItemId)
         .then(applyCartSnapshot)
         .catch(() => undefined);
     },
-    [authToken, applyCartSnapshot],
+    [storefrontAuthToken, applyCartSnapshot],
   );
 
   const handleApplyCoupon = useCallback(
     async (code: string | null) => {
       const next = await commerceApi.applyCoupon(
-        { token: authToken, guestToken: guestTokenRef.current },
+        { token: storefrontAuthToken, guestToken: guestTokenRef.current },
         code,
       );
       applyCartSnapshot(next);
     },
-    [authToken, applyCartSnapshot],
+    [storefrontAuthToken, applyCartSnapshot],
   );
 
   const handleToggleWishlist = useCallback(
     (productIdOrSlug: string) => {
-      if (!authToken || !authUser) {
+      if (!storefrontAuthToken || !storefrontAuthUser) {
         setAuthModalOpen(true);
         return;
       }
       void commerceApi
-        .toggleWishlist(authToken, productIdOrSlug)
+        .toggleWishlist(storefrontAuthToken, productIdOrSlug)
         .then((res) => {
           const keys = new Set<string>();
           for (const item of res.items) {
@@ -275,7 +279,7 @@ export default function App() {
         })
         .catch(() => undefined);
     },
-    [authToken, authUser],
+    [storefrontAuthToken, storefrontAuthUser],
   );
 
   const bagItems = mapCartToBagLines(cart);
@@ -310,8 +314,8 @@ export default function App() {
       <>
         <CheckoutView
           cart={cart}
-          authToken={authToken}
-          authUser={authUser}
+          authToken={storefrontAuthToken}
+          authUser={storefrontAuthUser}
           guestCartToken={guestTokenRef.current}
           onOpenAuthModal={() => setAuthModalOpen(true)}
           onOrderCompleted={refreshCart}
@@ -330,8 +334,8 @@ export default function App() {
     return (
       <>
         <AccountView
-          token={authToken}
-          user={authUser}
+          token={storefrontAuthToken}
+          user={storefrontAuthUser}
           onOpenAuthModal={() => setAuthModalOpen(true)}
           onSignOut={handleSignOut}
           onUserUpdated={handleUserUpdated}
@@ -357,8 +361,8 @@ export default function App() {
         cart={cart}
         bagItems={bagItems}
         bagOpen={bagOpen}
-        authToken={authToken}
-        currentUser={authUser}
+        authToken={storefrontAuthToken}
+        currentUser={storefrontAuthUser}
         wishlistKeys={wishlistProductKeys}
         onOpenAuthModal={() => setAuthModalOpen(true)}
         onSetBagOpen={setBagOpen}

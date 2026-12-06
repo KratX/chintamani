@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowUpRight,
+  Eye,
   LogOut,
   Menu,
   Search,
@@ -57,6 +58,7 @@ export function AdminShell({
   const [sidebarQuery, setSidebarQuery] = useState('');
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const [securityOverview, setSecurityOverview] = useState<AdminSecurityOverviewDto | null>(null);
+  const isDemoViewer = ownerUser.role === 'demo_viewer';
 
   useEffect(() => {
     let active = true;
@@ -105,7 +107,7 @@ export function AdminShell({
             CHINTAMANI
           </span>
           <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-[#5A4F47]">
-            Owner Console
+            {isDemoViewer ? 'Read-Only Preview' : 'Owner Console'}
           </span>
         </button>
         <button
@@ -177,21 +179,25 @@ export function AdminShell({
       <div className="border-t border-[#DFD6C7] bg-[#FAF7F2] px-4 py-3 text-xs text-[#5A4F47] space-y-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 font-medium text-[#1C1714] min-w-0">
-            <Shield className="h-3.5 w-3.5 text-[#2D5A3D] shrink-0" />
+            {isDemoViewer ? (
+              <Eye className="h-3.5 w-3.5 text-[#9A6B2F] shrink-0" />
+            ) : (
+              <Shield className="h-3.5 w-3.5 text-[#2D5A3D] shrink-0" />
+            )}
             <span className="truncate">{ownerUser.name}</span>
           </div>
           <button
             type="button"
             onClick={() => void onSignOut()}
-            title="Sign out of Owner Admin"
+            title={isDemoViewer ? 'Exit Read-Only Demo' : 'Sign out of Owner Admin'}
             className="inline-flex items-center gap-1 text-[11px] font-medium text-[#7C2D12] hover:underline shrink-0 cursor-pointer"
           >
             <LogOut className="h-3 w-3" />
-            <span>Lock</span>
+            <span>{isDemoViewer ? 'Exit Demo' : 'Lock'}</span>
           </button>
         </div>
-        <p className="text-[11px] text-[#2D5A3D] font-medium">
-          Owner RBAC &middot; TOTP MFA Verified
+        <p className={`text-[11px] font-medium ${isDemoViewer ? 'text-[#9A6B2F]' : 'text-[#2D5A3D]'}`}>
+          {isDemoViewer ? 'Read-Only Demo · Writes Blocked' : 'Owner RBAC · TOTP MFA Verified'}
         </p>
       </div>
     </div>
@@ -250,6 +256,31 @@ export function AdminShell({
         </header>
 
         <main className="flex-1 px-5 py-7 lg:px-8 max-w-6xl w-full mx-auto space-y-6">
+          {isDemoViewer && (
+            <div
+              role="status"
+              className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border border-[#DFD6C7] border-l-2 border-l-[#9A6B2F] bg-white px-4 py-3 text-xs text-[#3E352F]"
+            >
+              <div className="flex items-start gap-2.5 flex-1 min-w-0">
+                <Eye className="mt-0.5 h-4 w-4 text-[#9A6B2F] shrink-0" />
+                <p className="leading-relaxed">
+                  <strong className="font-semibold text-[#1C1714]">
+                    Portfolio Demo Mode (Read-Only)
+                  </strong>
+                  {' — '}
+                  Browse all commerce &amp; operations dashboards live. Creating, editing, or deleting records is blocked on the server and requires Owner Admin MFA sign-in.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void onSignOut()}
+                className="self-start sm:self-center shrink-0 border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7C2D12] hover:border-[#7C2D12] hover:bg-white cursor-pointer"
+              >
+                Owner Sign In
+              </button>
+            </div>
+          )}
+
           {activeModule.slug === 'overview' ? (
             <AdminOverviewWorkspace
               authToken={authToken}

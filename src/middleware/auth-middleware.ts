@@ -102,15 +102,27 @@ export function requireAuthenticated(req: Request, res: Response, next: NextFunc
     );
     return;
   }
+  if (req.authContext.role === 'demo_viewer') {
+    sendError(
+      res,
+      403,
+      'FORBIDDEN',
+      'Portfolio Demo Mode is limited to read-only Admin Console views.',
+      req.correlationId ?? 'unknown',
+    );
+    return;
+  }
   next();
 }
 
 export function requireOwnerAdmin(options: {
   requireMfa?: boolean;
   requireRecentReauth?: boolean;
+  allowDemoViewer?: boolean;
 } = {}) {
   const requireMfa = options.requireMfa ?? true;
   const requireRecentReauth = options.requireRecentReauth ?? false;
+  const allowDemoViewer = options.allowDemoViewer ?? true;
 
   return (req: Request, res: Response, next: NextFunction): void => {
     const ctx = req.authContext;
@@ -120,6 +132,23 @@ export function requireOwnerAdmin(options: {
         401,
         'UNAUTHENTICATED',
         'Owner Admin sign-in required.',
+        req.correlationId ?? 'unknown',
+      );
+      return;
+    }
+
+    if (ctx.role === 'demo_viewer') {
+      const method = req.method.toUpperCase();
+      const isReadOnlyMethod = method === 'GET' || method === 'HEAD';
+      if (allowDemoViewer && requireMfa && !requireRecentReauth && isReadOnlyMethod) {
+        next();
+        return;
+      }
+      sendError(
+        res,
+        403,
+        'FORBIDDEN',
+        'Portfolio Demo Mode is read-only. Sign in as Owner Admin with authenticator MFA to make changes.',
         req.correlationId ?? 'unknown',
       );
       return;

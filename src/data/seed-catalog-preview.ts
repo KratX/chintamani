@@ -1,6 +1,6 @@
 import heroSanctuaryImg from '../assets/images/gallery_hero_sanctuary_1796360250054.jpg';
 import heroDarkRitualImg from '../assets/images/hero_dark_brass_ritual_1796378584991.jpg';
-import editorialHeroMultiplyImg from '../assets/images/editorial_hero_multiply_1796389546798.jpg';
+import editorialHeroMultiplyImg from '../assets/images/hero_chintamani_brass_still_life_1796533005837.jpg';
 import editorialStripRevealImg from '../assets/images/editorial_strip_reveal_1796389555783.jpg';
 import editorialNotesStillImg from '../assets/images/editorial_notes_still_1796389552801.jpg';
 import rudrakshaMalaImg from '../assets/images/object_rudraksha_japa_mala_1796360253681.jpg';

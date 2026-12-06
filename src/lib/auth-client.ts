@@ -7,7 +7,7 @@
 
 export interface AuthSessionUser {
   id: string;
-  role: 'customer' | 'owner_admin';
+  role: 'customer' | 'owner_admin' | 'demo_viewer';
   name: string;
   email: string | null;
   phoneE164: string | null;
@@ -231,6 +231,22 @@ export const authApi = {
       expiresAt: string;
       mfaSetup?: MfaSetupPayload;
     }>('/api/v1/auth/admin/login', { method: 'POST', body: input }),
+
+  startAdminDemo: () =>
+    apiRequest<{
+      token: string;
+      user: {
+        id: string;
+        role: 'demo_viewer';
+        name: string;
+        email: string | null;
+        phoneE164: string | null;
+      };
+      mfaRequired: boolean;
+      mfaVerified: boolean;
+      readOnly: boolean;
+      expiresAt: string;
+    }>('/api/v1/auth/admin/demo-session', { method: 'POST' }),
 
   verifyOwnerMfa: (token: string, input: { totpCode?: string; recoveryCode?: string }) =>
     apiRequest<{

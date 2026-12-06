@@ -8,7 +8,6 @@ import {
 import {
   computeScrollProgress,
   computeStageProgress,
-  computeWordmarkFontSize,
 } from '../../lib/editorial-choreography.ts';
 import { SplitWords } from '../editorial/EditorialMotion.tsx';
 import { EditorialDiptychSection } from './EditorialDiptychSection.tsx';
@@ -142,8 +141,6 @@ export function HomePageView({
     };
   }, []);
 
-  const wordmarkFontSize = computeWordmarkFontSize(HOUSE_NAME.length);
-
   const scrollToStatement = () => {
     const target = document.getElementById('house-statement');
     if (target) {
@@ -154,7 +151,7 @@ export function HomePageView({
   return (
     <div className="bg-[var(--plaster)] text-[var(--black)]">
       {/* ====================================================================
-          PINNED STAGE 1 (300svh) — MULTIPLY-BLENDED PHOTOGRAPHIC HERO
+          PINNED STAGE 1 (300svh) — ARCHITECTURAL PHOTOGRAPHIC HERO
           ==================================================================== */}
       <section
         ref={stage1Ref}
@@ -164,7 +161,17 @@ export function HomePageView({
         style={{ '--p': '0' } as CSSProperties}
       >
         <div className="ed-stage-hero__pin">
-          {/* Poster Type Block: Caveat Brush pink overline (Script Moment 1) + Bodoni 600 Wordmark */}
+          {/* Architectural Still-Life Photograph anchored cleanly along the lower horizon */}
+          <img
+            src={EDITORIAL_HERO_MULTIPLY_IMAGE}
+            alt="Two lit unlacquered cast solid brass pedestal oil lamps, a hand-hammered antique brass vessel, and a coiled natural five-mukhi Rudraksha mala resting on a warm limestone plinth against sunlit ivory plaster"
+            loading="eager"
+            fetchPriority="high"
+            referrerPolicy="no-referrer"
+            className="ed-hero-photo"
+          />
+
+          {/* Poster Type Block seated cleanly in the serene sunlit upper plaster space */}
           <div className="ed-hero-type">
             <p
               data-rev="in"
@@ -173,24 +180,10 @@ export function HomePageView({
             >
               Cast in Moradabad, weighed by hand
             </p>
-            <h1
-              className="ed-hero-wordmark"
-              style={{ fontSize: wordmarkFontSize }}
-            >
+            <h1 className="ed-hero-wordmark">
               {HOUSE_NAME}
             </h1>
           </div>
-
-          {/* High-key Still-Life Photograph in mix-blend-mode: multiply
-              so the Bodoni letterforms read as printed directly into the vessels & plaster */}
-          <img
-            src={EDITORIAL_HERO_MULTIPLY_IMAGE}
-            alt="Sculptural unlacquered solid brass oil lamps, hammered brass vessel, and coiled natural Rudraksha mala resting on sunlit pale plaster"
-            loading="eager"
-            fetchPriority="high"
-            referrerPolicy="no-referrer"
-            className="ed-hero-photo"
-          />
 
           {/* Three darker mono straps pinned across the base (darker navy ink so they never wash out) */}
           <div className="ed-hero-straps">

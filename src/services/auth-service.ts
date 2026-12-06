@@ -43,10 +43,12 @@ export class AuthServiceError extends Error {
   }
 }
 
+export type SessionRole = UserRole | 'demo_viewer';
+
 export interface AuthContext {
   sessionId: string;
   userId: string;
-  role: UserRole;
+  role: SessionRole;
   name: string;
   email: string | null;
   phoneE164: string | null;
@@ -65,10 +67,18 @@ export interface RequestMeta {
 
 const CUSTOMER_SESSION_TTL_MS = 14 * 24 * 60 * 60 * 1000; // 14 days
 const OWNER_SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 hours
+const DEMO_VIEWER_SESSION_TTL_MS = 2 * 60 * 60 * 1000; // 2 hours
+const MAX_DEMO_VIEWER_SESSIONS = 500;
 const OTP_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const OTP_RESEND_COOLDOWN_MS = 60 * 1000; // 60 seconds
 const OTP_MAX_ATTEMPTS = 5;
 export const OWNER_REAUTH_WINDOW_MS = 15 * 60 * 1000; // 15-minute step-up window
+
+interface DemoViewerSession {
+  sessionId: string;
+  tokenHash: string;
+  expiresAt: Date;
+}
 
 export interface AuthServiceOptions {
   store: AuthStore;
@@ -84,6 +94,7 @@ export class AuthService {
   private readonly smsProvider: SmsProvider;
   private readonly env: AppEnv;
   private readonly now: () => Date;
+  private readonly demoSessions = new Map<string, DemoViewerSession>();
 
   constructor(options: AuthServiceOptions) {
     this.store = options.store;
@@ -848,6 +859,61 @@ export class AuthService {
     };
   }
 
+  /**
+   * Issues an ephemeral, strictly read-only portfolio viewer session for exploring the
+   * Owner Admin Console without exposing credentials or allowing any state mutations.
+   */
+  async createDemoViewerSession(meta: RequestMeta) {
+    const limit = await this.rateLimiter.consume(`admin-demo:${meta.ipAddress}`, 30, 60);
+    if (!limit.allowed) {
+      throw new AuthServiceError(
+        429,
+        'RATE_LIMITED',
+        'Too many demo preview requests. Please wait a moment and try again.',
+        { retryAfterSeconds: limit.retryAfterSeconds },
+      );
+    }
+
+    const now = this.now();
+    // Prune expired entries first, then enforce a strict upper bound on in-memory sessions
+    for (const [key, entry] of this.demoSessions.entries()) {
+      if (entry.expiresAt.getTime() <= now.getTime()) {
+        this.demoSessions.delete(key);
+      }
+    }
+    while (this.demoSessions.size >= MAX_DEMO_VIEWER_SESSIONS) {
+      const oldestKey = this.demoSessions.keys().next().value;
+      if (!oldestKey) break;
+      this.demoSessions.delete(oldestKey);
+    }
+
+    const rawToken = generateOpaqueToken();
+    const tokenHash = hashToken(rawToken);
+    const sessionId = `demo_${tokenHash.slice(0, 16)}`;
+    const expiresAt = new Date(now.getTime() + DEMO_VIEWER_SESSION_TTL_MS);
+
+    this.demoSessions.set(tokenHash, {
+      sessionId,
+      tokenHash,
+      expiresAt,
+    });
+
+    return {
+      token: rawToken,
+      user: {
+        id: 'portfolio-demo-viewer',
+        role: 'demo_viewer' as const,
+        name: 'Portfolio Reviewer',
+        email: null,
+        phoneE164: null,
+      },
+      mfaRequired: false,
+      mfaVerified: false,
+      readOnly: true,
+      expiresAt,
+    };
+  }
+
   // ==========================================================================
   // 4. Session Resolution & Revocation
   // ==========================================================================
@@ -855,6 +921,28 @@ export class AuthService {
   async resolveSession(rawBearerToken: string): Promise<AuthContext | null> {
     if (!rawBearerToken || rawBearerToken.trim().length < 16) return null;
     const tokenHash = hashToken(rawBearerToken.trim());
+
+    const demoSession = this.demoSessions.get(tokenHash);
+    if (demoSession) {
+      if (demoSession.expiresAt.getTime() <= this.now().getTime()) {
+        this.demoSessions.delete(tokenHash);
+        return null;
+      }
+      return {
+        sessionId: demoSession.sessionId,
+        userId: 'portfolio-demo-viewer',
+        role: 'demo_viewer',
+        name: 'Portfolio Reviewer',
+        email: null,
+        phoneE164: null,
+        mfaRequired: false,
+        mfaVerified: false,
+        mfaVerifiedAt: null,
+        reauthenticatedAt: null,
+        expiresAt: demoSession.expiresAt,
+      };
+    }
+
     const session = await this.store.findActiveSessionByTokenHash(tokenHash, this.now());
     if (!session) return null;
 
@@ -878,7 +966,11 @@ export class AuthService {
 
   async logoutSession(rawBearerToken: string, authContext?: AuthContext | null, meta?: RequestMeta) {
     if (rawBearerToken) {
-      await this.store.revokeSessionByTokenHash(hashToken(rawBearerToken));
+      const tokenHash = hashToken(rawBearerToken);
+      if (this.demoSessions.delete(tokenHash)) {
+        return;
+      }
+      await this.store.revokeSessionByTokenHash(tokenHash);
     }
     if (authContext?.role === 'owner_admin') {
       await this.store.appendAuditEvent({

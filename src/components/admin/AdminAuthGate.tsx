@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, Check, Copy, KeyRound, Lock, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Check, Copy, Eye, KeyRound, Lock, ShieldCheck } from 'lucide-react';
 import {
   ApiClientError,
   authApi,
@@ -27,6 +27,7 @@ export function AdminAuthGate({
   const [status, setStatus] = useState<AdminAuthStatus | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [demoBusy, setDemoBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // Bootstrap / Login form
@@ -56,12 +57,38 @@ export function AdminAuthGate({
     void loadStatus();
   }, [loadStatus]);
 
-  // Unlocked when signed in as verified owner_admin!
-  if (token && user && user.role === 'owner_admin' && user.mfaVerified) {
+  // Unlocked when signed in as verified owner_admin or read-only demo_viewer!
+  if (
+    token &&
+    user &&
+    ((user.role === 'owner_admin' && user.mfaVerified) || user.role === 'demo_viewer')
+  ) {
     return <>{children}</>;
   }
 
   const isMfaPending = Boolean(token && user && user.role === 'owner_admin' && !user.mfaVerified);
+
+  const handleStartDemo = async () => {
+    setErrorMsg(null);
+    setDemoBusy(true);
+    try {
+      const res = await authApi.startAdminDemo();
+      onSessionChange(res.token, {
+        ...res.user,
+        mfaRequired: res.mfaRequired,
+        mfaVerified: res.mfaVerified,
+        expiresAt: res.expiresAt,
+      });
+    } catch (err) {
+      setErrorMsg(
+        err instanceof ApiClientError
+          ? err.message
+          : 'Unable to start read-only demo session.',
+      );
+    } finally {
+      setDemoBusy(false);
+    }
+  };
 
   const handleBootstrap = async (e: FormEvent) => {
     e.preventDefault();
@@ -165,6 +192,34 @@ export function AdminAuthGate({
 
       <main className="flex-1 flex items-center justify-center px-4 py-10">
         <div className="w-full max-w-lg border border-[#DFD6C7] bg-white p-7 sm:p-9 space-y-6">
+          {!loadingStatus && !isMfaPending && (
+            <div className="border border-[#DFD6C7] bg-[#FAF7F2] p-4 sm:p-5 space-y-3">
+              <div className="space-y-1">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9A6B2F]">
+                  Portfolio Preview &middot; No Login Required
+                </p>
+                <p className="text-xs leading-relaxed text-[#3E352F]">
+                  Inspect all 20 CHINTAMANI commerce, GST, logistics, and audit dashboards live in read-only mode. Server-side RBAC blocks all edits and deletions.
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                size="md"
+                className="w-full"
+                disabled={demoBusy || busy}
+                onClick={() => void handleStartDemo()}
+              >
+                <Eye className="h-4 w-4" />
+                <span>
+                  {demoBusy
+                    ? 'Opening Read-Only Demo...'
+                    : 'Explore Admin Console (Read-Only Demo)'}
+                </span>
+              </Button>
+            </div>
+          )}
+
           {loadingStatus ? (
             <p className="text-sm text-[#5A4F47]">Checking Owner Admin security state...</p>
           ) : isMfaPending ? (

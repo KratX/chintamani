@@ -208,11 +208,22 @@ export function createSupportReviewRouter(deps: {
       }
 
       try {
+        const actorRole = req.authContext!.role;
+        if (actorRole === 'demo_viewer') {
+          sendError(
+            res,
+            403,
+            'FORBIDDEN',
+            'Portfolio Demo Mode is read-only.',
+            req.correlationId ?? 'unknown',
+          );
+          return;
+        }
         const result = deps.supportReviewStore.uploadPrivateAttachment({
           ticketNumber: String(req.params.ticketNumber ?? ''),
           actor: {
             userId: req.authContext!.userId,
-            role: req.authContext!.role,
+            role: actorRole,
           },
           filename: parsed.data.filename,
           mimeType: parsed.data.mimeType,
@@ -235,7 +246,18 @@ export function createSupportReviewRouter(deps: {
     requireAuthenticated,
     (req: Request, res: Response) => {
       try {
-        if (req.authContext!.role === 'owner_admin' && !req.authContext!.mfaVerified) {
+        const actorRole = req.authContext!.role;
+        if (actorRole === 'demo_viewer') {
+          sendError(
+            res,
+            403,
+            'FORBIDDEN',
+            'Portfolio Demo Mode cannot access private customer evidence photos.',
+            req.correlationId ?? 'unknown',
+          );
+          return;
+        }
+        if (actorRole === 'owner_admin' && !req.authContext!.mfaVerified) {
           sendError(
             res,
             403,
@@ -250,7 +272,7 @@ export function createSupportReviewRouter(deps: {
           attachmentId: String(req.params.attachmentId ?? ''),
           actor: {
             userId: req.authContext!.userId,
-            role: req.authContext!.role,
+            role: actorRole,
           },
         });
         res.setHeader('Content-Type', file.mimeType);

@@ -37,6 +37,13 @@ export class CustomerDataAccessLayer {
     if (!ctx) {
       throw new AuthServiceError(401, 'UNAUTHENTICATED', 'Please sign in to access your account.');
     }
+    if (ctx.role === 'demo_viewer') {
+      throw new AuthServiceError(
+        403,
+        'FORBIDDEN',
+        'Portfolio Demo Mode is limited to read-only Admin Console views.',
+      );
+    }
   }
 
   private assertVerifiedOwnerAdmin(ctx: AuthContext | null): asserts ctx is AuthContext {
@@ -175,6 +182,33 @@ export class CustomerDataAccessLayer {
   }
 
   async getAdminSecurityOverview(ctx: AuthContext | null, auditLimit = 25) {
+    if (ctx?.role === 'demo_viewer') {
+      const recentAuditEvents = await this.store.listRecentAuditEvents(Math.min(auditLimit, 15));
+      return {
+        owner: {
+          id: 'owner-protected',
+          name: 'CHINTAMANI Owner (Protected)',
+          email: null,
+          mfaVerifiedAt: null,
+          reauthenticatedAt: null,
+        },
+        mfa: {
+          enabled: true,
+          remainingRecoveryCodes: 0,
+        },
+        storeBackend: this.store.backend,
+        recentAuditEvents: recentAuditEvents.map((evt) => ({
+          id: evt.id,
+          actorType: evt.actorType,
+          action: evt.action,
+          targetType: evt.targetType,
+          targetId: evt.targetId,
+          reason: evt.reason,
+          createdAt: evt.createdAt.toISOString(),
+        })),
+      };
+    }
+
     this.assertVerifiedOwnerAdmin(ctx);
     const [mfaConfig, recentAuditEvents] = await Promise.all([
       this.store.getAdminMfaConfig(ctx.userId),

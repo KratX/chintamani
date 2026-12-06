@@ -278,6 +278,27 @@ export function createAuthRouter(authService: AuthService, dal: CustomerDataAcce
     }
   });
 
+  router.post('/auth/admin/demo-session', async (req, res) => {
+    try {
+      const result = await authService.createDemoViewerSession(getRequestMeta(req));
+      sendSuccess(
+        res,
+        200,
+        {
+          token: result.token,
+          user: result.user,
+          mfaRequired: result.mfaRequired,
+          mfaVerified: result.mfaVerified,
+          readOnly: result.readOnly,
+          expiresAt: result.expiresAt.toISOString(),
+        },
+        req.correlationId ?? 'unknown',
+      );
+    } catch (err) {
+      handleRouteError(err, req, res);
+    }
+  });
+
   router.post('/auth/admin/bootstrap', async (req, res) => {
     try {
       const body = adminBootstrapSchema.parse(req.body);
