@@ -4,17 +4,22 @@
 
 [Live Storefront](https://chintamani.ai.studio)
 
-Chintamani showcases **44 uniquely photographed studio pieces** across sand-cast Moradabad brass oil lamps, hand-knotted 108-bead Rudraksha malas, hammered puja thalis, and engraved copper pendants. Built around transparent craftsmanship—every object lists exact gram weights, material disclosures, and tax-inclusive INR pricing—it pairs a scroll-choreographed editorial storefront with a full-stack Indian commerce backend and MFA-protected Owner Admin Console.
+Chintamani showcases **64 active works** across sand-cast Moradabad brass oil lamps (led by the signature **Royal Brass Elephant Diya**), hand-knotted 108-bead Rudraksha malas, hammered puja thalis, and engraved copper pendants. Built around transparent craftsmanship—every object lists exact gram weights, material disclosures, and tax-inclusive INR pricing—it pairs a newly redesigned editorial storefront with a grounded **Ask Chintamani** AI craft concierge, a full-stack Indian commerce backend, and a redesigned Owner Admin Console with read-only showcase preview mode.
 
 ---
 
 ## Highlights
 
 ### Editorial Storefront
-- **Split-Stage Editorial Showcase & Foundry Lookbook (`/`, `/shop`)**: Powered by GSAP (`ScrollTrigger` + `Flip`) with directional curtain image reveals, smooth scrubbed parallax, category filtering, search, in-stock filtering, and live `Editorial` / `Compact` grid morphing.
-- **44-Item Curated Catalogue**: 4 active craft families (*Brass Diya*, *Rudraksha Mala*, *Puja Thali Set*, *Hindu Amulet*), paired ritual bundles, variant weight/size selectors, quick-view drawer, and dedicated product detail pages.
-- **Craft & Care Guide**: Grounded shopping and care guide backed by catalogue specifications and material care notes.
-- **Editorial Journal & Policies**: Versioned journal articles, legal metrology disclosures, shipping policies, and dynamic XML sitemap + `robots.txt`.
+- **Redesigned Landing Page & Foundry Lookbook (`/`, `/shop`)**: Warm parchment & espresso design system (**Playfair Display** + **Outfit** + tabular **IBM Plex Mono**) featuring the hero **Royal Brass Elephant Diya** spotlight with live variant gram-weight switching, four-workshop stacked crossfade tabs, interactive 6-collection hairline ledger, custom accessible sort listbox, `Editorial` / `Compact` view toggle, and `⌘K` offline command search across all products, collections, and journal essays.
+- **64-Item Curated Catalogue**: 4 active craft families (*Brass Diya*, *Rudraksha Mala*, *Puja Thali Set*, *Hindu Amulet* — 16 pieces each), **6 curated collections**, **3 paired ritual bundles**, variant weight/size selectors, quick-view modal, and dedicated product detail pages.
+- **Ask Chintamani — Grounded AI Craft Concierge**: Floating bottom-right chat pill (and inline **Ask craft guide** trigger on product pages) opening a multi-turn slide-over concierge powered by **`gemini-3.5-flash-lite`** (`@google/genai`) with:
+  - True multi-turn conversation memory (last 6 PII-redacted turns, including shown items for accurate follow-ups)
+  - Ambient page awareness (`Viewing: <product or collection>` pill and collection-scoped grounding)
+  - Contextual product cards (`0` cards for greetings/dispatch/policy/same-page lookups, `1` card for a specific other product, `1–3` cards only for browsing/gifting recommendations)
+  - Progressive typewriter reveal, **Stop / Retry** (`AbortController`), Copy & Helpful/Not helpful actions, auto-growing pill composer (`Enter` to send, `Shift+Enter` for newline), scroll-locked drawer, and `sessionStorage` tab persistence
+  - Automatic catalogue-search fallback when `GEMINI_API_KEY` or `AI_ENABLED` is paused/capped, plus prompt-injection guards, strict active-catalogue ID grounding, and zero medical/superstition claims
+- **Editorial Journal & Policies**: **6 published journal notes** (plus legal metrology disclosures, shipping policies, and dynamic XML sitemap + `robots.txt`).
 
 ### Indian D2C Commerce Engine
 - **Exact Integer-Paise INR Accounting**: All prices, discounts, shipping fees, COD fees, and GST breakdowns are computed in integer paise to prevent floating-point rounding drift.
@@ -23,8 +28,8 @@ Chintamani showcases **44 uniquely photographed studio pieces** across sand-cast
 - **Inventory & Reconciliation**: Double-entry inventory ledger, cart reservations, FIFO backorder queues, and late-capture UPI reconciliation.
 
 ### Owner Admin Console (`/admin`)
-- **Single-Owner RBAC + TOTP MFA**: One-time first-run owner claim that locks permanently, protected by authenticator app TOTP + recovery codes and immutable audit logs.
-- **Full Operations Suite**: Manage catalogue, bundles, collections, inventory, promotions, PIN shipping zones, holiday calendars, orders, COD/RTO QC, payments reconciliation, gated GST invoicing, support tickets with private evidence uploads, verified-purchase review moderation, CMS/SEO redirects, and formula-safe CSV accounting exports.
+- **Single-Owner RBAC + TOTP MFA + Read-Only Demo Preview**: One-time first-run owner claim protected by authenticator app TOTP + recovery codes and immutable audit logs, plus a one-click **Open read-only preview** seeded in development with live showcase orders, promotions, support tickets, and verified reviews tied to the real 64-item catalogue.
+- **20 Plain-English Operations Modules**: Manage catalogue, bundles, collections, inventory, promotions, PIN shipping zones, holiday calendars, orders, COD/RTO QC, payments reconciliation, gated GST invoicing, support tickets with private evidence uploads, verified-purchase review moderation, CMS/SEO redirects, AI governance & kill-switch (`/admin/ai-console`), and formula-safe CSV accounting exports.
 
 ---
 
@@ -32,12 +37,12 @@ Chintamani showcases **44 uniquely photographed studio pieces** across sand-cast
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend** | React 19, TypeScript, Vite, Tailwind CSS v4, Lucide Icons |
+| **Frontend** | React 19, TypeScript, Vite, Tailwind CSS v4, Lucide Icons, Playfair Display, Outfit, IBM Plex Mono |
 | **Motion** | GSAP (`ScrollTrigger`, `Flip`), Motion |
 | **Backend** | Node.js 22 (native TypeScript), Express, Zod, Helmet, Pino |
 | **Database & ORM** | PostgreSQL (Google Cloud SQL), Drizzle ORM, `pg` connection pooling |
 | **Auth & Security** | Firebase Authentication (Google Sign-In), TOTP MFA, ownership-scoped DAL |
-| **Cloud & Integrations** | Google Cloud Run, Cloud Build, Secret Manager, Upstash Redis & QStash, ImageKit, Backblaze B2, Gemini API |
+| **Cloud & Integrations** | Google Cloud Run, Cloud Build, Secret Manager, Upstash Redis & QStash, ImageKit, Backblaze B2, Gemini API (`gemini-3.5-flash-lite`) |
 
 ---
 
@@ -48,12 +53,12 @@ Chintamani showcases **44 uniquely photographed studio pieces** across sand-cast
 ├── server.ts                   # Express server, API mounting, security headers & SPA serving
 ├── src/
 │   ├── adapters/               # Payment gateway, SMS, rate limiter, Kafka/QStash, media & AI adapters
-│   ├── assets/images/          # 45 studio product & editorial photographs
+│   ├── assets/images/          # 59 studio product & editorial photographs
 │   ├── components/
-│   │   ├── storefront/         # Editorial homepage, Foundry Lookbook (/shop), PDP, checkout & modals
-│   │   └── admin/              # MFA-gated Owner Admin Console workspaces
+│   │   ├── storefront/         # Landing page, Foundry Lookbook (/shop), PDP, AI concierge drawer & checkout
+│   │   └── admin/              # MFA-gated Owner Admin Console workspaces (20 modules)
 │   ├── dal/                    # Ownership-scoped Data Access Layer (IDOR protection)
-│   ├── data/                   # Seeded catalogue, India Post PIN directory & curated copy
+│   ├── data/                   # 64-item catalogue, 6 collections, 6 journal notes, showcase seed & PIN directory
 │   ├── db/                     # Drizzle PostgreSQL schema (58 tables), pool & drizzle.config.ts
 │   ├── domain/                 # Pure domain logic (INR pricing, IST calendar, GST, CSV sanitization)
 │   ├── lib/                    # Environment validation, Firebase client/admin, crypto & logging
@@ -84,9 +89,19 @@ pnpm run dev
 ```
 
 The app starts on `http://localhost:3000`:
-- `/` — Editorial storefront
-- `/shop` — Foundry Lookbook (44 weighed pieces)
-- `/admin` — Private Owner Admin Console (first visit claims the single owner account and sets up TOTP MFA)
+- `/` — Editorial storefront (new landing page featuring the **Royal Brass Elephant Diya**)
+- `/shop` — Foundry Lookbook (64 weighed pieces)
+- `/collections/:slug` — 6 curated collections (e.g., *Deepawali & Evening Light*, *Temple Fauna & Heritage Motifs*)
+- `/journal` — 6 published craft essays
+- `/admin` — Owner Admin Console (first visit claims the single owner account with TOTP MFA, or click **Open read-only preview** in development)
+
+To activate live **Ask Chintamani** Gemini replies locally (instead of the automatic catalogue-search fallback), set these in your local `.env` (never commit `.env`):
+
+```env
+GEMINI_API_KEY=your-gemini-api-key
+AI_ENABLED=true
+AI_DAILY_BUDGET_MINOR=10000
+```
 
 ### Verification Scripts
 
