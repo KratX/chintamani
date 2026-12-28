@@ -129,13 +129,13 @@ export function AdminHolidaysWorkspace({ authToken, onSelectModule }: AdminHolid
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#DFD6C7] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#E3D8C8] pb-5">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
-            Operations &middot; Dispatch Calendar
+          <p className="text-[12.5px] font-normal text-[#8B5E2A]">
+            Operations
           </p>
-          <h1 className="mt-1.5 font-display text-3xl font-semibold text-[#1C1714]">
-            Mon–Sat Dispatch Schedule &amp; Holiday Calendar
+          <h1 className="mt-1.5 font-display text-[32px] font-normal leading-[1.1] tracking-[-0.02em] text-[#211811]">
+            Dispatch calendar
           </h1>
         </div>
         <div className="flex items-center gap-2.5">
@@ -149,12 +149,12 @@ export function AdminHolidaysWorkspace({ authToken, onSelectModule }: AdminHolid
       </div>
 
       {errorMsg && (
-        <div className="border-l-2 border-[#991B1B] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]">
+        <div className="border-l-2 border-[#8F3426] bg-[#FBF1EE] px-4 py-3 text-sm text-[#8F3426]">
           {errorMsg}
         </div>
       )}
       {noticeMsg && (
-        <div className="border-l-2 border-[#2D5A3D] bg-[#F2F7F4] px-4 py-3 text-sm text-[#2D5A3D]">
+        <div className="border-l-2 border-[#2D5A3D] bg-[#EEF4EF] px-4 py-3 text-sm text-[#2D523A]">
           {noticeMsg}
         </div>
       )}
@@ -163,18 +163,18 @@ export function AdminHolidaysWorkspace({ authToken, onSelectModule }: AdminHolid
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <form
           onSubmit={handleSaveConfig}
-          className="lg:col-span-2 border border-[#DFD6C7] bg-white p-5 space-y-4"
+          className="lg:col-span-2 rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] p-5 space-y-4"
         >
-          <div className="flex items-center gap-2 border-b border-[#E6DDD0] pb-3">
-            <Clock className="h-4 w-4 text-[#7C2D12]" />
-            <h2 className="text-sm font-semibold text-[#1C1714]">
+          <div className="flex items-center gap-2 border-b border-[#EAE0D3] pb-3">
+            <Clock className="h-4 w-4 text-[#211811]" />
+            <h2 className="text-sm font-semibold text-[#211811]">
               Working Cutoff &amp; Origin Warehouse Settings
             </h2>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+              <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                 Daily Cutoff (IST Hour)
               </label>
               <input
@@ -184,12 +184,12 @@ export function AdminHolidaysWorkspace({ authToken, onSelectModule }: AdminHolid
                 required
                 value={cutoffHourIst}
                 onChange={(e) => setCutoffHourIst(e.target.value)}
-                className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-sm font-mono"
+                className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-sm font-mono"
               />
-              <p className="mt-1 text-[11px] text-[#5A4F47]">Default 14 (2:00 PM IST)</p>
+              <p className="mt-1 text-[11px] text-[#6E5F4E]">Default 14 (2:00 PM IST)</p>
             </div>
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+              <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                 Processing Working Days
               </label>
               <input
@@ -199,12 +199,12 @@ export function AdminHolidaysWorkspace({ authToken, onSelectModule }: AdminHolid
                 required
                 value={processingWorkingDays}
                 onChange={(e) => setProcessingWorkingDays(e.target.value)}
-                className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-sm font-mono"
+                className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-sm font-mono"
               />
-              <p className="mt-1 text-[11px] text-[#5A4F47]">Mon–Sat excluding holidays</p>
+              <p className="mt-1 text-[11px] text-[#6E5F4E]">Mon–Sat excluding holidays</p>
             </div>
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+              <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                 Origin PIN Code
               </label>
               <input
@@ -213,11 +213,11 @@ export function AdminHolidaysWorkspace({ authToken, onSelectModule }: AdminHolid
                 maxLength={6}
                 value={originPinCode}
                 onChange={(e) => setOriginPinCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-sm font-mono"
+                className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-sm font-mono"
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+              <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                 Origin City
               </label>
               <input
@@ -225,11 +225,11 @@ export function AdminHolidaysWorkspace({ authToken, onSelectModule }: AdminHolid
                 required
                 value={originCity}
                 onChange={(e) => setOriginCity(e.target.value)}
-                className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-sm"
+                className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-sm"
               />
             </div>
             <div>
-              <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+              <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                 Origin State Code
               </label>
               <input
@@ -238,7 +238,7 @@ export function AdminHolidaysWorkspace({ authToken, onSelectModule }: AdminHolid
                 maxLength={2}
                 value={originStateCode}
                 onChange={(e) => setOriginStateCode(e.target.value.toUpperCase().slice(0, 2))}
-                className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-sm font-mono uppercase"
+                className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-sm font-mono uppercase"
               />
             </div>
           </div>
@@ -250,28 +250,28 @@ export function AdminHolidaysWorkspace({ authToken, onSelectModule }: AdminHolid
           </div>
         </form>
 
-        <section className="border border-[#DFD6C7] bg-white p-5 space-y-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9A6B2F]">
+        <section className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] p-5 space-y-3">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#8B5E2A]">
             Live PDP Promise Preview
           </p>
-          <p className="font-display text-2xl font-semibold text-[#1C1714]">
+          <p className="font-display text-2xl font-semibold text-[#211811]">
             {nextPreview
               ? formatIstShortDate(nextPreview.dispatch.estimatedDispatchDateIst)
               : '—'}
           </p>
-          <p className="text-xs text-[#5A4F47] leading-relaxed">
+          <p className="text-xs text-[#6E5F4E] leading-relaxed">
             An in-stock order placed right now rolls through{' '}
-            <strong className="text-[#1C1714]">
+            <strong className="text-[#211811]">
               {config?.processingWorkingDays ?? 2} Mon–Sat working day(s)
             </strong>{' '}
             (skipping Sundays &amp; active holidays) with a{' '}
-            <strong className="font-mono text-[#1C1714]">
+            <strong className="font-mono text-[#211811]">
               {String(config?.cutoffHourIst ?? 14).padStart(2, '0')}:00 IST
             </strong>{' '}
             cutoff.
           </p>
           {nextPreview && (
-            <div className="border-t border-[#E6DDD0] pt-3 text-xs space-y-1 text-[#3E352F]">
+            <div className="border-t border-[#EAE0D3] pt-3 text-xs space-y-1 text-[#524334]">
               <p>
                 Placed Date (IST):{' '}
                 <span className="font-mono">{nextPreview.dispatch.placedDateIst}</span>
@@ -294,10 +294,10 @@ export function AdminHolidaysWorkspace({ authToken, onSelectModule }: AdminHolid
       {/* Add Holiday Form */}
       <form
         onSubmit={handleAddHoliday}
-        className="border border-[#DFD6C7] bg-white p-5 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
+        className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] p-5 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
       >
         <div>
-          <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+          <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
             Holiday Date (IST)
           </label>
           <input
@@ -305,11 +305,11 @@ export function AdminHolidaysWorkspace({ authToken, onSelectModule }: AdminHolid
             required
             value={newDateIst}
             onChange={(e) => setNewDateIst(e.target.value)}
-            className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-sm font-mono"
+            className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-sm font-mono"
           />
         </div>
         <div>
-          <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+          <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
             Festival / Closure Name
           </label>
           <input
@@ -318,17 +318,17 @@ export function AdminHolidaysWorkspace({ authToken, onSelectModule }: AdminHolid
             value={newHolidayName}
             onChange={(e) => setNewHolidayName(e.target.value)}
             placeholder="e.g. Maha Shivaratri"
-            className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-sm"
+            className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-sm"
           />
         </div>
         <div>
-          <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+          <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
             Scope
           </label>
           <select
             value={newScope}
             onChange={(e) => setNewScope(e.target.value as HolidayScope)}
-            className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-sm"
+            className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-sm"
           >
             <option value="national">National Holiday</option>
             <option value="regional">Regional / State Holiday</option>
@@ -342,10 +342,10 @@ export function AdminHolidaysWorkspace({ authToken, onSelectModule }: AdminHolid
       </form>
 
       {/* Configured Holidays Table */}
-      <section className="border border-[#DFD6C7] bg-white overflow-hidden">
-        <div className="flex items-center gap-2 border-b border-[#E6DDD0] px-5 py-4">
-          <Calendar className="h-4 w-4 text-[#9A6B2F]" />
-          <h2 className="text-sm font-semibold text-[#1C1714]">
+      <section className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] overflow-hidden">
+        <div className="flex items-center gap-2 border-b border-[#EAE0D3] px-5 py-4">
+          <Calendar className="h-4 w-4 text-[#8B5E2A]" />
+          <h2 className="text-sm font-semibold text-[#211811]">
             Configured Dispatch Holidays ({holidays.length})
           </h2>
         </div>
@@ -353,7 +353,7 @@ export function AdminHolidaysWorkspace({ authToken, onSelectModule }: AdminHolid
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#DFD6C7] bg-[#FAF7F2] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+              <tr className="border-b border-[#E3D8C8] bg-[#FAF4EC] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                 <th className="py-2.5 px-5">Date (IST)</th>
                 <th className="py-2.5 px-3">Holiday Name</th>
                 <th className="py-2.5 px-3">Scope</th>
@@ -361,22 +361,22 @@ export function AdminHolidaysWorkspace({ authToken, onSelectModule }: AdminHolid
                 <th className="py-2.5 px-5 text-right">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E6DDD0] text-sm">
+            <tbody className="divide-y divide-[#EAE0D3] text-sm">
               {loading && holidays.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-8 text-center text-[#5A4F47]">
+                  <td colSpan={5} className="py-8 text-center text-[#6E5F4E]">
                     Loading holiday calendar...
                   </td>
                 </tr>
               ) : (
                 holidays.map((h) => (
-                  <tr key={h.id} className="hover:bg-[#FAF7F2]">
-                    <td className="py-3 px-5 font-mono text-xs font-medium text-[#1C1714]">
+                  <tr key={h.id} className="hover:bg-[#FAF4EC]">
+                    <td className="py-3 px-5 font-mono text-xs font-medium text-[#211811]">
                       {h.dateIst}{' '}
-                      <span className="text-[#5A4F47]">({formatIstShortDate(h.dateIst)})</span>
+                      <span className="text-[#6E5F4E]">({formatIstShortDate(h.dateIst)})</span>
                     </td>
-                    <td className="py-3 px-3 font-medium text-[#1C1714]">{h.name}</td>
-                    <td className="py-3 px-3 text-xs uppercase tracking-wider text-[#5A4F47]">
+                    <td className="py-3 px-3 font-medium text-[#211811]">{h.name}</td>
+                    <td className="py-3 px-3 text-xs uppercase tracking-wider text-[#6E5F4E]">
                       {h.scope.replace('_', ' ')}
                     </td>
                     <td className="py-3 px-3">
@@ -397,7 +397,7 @@ export function AdminHolidaysWorkspace({ authToken, onSelectModule }: AdminHolid
                         type="button"
                         aria-label={`Delete ${h.name}`}
                         onClick={() => void handleDeleteHoliday(h)}
-                        className="inline-flex p-1.5 text-[#786B60] hover:text-[#991B1B] cursor-pointer align-middle"
+                        className="inline-flex p-1.5 text-[#786B60] hover:text-[#8F3426] cursor-pointer align-middle"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>

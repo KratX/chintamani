@@ -10,7 +10,12 @@ import {
   Search,
   Truck,
 } from 'lucide-react';
-import type { SeedProduct, SeedVariant } from '../../data/seed-catalog-preview.ts';
+import { CURATED_COLLECTIONS_SEED } from '../../data/editorial-collections-journal.ts';
+import {
+  matchesCollectionProductSlug,
+  type SeedProduct,
+  type SeedVariant,
+} from '../../data/seed-catalog-preview.ts';
 import { ApiClientError, type AuthSessionUser } from '../../lib/auth-client.ts';
 import { catalogApi } from '../../lib/catalog-client.ts';
 import { formatInrMinor } from '../../lib/format-inr.ts';
@@ -18,7 +23,6 @@ import { downloadOrderPdfDocument, orderApi } from '../../lib/order-client.ts';
 import { formatIstShortDate } from '../../lib/shipping-client.ts';
 import type { CatalogCollection } from '../../services/catalog-store.ts';
 import type { OrderDto, OrderLifecycleStatus } from '../../services/order-store.ts';
-import { AnimatedGliderTabs } from '../gallery/AnimatedGliderTabs.tsx';
 import { useSeoHead } from './JournalAndPolicyViews.tsx';
 import { LuxButton, StorefrontProductCard } from './StorefrontMotifs.tsx';
 
@@ -58,13 +62,13 @@ function getOrderStatusTextClass(status: OrderLifecycleStatus): string {
     status === 'dispatched' ||
     status === 'delivered'
   ) {
-    return 'text-[var(--action)]';
+    return 'text-[#2D523A]';
   }
   if (status === 'payment_pending' || status === 'requires_reconciliation') {
-    return 'text-[#8a5a12]';
+    return 'text-[#8B5E2A]';
   }
   if (status === 'expired' || status === 'rto_initiated' || status === 'rto_damaged_writeoff') {
-    return 'text-[#9b2c2c]';
+    return 'text-[#8F3426]';
   }
   return 'text-[var(--muted)]';
 }
@@ -118,17 +122,25 @@ export function CollectionDetailView({
   useEffect(() => {
     let active = true;
     setLoading(true);
+    const applyCollections = (list: CatalogCollection[]) => {
+      setAllCollections(list);
+      const match =
+        list.find((c) => c.slug.toLowerCase() === slug.toLowerCase()) ?? list[0] ?? null;
+      setCollection(
+        list.find((c) => c.slug.toLowerCase() === slug.toLowerCase()) ?? null,
+      );
+      return match;
+    };
     catalogApi
       .listPublicCollections()
       .then((res) => {
         if (!active) return;
-        setAllCollections(res.collections);
-        const match =
-          res.collections.find((c) => c.slug.toLowerCase() === slug.toLowerCase()) ?? null;
-        setCollection(match);
+        const list = res.collections.length > 0 ? res.collections : CURATED_COLLECTIONS_SEED;
+        applyCollections(list);
       })
       .catch(() => {
-        if (active) setCollection(null);
+        if (!active) return;
+        applyCollections(CURATED_COLLECTIONS_SEED);
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -148,8 +160,9 @@ export function CollectionDetailView({
 
   const collectionProducts = useMemo(() => {
     if (!collection) return [];
-    const slugSet = new Set(collection.productSlugs);
-    return allProducts.filter((p) => slugSet.has(p.slug));
+    return allProducts.filter((p) =>
+      collection.productSlugs.some((target) => matchesCollectionProductSlug(p.slug, target)),
+    );
   }, [allProducts, collection]);
 
   if (loading) {
@@ -216,14 +229,29 @@ export function CollectionDetailView({
           </div>
 
           {allCollections.length > 1 && (
-            <AnimatedGliderTabs
-              options={allCollections.map((item) => ({ id: item.slug, label: item.title }))}
-              value={collection.slug}
-              onChange={(nextSlug) => onNavigate(`/collections/${nextSlug}`)}
-              layoutGroupId="collection-switcher-tabs"
-              variant="underline"
-              ariaLabel="Switch collection"
-            />
+            <nav
+              aria-label="Switch collection"
+              className="flex flex-wrap gap-2.5 pt-1"
+            >
+              {allCollections.map((item) => {
+                const active = item.slug === collection.slug;
+                return (
+                  <button
+                    key={item.slug}
+                    type="button"
+                    aria-current={active ? 'page' : undefined}
+                    onClick={() => onNavigate(`/collections/${item.slug}`)}
+                    className={`h-9 px-4 rounded-full text-[13px] font-medium border transition-colors cursor-pointer whitespace-nowrap ${
+                      active
+                        ? 'bg-[#211811] border-[#211811] text-[#F6EEE2]'
+                        : 'bg-[#FFFDF9] border-[rgba(33,24,17,0.14)] text-[#524334] hover:border-[#211811] hover:text-[#211811]'
+                    }`}
+                  >
+                    {item.title}
+                  </button>
+                );
+              })}
+            </nav>
           )}
         </header>
 
@@ -240,7 +268,7 @@ export function CollectionDetailView({
             </LuxButton>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
             {collectionProducts.map((product) => (
               <StorefrontProductCard
                 key={product.id}
@@ -424,7 +452,7 @@ export function TrackOrderView({
           </div>
 
           {error && (
-            <div className="rounded-[var(--r-md)] border border-[#9b2c2c]/35 bg-[#fef2f2] px-4 py-3 text-[14px] text-[#9b2c2c]">
+            <div className="rounded-[12px] border border-[#8F3426]/25 bg-[#FBF1EE] px-4 py-3 text-[14px] text-[#8F3426]">
               {error}
             </div>
           )}
@@ -506,9 +534,9 @@ export function TrackOrderView({
             </dl>
 
             {order.shareTrackingLink && (order.courierName || order.awbNumber || order.trackingUrl) ? (
-              <div className="rounded-[var(--r-md)] border border-[var(--action)]/30 bg-[#e5ede8] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div className="rounded-[12px] border border-[#2D523A]/25 bg-[#EEF4EF] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div className="flex items-start gap-2.5 text-[14px]">
-                  <Truck className="h-4 w-4 text-[var(--action)] shrink-0 mt-0.5" />
+                  <Truck className="h-4 w-4 text-[#2D523A] shrink-0 mt-0.5" />
                   <div className="space-y-0.5">
                     <p className="font-medium text-[var(--ink)]">
                       Dispatched{order.courierName ? ` via ${order.courierName}` : ''}
@@ -603,7 +631,7 @@ export function TrackOrderView({
                   </LuxButton>
                 )}
               </div>
-              {pdfError && <p className="text-[14px] text-[#9b2c2c]">{pdfError}</p>}
+              {pdfError && <p className="text-[14px] text-[#8F3426]">{pdfError}</p>}
             </div>
           </section>
         )}

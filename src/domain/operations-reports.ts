@@ -287,73 +287,73 @@ export function buildLaunchReadinessChecklist(
     {
       id: 'owner-rbac-mfa',
       category: 'Security',
-      title: 'Owner Admin RBAC, TOTP MFA & Security Headers',
+      title: 'Owner sign-in & two-factor protection',
       status: 'pass',
       detail:
-        'Single owner_admin role gated by TOTP MFA, CSRF origin checks, strict Referrer/Permissions headers, and immutable audit_events.',
+        'Single owner account protected by authenticator MFA, origin checks, and an activity log.',
       actionModuleSlug: 'kafka-audit',
     },
     {
       id: 'catalogue-draft-isolation',
       category: 'Commerce',
-      title: 'Catalogue Families & Hidden Draft Isolation',
+      title: 'Catalogue & hidden drafts',
       status: input.activeCategoryCount >= 4 && input.activeProductCount >= 4 ? 'pass' : 'attention',
-      detail: `${input.activeCategoryCount} active categories & ${input.activeProductCount} live products (${input.draftCategoryCount} draft category isolated from storefront & AI).`,
+      detail: `${input.activeCategoryCount} live categories and ${input.activeProductCount} published works (${input.draftCategoryCount} draft category hidden from shoppers).`,
       actionModuleSlug: 'catalogue',
     },
     {
       id: 'gst-accountant-gate',
       category: 'Finance & Tax',
-      title: 'GST Tax Invoicing Gate & Integer INR Paise',
+      title: 'GST invoicing',
       status: input.gstEnabled && Boolean(input.gstin) ? 'pass' : 'attention',
       detail:
         input.gstEnabled && input.gstin
-          ? `Live GST invoicing enabled under GSTIN ${input.gstin}.`
-          : 'Safely locked OFF until your CA confirms GSTIN & accountant sign-off in Invoices & GST.',
+          ? `Active under GSTIN ${input.gstin}.`
+          : 'Turned off until your accountant confirms your GSTIN and tax settings.',
       actionModuleSlug: 'invoices-gst',
     },
     {
       id: 'backorder-reconciliation-queue',
       category: 'Operations',
-      title: 'Delayed Backorders & Late-Success UPI Queue',
+      title: 'Backorders & payment exceptions',
       status:
         input.overdueBackorderCount === 0 && input.openLateSuccessExceptions === 0
           ? 'pass'
           : 'attention',
       detail:
         input.overdueBackorderCount === 0 && input.openLateSuccessExceptions === 0
-          ? 'Zero overdue backorders and zero unresolved late-capture payment exceptions.'
-          : `${input.overdueBackorderCount} overdue backorder(s) and ${input.openLateSuccessExceptions} open payment reconciliation exception(s) need attention.`,
+          ? 'No overdue backorders and no unresolved payment exceptions.'
+          : `${input.overdueBackorderCount} overdue backorder(s) and ${input.openLateSuccessExceptions} payment exception(s) need attention.`,
       actionModuleSlug:
         input.overdueBackorderCount > 0 ? 'inventory' : 'payments-recon',
     },
     {
       id: 'kafka-zero-pii-dlq',
       category: 'Platform',
-      title: 'Zero-PII Kafka Outbox & Dead-Letter Queue',
+      title: 'Notification queue',
       status: input.dlqOpenCount === 0 ? 'pass' : 'attention',
       detail:
         input.dlqOpenCount === 0
-          ? '5-topic zero-PII event pipeline healthy with 0 open DLQ messages.'
-          : `${input.dlqOpenCount} open DLQ message(s) awaiting inspection and replay.`,
+          ? 'All background notification queues are healthy with 0 failed messages.'
+          : `${input.dlqOpenCount} queued message(s) waiting for review and retry.`,
       actionModuleSlug: 'kafka-audit',
     },
     {
       id: 'grounded-ai-safety',
       category: 'Security',
-      title: 'Grounded AI Shopping Guide Safety & Spend Cap',
+      title: 'Shopping guide AI guardrails',
       status: !input.aiEnabled || input.aiEvalPassedAll ? 'pass' : 'attention',
       detail: input.aiEvalRunPresent
         ? input.aiEvalPassedAll
-          ? `Safety eval suite verified (6/6 passed); AI guide ${input.aiEnabled ? 'LIVE with daily paise cap' : 'paused with FTS fallback'}.`
-          : 'Latest AI safety eval run reported failures — keep kill-switch OFF until resolved.'
-        : `AI guide is ${input.aiEnabled ? 'LIVE' : 'safely paused'}; run the 6-case safety eval suite before launch.`,
+          ? `Safety checks passed; guide is ${input.aiEnabled ? 'active within daily spend cap' : 'paused with search fallback'}.`
+          : 'Latest safety check reported issues — keep paused until reviewed.'
+        : `Assistant is ${input.aiEnabled ? 'active' : 'safely paused'}; run safety checks before enabling.`,
       actionModuleSlug: 'ai-console',
     },
     {
       id: 'cloud-credentials-readiness',
       category: 'Platform',
-      title: 'Production Cloud Infrastructure Credentials',
+      title: 'Production service connections',
       status:
         input.databaseConfigured &&
         input.redisConfigured &&
@@ -370,16 +370,16 @@ export function buildLaunchReadinessChecklist(
         input.smsProvider !== 'mock' &&
         input.smsProvider !== 'console' &&
         input.privateStorageConfigured
-          ? 'Cloud SQL PostgreSQL, Upstash Redis, live payment gateway, TRAI DLT SMS, and private B2 storage are configured.'
-          : `Sandbox/local fallback active (${[
-              !input.databaseConfigured ? 'Cloud SQL PostgreSQL' : null,
-              !input.redisConfigured ? 'Redis' : null,
-              input.paymentProvider === 'sandbox' ? 'Payment Gateway' : null,
-              input.smsProvider === 'mock' || input.smsProvider === 'console' ? 'DLT SMS' : null,
-              !input.privateStorageConfigured ? 'Backblaze B2' : null,
+          ? 'Database, cache, live payments, SMS, and private file storage are connected.'
+          : `Running in local preview mode (${[
+              !input.databaseConfigured ? 'Database' : null,
+              !input.redisConfigured ? 'Cache' : null,
+              input.paymentProvider === 'sandbox' ? 'Live payments' : null,
+              input.smsProvider === 'mock' || input.smsProvider === 'console' ? 'SMS' : null,
+              !input.privateStorageConfigured ? 'Private storage' : null,
             ]
               .filter(Boolean)
-              .join(', ')}) — supply production .env keys before public cutover.`,
+              .join(', ')} not connected yet).`,
       actionModuleSlug: 'reports-exports',
     },
   ];

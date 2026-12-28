@@ -1,4 +1,5 @@
 import crypto from 'crypto';
+import { CURATED_COLLECTIONS_SEED } from '../data/editorial-collections-journal.ts';
 import { EXPANDED_CATALOG_SEEDS } from '../data/expanded-catalog-items.ts';
 import {
   exportCatalogToCsv,
@@ -475,7 +476,7 @@ export class CatalogStore {
       ],
     );
 
-    // Seed 40 additional active craft editions (10 per active category -> 44 active public items total)
+    // Seed 60 additional active craft editions (15 per active category -> 64 active public items total)
     for (const item of EXPANDED_CATALOG_SEEDS) {
       const { variants, ...productMeta } = item;
       addSeedProduct(productMeta, variants);
@@ -556,26 +557,27 @@ export class CatalogStore {
       ],
     });
 
-    // Seed Curated Collections
-    this.collectionsMap.set('col-daily-sandhya', {
-      id: 'col-daily-sandhya',
-      slug: 'daily-sandhya-essentials',
-      title: 'Daily Sandhya Essentials',
-      description: 'Foundational solid brass lamps and japa malas shaped for unhurried morning and evening ritual.',
+    this.bundlesMap.set('bundle-royal-elephant', {
+      id: 'bundle-royal-elephant',
+      slug: 'royal-elephant-evening-set',
+      title: 'Royal Elephant Evening Set',
+      subtitle: 'Our signature Royal Brass Elephant Diya paired with the 6-bead Travel Rudraksha & Brass Tray',
+      bundleType: 'fixed',
       status: 'active',
-      productSlugs: ['hand-cast-sandhya-brass-diya', 'panchmukhi-rudraksha-japa-mala'],
-      sortOrder: 1,
+      priceMinor: 419900,
+      occasionTags: ['Daily Sandhya', 'Griha Pravesh', 'Diwali', 'Gifting'],
+      imageKey: 'royal-elephant-diya',
+      components: [
+        { sellableUnitId: 'su-elephant-diya-std', quantity: 1, isOptional: false },
+        { sellableUnitId: 'su-snd-tray-18', quantity: 1, isOptional: false },
+        { sellableUnitId: 'su-pkt-54-6', quantity: 1, isOptional: false },
+      ],
     });
 
-    this.collectionsMap.set('col-sacred-gifting', {
-      id: 'col-sacred-gifting',
-      slug: 'griha-pravesh-and-gifting',
-      title: 'Griha Pravesh & Sacred Gifting',
-      description: 'Heirloom altar sets and engraved copper pendants packed in keepsake gift boxes.',
-      status: 'active',
-      productSlugs: ['complete-brass-puja-thali-set', 'engraved-copper-yantra-amulet'],
-      sortOrder: 2,
-    });
+    // Seed Curated Collections from shared editorial source of truth
+    for (const col of CURATED_COLLECTIONS_SEED) {
+      this.collectionsMap.set(col.id, { ...col, productSlugs: [...col.productSlugs] });
+    }
   }
 
   private hydrateProduct(id: string): CatalogProduct | null {

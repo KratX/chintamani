@@ -261,7 +261,7 @@ export function WordHighlightSection({
   facts,
 }: {
   statement: string;
-  facts: Array<{ label: string; value: string }>;
+  facts?: Array<{ label: string; value: string }>;
 }) {
   const sectionRef = useRef<HTMLElement | null>(null);
   const reduced = usePrefersReducedMotion();
@@ -306,11 +306,11 @@ export function WordHighlightSection({
       className="bg-[var(--g-dark)] text-[var(--g-main)] min-h-[78svh] lg:min-h-[100svh] flex items-center py-[var(--padt)]"
     >
       <div className="wrap space-y-12">
-        <p className="text-[13px] font-medium text-[#b7beb3]">
+        <p className="text-[13px] font-normal tracking-[0.02em] text-[#D6B07A]">
           Workshop weights and dispatch standard
         </p>
 
-        <h2 className="font-display text-[32px] sm:text-[46px] lg:text-[54px] leading-[1.12] tracking-[-0.028em] max-w-[24ch]">
+        <h2 className="font-display text-[32px] sm:text-[46px] lg:text-[54px] font-normal leading-[1.12] tracking-[-0.025em] max-w-[24ch]">
           {words.map((word, idx) => {
             const lit = reduced || idx < litCount;
             return (
@@ -318,7 +318,7 @@ export function WordHighlightSection({
                 key={`${word}-${idx}`}
                 className="inline-block mr-[0.26em] transition-colors duration-200"
                 style={{
-                  color: lit ? '#efe9e0' : 'rgba(239, 233, 224, 0.3)',
+                  color: lit ? '#F6EEE2' : 'rgba(246, 238, 226, 0.28)',
                 }}
               >
                 {word}
@@ -327,14 +327,16 @@ export function WordHighlightSection({
           })}
         </h2>
 
-        <dl className="grid grid-cols-1 sm:grid-cols-3 gap-6 border-t border-white/15 pt-8">
-          {facts.map((fact) => (
-            <div key={fact.label} className="space-y-1.5">
-              <dt className="text-[13px] font-medium text-[#b7beb3]">{fact.label}</dt>
-              <dd className="font-mono tabular-nums text-[18px] text-[#efe9e0]">{fact.value}</dd>
-            </div>
-          ))}
-        </dl>
+        {facts && facts.length > 0 && (
+          <dl className="grid grid-cols-1 sm:grid-cols-3 gap-6 border-t border-[rgba(246,238,226,0.14)] pt-8">
+            {facts.map((fact) => (
+              <div key={fact.label} className="space-y-1.5">
+                <dt className="text-[13px] font-normal text-[#CBBCAE]">{fact.label}</dt>
+                <dd className="font-mono tabular-nums text-[20px] text-[#E4CFAF]">{fact.value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
       </div>
     </section>
   );

@@ -174,13 +174,13 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#DFD6C7] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#E3D8C8] pb-5">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
-            Operations &middot; PIN &amp; Shipping
+          <p className="text-[12.5px] font-normal text-[#8B5E2A]">
+            Operations
           </p>
-          <h1 className="mt-1.5 font-display text-3xl font-semibold text-[#1C1714]">
-            India Post PIN Directory &amp; Shipping Zones
+          <h1 className="mt-1.5 font-display text-[32px] font-normal leading-[1.1] tracking-[-0.02em] text-[#211811]">
+            Shipping &amp; PINs
           </h1>
         </div>
         <div className="flex items-center gap-2.5">
@@ -197,63 +197,63 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
       </div>
 
       {errorMsg && (
-        <div className="border-l-2 border-[#991B1B] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]">
+        <div className="border-l-2 border-[#8F3426] bg-[#FBF1EE] px-4 py-3 text-sm text-[#8F3426]">
           {errorMsg}
         </div>
       )}
       {noticeMsg && (
-        <div className="border-l-2 border-[#2D5A3D] bg-[#F2F7F4] px-4 py-3 text-sm text-[#2D5A3D]">
+        <div className="border-l-2 border-[#2D5A3D] bg-[#EEF4EF] px-4 py-3 text-sm text-[#2D523A]">
           {noticeMsg}
         </div>
       )}
 
       {/* 4-Column KPI Grid */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 border border-[#DFD6C7] bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#DFD6C7]">
+      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] divide-y sm:divide-y-0 sm:divide-x divide-[#DFD6C7]">
         <div className="p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
             Directory PIN Records
           </p>
-          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#1C1714]">
+          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#211811]">
             {overview
               ? overview.directoryStats.seededCount + overview.directoryStats.overrideCount
               : '—'}
           </p>
-          <p className="mt-1 text-xs text-[#5A4F47]">
+          <p className="mt-1 text-xs text-[#6E5F4E]">
             + all 6-digit India Post 2-digit circles
           </p>
         </div>
 
         <div className="p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
             Admin Overrides
           </p>
-          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#1C1714]">
+          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#211811]">
             {overview?.directoryStats.overrideCount ?? 0}
           </p>
-          <p className="mt-1 text-xs text-[#5A4F47]">
+          <p className="mt-1 text-xs text-[#6E5F4E]">
             {overview?.directoryStats.codBlockedCount ?? 0} prepaid-only &middot;{' '}
             {overview?.directoryStats.unserviceableCount ?? 0} blocked
           </p>
         </div>
 
         <div className="p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
             Free Shipping (Metro)
           </p>
-          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#2D5A3D]">
+          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#2D523A]">
             {metroZone ? formatInrMinor(metroZone.freeShippingThresholdMinor) : '—'}
           </p>
-          <p className="mt-1 text-xs text-[#5A4F47]">Evaluated strictly post-discount</p>
+          <p className="mt-1 text-xs text-[#6E5F4E]">Evaluated strictly post-discount</p>
         </div>
 
         <div className="p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
             Dispatch Origin &amp; Cutoff
           </p>
-          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#1C1714]">
+          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#211811]">
             {overview ? `${String(overview.dispatchConfig.cutoffHourIst).padStart(2, '0')}:00 IST` : '—'}
           </p>
-          <p className="mt-1 text-xs text-[#5A4F47]">
+          <p className="mt-1 text-xs text-[#6E5F4E]">
             {overview
               ? `${overview.dispatchConfig.originCity} (${overview.dispatchConfig.originPinCode}) · Mon–Sat`
               : 'Mon–Sat IST'}
@@ -265,9 +265,9 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
       {showPinForm && (
         <form
           onSubmit={handleCreatePinOverride}
-          className="border border-[#DFD6C7] bg-white p-5 space-y-4"
+          className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] p-5 space-y-4"
         >
-          <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#7C2D12]">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#211811]">
             Add or Override India Post PIN Entry
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -278,7 +278,7 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
               value={pinCode}
               onChange={(e) => setPinCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
               placeholder="6-digit PIN (e.g. 411004)"
-              className="border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-sm font-mono"
+              className="border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-sm font-mono"
             />
             <input
               type="text"
@@ -286,7 +286,7 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
               value={pinCity}
               onChange={(e) => setPinCity(e.target.value)}
               placeholder="City (e.g. Pune)"
-              className="border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-sm"
+              className="border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-sm"
             />
             <input
               type="text"
@@ -294,7 +294,7 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
               value={pinStateName}
               onChange={(e) => setPinStateName(e.target.value)}
               placeholder="State (e.g. Maharashtra)"
-              className="border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-sm"
+              className="border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-sm"
             />
             <input
               type="text"
@@ -303,12 +303,12 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
               value={pinStateCode}
               onChange={(e) => setPinStateCode(e.target.value.toUpperCase().slice(0, 2))}
               placeholder="State Code (MH)"
-              className="border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-sm font-mono uppercase"
+              className="border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-sm font-mono uppercase"
             />
             <select
               value={pinZone}
               onChange={(e) => setPinZone(e.target.value as ShippingZoneCode)}
-              className="border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-sm"
+              className="border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-sm"
             >
               <option value="metro">Metro Zone</option>
               <option value="regional">Regional Zone</option>
@@ -323,7 +323,7 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
                 value={pinMinDays}
                 onChange={(e) => setPinMinDays(e.target.value)}
                 aria-label="Minimum transit days"
-                className="w-1/2 border border-[#C6B9A6] bg-[#FAF7F2] px-2.5 py-2 text-sm font-mono"
+                className="w-1/2 border border-[#C6B9A6] bg-[#FAF4EC] px-2.5 py-2 text-sm font-mono"
                 placeholder="Min d"
               />
               <input
@@ -333,11 +333,11 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
                 value={pinMaxDays}
                 onChange={(e) => setPinMaxDays(e.target.value)}
                 aria-label="Maximum transit days"
-                className="w-1/2 border border-[#C6B9A6] bg-[#FAF7F2] px-2.5 py-2 text-sm font-mono"
+                className="w-1/2 border border-[#C6B9A6] bg-[#FAF4EC] px-2.5 py-2 text-sm font-mono"
                 placeholder="Max d"
               />
             </div>
-            <label className="flex items-center gap-2 text-xs text-[#3E352F] px-2">
+            <label className="flex items-center gap-2 text-xs text-[#524334] px-2">
               <input
                 type="checkbox"
                 checked={pinServiceable}
@@ -345,7 +345,7 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
               />
               Serviceable (Prepaid)
             </label>
-            <label className="flex items-center gap-2 text-xs text-[#3E352F] px-2">
+            <label className="flex items-center gap-2 text-xs text-[#524334] px-2">
               <input
                 type="checkbox"
                 checked={pinCodAvailable}
@@ -364,15 +364,15 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
       )}
 
       {/* Shipping Zone Rules Table */}
-      <section className="border border-[#DFD6C7] bg-white overflow-hidden">
-        <div className="flex items-center justify-between border-b border-[#E6DDD0] px-5 py-4">
+      <section className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] overflow-hidden">
+        <div className="flex items-center justify-between border-b border-[#EAE0D3] px-5 py-4">
           <div className="flex items-center gap-2">
-            <Truck className="h-4 w-4 text-[#7C2D12]" />
+            <Truck className="h-4 w-4 text-[#211811]" />
             <div>
-              <h2 className="text-sm font-semibold text-[#1C1714]">
+              <h2 className="text-sm font-semibold text-[#211811]">
                 Pan-India Shipping Zones &amp; Post-Discount Thresholds
               </h2>
-              <p className="text-xs text-[#5A4F47]">
+              <p className="text-xs text-[#6E5F4E]">
                 All fees stored in integer paise; free-shipping thresholds apply strictly after One-Best-Offer discounts.
               </p>
             </div>
@@ -382,7 +382,7 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#DFD6C7] bg-[#FAF7F2] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+              <tr className="border-b border-[#E3D8C8] bg-[#FAF4EC] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                 <th className="py-2.5 px-5">Zone</th>
                 <th className="py-2.5 px-3 text-right">Flat Fee</th>
                 <th className="py-2.5 px-3 text-right">Free Above</th>
@@ -392,16 +392,16 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
                 <th className="py-2.5 px-5 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E6DDD0] text-sm">
+            <tbody className="divide-y divide-[#EAE0D3] text-sm">
               {(overview?.zones ?? []).map((zone) => {
                 const isEditing = editingZone === zone.zoneCode;
                 return (
-                  <tr key={zone.zoneCode} className="hover:bg-[#FAF7F2]">
+                  <tr key={zone.zoneCode} className="hover:bg-[#FAF4EC]">
                     <td className="py-3 px-5">
-                      <p className="font-mono text-xs font-semibold uppercase text-[#7C2D12]">
+                      <p className="font-mono text-xs font-semibold uppercase text-[#211811]">
                         {zone.zoneCode}
                       </p>
-                      <p className="text-xs text-[#5A4F47]">{zone.label}</p>
+                      <p className="text-xs text-[#6E5F4E]">{zone.label}</p>
                     </td>
                     <td className="py-3 px-3 text-right font-mono tabular-nums">
                       {isEditing ? (
@@ -410,20 +410,20 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
                           min={0}
                           value={zoneFlatRupees}
                           onChange={(e) => setZoneFlatRupees(e.target.value)}
-                          className="w-20 border border-[#7C2D12] bg-white px-2 py-1 text-right text-xs"
+                          className="w-20 border border-[#211811] bg-white px-2 py-1 text-right text-xs"
                         />
                       ) : (
                         formatInrMinor(zone.flatFeeMinor)
                       )}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono tabular-nums text-[#2D5A3D]">
+                    <td className="py-3 px-3 text-right font-mono tabular-nums text-[#2D523A]">
                       {isEditing ? (
                         <input
                           type="number"
                           min={0}
                           value={zoneFreeRupees}
                           onChange={(e) => setZoneFreeRupees(e.target.value)}
-                          className="w-24 border border-[#7C2D12] bg-white px-2 py-1 text-right text-xs"
+                          className="w-24 border border-[#211811] bg-white px-2 py-1 text-right text-xs"
                         />
                       ) : (
                         formatInrMinor(zone.freeShippingThresholdMinor)
@@ -436,7 +436,7 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
                           min={0}
                           value={zoneCodRupees}
                           onChange={(e) => setZoneCodRupees(e.target.value)}
-                          className="w-20 border border-[#7C2D12] bg-white px-2 py-1 text-right text-xs"
+                          className="w-20 border border-[#211811] bg-white px-2 py-1 text-right text-xs"
                         />
                       ) : (
                         formatInrMinor(zone.codFeeMinor)
@@ -449,13 +449,13 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
                           min={0}
                           value={zoneCodMaxRupees}
                           onChange={(e) => setZoneCodMaxRupees(e.target.value)}
-                          className="w-24 border border-[#7C2D12] bg-white px-2 py-1 text-right text-xs"
+                          className="w-24 border border-[#211811] bg-white px-2 py-1 text-right text-xs"
                         />
                       ) : (
                         formatInrMinor(zone.codMaxOrderMinor)
                       )}
                     </td>
-                    <td className="py-3 px-3 text-right font-mono text-xs text-[#3E352F] whitespace-nowrap">
+                    <td className="py-3 px-3 text-right font-mono text-xs text-[#524334] whitespace-nowrap">
                       {zone.transitDaysMin}–{zone.transitDaysMax}d
                     </td>
                     <td className="py-3 px-5 text-right whitespace-nowrap">
@@ -495,17 +495,17 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
       </section>
 
       {/* Live Serviceability & Dispatch ETA Simulator */}
-      <section className="border border-[#DFD6C7] bg-white p-5 space-y-4">
+      <section className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] p-5 space-y-4">
         <div className="flex items-center gap-2">
-          <MapPin className="h-4 w-4 text-[#9A6B2F]" />
-          <h2 className="text-sm font-semibold text-[#1C1714]">
+          <MapPin className="h-4 w-4 text-[#8B5E2A]" />
+          <h2 className="text-sm font-semibold text-[#211811]">
             Live PIN Serviceability &amp; Mon–Sat Dispatch Simulator
           </h2>
         </div>
 
         <form onSubmit={handleSimulate} className="grid grid-cols-1 sm:grid-cols-5 gap-3 items-end">
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+            <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
               6-Digit PIN
             </label>
             <input
@@ -514,11 +514,11 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
               maxLength={6}
               value={simPin}
               onChange={(e) => setSimPin(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-sm font-mono"
+              className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-sm font-mono"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+            <label className="block text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
               Post-Discount ₹
             </label>
             <input
@@ -526,10 +526,10 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
               min={0}
               value={simSubtotalRupees}
               onChange={(e) => setSimSubtotalRupees(e.target.value)}
-              className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-sm font-mono"
+              className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-sm font-mono"
             />
           </div>
-          <label className="flex items-center gap-2 text-xs text-[#3E352F] pb-2.5">
+          <label className="flex items-center gap-2 text-xs text-[#524334] pb-2.5">
             <input
               type="checkbox"
               checked={simGift}
@@ -537,7 +537,7 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
             />
             Gift Order (Prepaid)
           </label>
-          <label className="flex items-center gap-2 text-xs text-[#3E352F] pb-2.5">
+          <label className="flex items-center gap-2 text-xs text-[#524334] pb-2.5">
             <input
               type="checkbox"
               checked={simBackorder}
@@ -551,12 +551,12 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
         </form>
 
         {simResult && (
-          <div className="border border-[#E6DDD0] bg-[#FAF7F2] p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+          <div className="border border-[#EAE0D3] bg-[#FAF4EC] p-4 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
             <div>
-              <p className="font-semibold text-[#1C1714]">
+              <p className="font-semibold text-[#211811]">
                 {simResult.pin.city}, {simResult.pin.stateName} ({simResult.pin.stateCode})
               </p>
-              <p className="text-[#5A4F47] mt-0.5">
+              <p className="text-[#6E5F4E] mt-0.5">
                 {simResult.pin.officeName} &middot; Zone:{' '}
                 <span className="font-mono uppercase">{simResult.zone.zoneCode}</span>
               </p>
@@ -568,17 +568,17 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
               </div>
             </div>
             <div className="space-y-1">
-              <p className="text-[#5A4F47]">
+              <p className="text-[#6E5F4E]">
                 Shipping Fee:{' '}
-                <strong className="font-mono text-[#1C1714]">
+                <strong className="font-mono text-[#211811]">
                   {simResult.shippingFeeMinor === 0
                     ? 'Complimentary'
                     : formatInrMinor(simResult.shippingFeeMinor)}
                 </strong>
               </p>
-              <p className="text-[#5A4F47]">
+              <p className="text-[#6E5F4E]">
                 COD Status:{' '}
-                <strong className={simResult.codAvailable ? 'text-[#2D5A3D]' : 'text-[#B45309]'}>
+                <strong className={simResult.codAvailable ? 'text-[#2D523A]' : 'text-[#B45309]'}>
                   {simResult.codAvailable
                     ? `Eligible (+${formatInrMinor(simResult.codFeeMinor)})`
                     : 'Prepaid Only'}
@@ -589,15 +589,15 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
               )}
             </div>
             <div className="space-y-1">
-              <p className="text-[#5A4F47]">
+              <p className="text-[#6E5F4E]">
                 Est. Dispatch (IST):{' '}
-                <strong className="font-mono text-[#1C1714]">
+                <strong className="font-mono text-[#211811]">
                   {formatIstShortDate(simResult.dispatch.estimatedDispatchDateIst)}
                 </strong>
               </p>
-              <p className="text-[#5A4F47]">
+              <p className="text-[#6E5F4E]">
                 Est. Delivery Window:{' '}
-                <strong className="font-mono text-[#1C1714]">
+                <strong className="font-mono text-[#211811]">
                   {simResult.serviceable
                     ? `${formatIstShortDate(simResult.estimatedDeliveryStartIst)} – ${formatIstShortDate(simResult.estimatedDeliveryEndIst)}`
                     : 'N/A'}
@@ -609,13 +609,13 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
       </section>
 
       {/* Searchable India Post PIN Directory Table */}
-      <section className="border border-[#DFD6C7] bg-white overflow-hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#E6DDD0] px-5 py-4">
+      <section className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-[#EAE0D3] px-5 py-4">
           <div>
-            <h2 className="text-sm font-semibold text-[#1C1714]">
+            <h2 className="text-sm font-semibold text-[#211811]">
               Seeded India Post Directory &amp; Owner Overrides
             </h2>
-            <p className="text-xs text-[#5A4F47]">
+            <p className="text-xs text-[#6E5F4E]">
               Toggle delivery serviceability or COD eligibility per PIN with full audit logging.
             </p>
           </div>
@@ -627,7 +627,7 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
               onChange={(e) => setPinSearch(e.target.value)}
               placeholder="Search PIN, city, or state..."
               aria-label="Search PIN directory"
-              className="w-full border border-[#DFD6C7] bg-[#FAF7F2] py-1.5 pl-8 pr-3 text-xs"
+              className="w-full border border-[#E3D8C8] bg-[#FAF4EC] py-1.5 pl-8 pr-3 text-xs"
             />
           </div>
         </div>
@@ -635,7 +635,7 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="border-b border-[#DFD6C7] bg-[#FAF7F2] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+              <tr className="border-b border-[#E3D8C8] bg-[#FAF4EC] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                 <th className="py-2.5 px-5">PIN</th>
                 <th className="py-2.5 px-3">City / Post Office</th>
                 <th className="py-2.5 px-3">State</th>
@@ -645,32 +645,32 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
                 <th className="py-2.5 px-5 text-right">Quick Override</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E6DDD0] text-xs">
+            <tbody className="divide-y divide-[#EAE0D3] text-xs">
               {loading && !overview ? (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-[#5A4F47]">
+                  <td colSpan={7} className="py-8 text-center text-[#6E5F4E]">
                     Loading India Post directory...
                   </td>
                 </tr>
               ) : (
                 (overview?.pins ?? []).map((pin) => (
-                  <tr key={pin.pinCode} className="hover:bg-[#FAF7F2]">
-                    <td className="py-2.5 px-5 font-mono font-semibold text-[#1C1714]">
+                  <tr key={pin.pinCode} className="hover:bg-[#FAF4EC]">
+                    <td className="py-2.5 px-5 font-mono font-semibold text-[#211811]">
                       {pin.pinCode}
                       {pin.source === 'admin_override' && (
-                        <span className="ml-1.5 text-[10px] font-normal text-[#9A6B2F]">
+                        <span className="ml-1.5 text-[10px] font-normal text-[#8B5E2A]">
                           [override]
                         </span>
                       )}
                     </td>
                     <td className="py-2.5 px-3">
-                      <p className="font-medium text-[#1C1714]">{pin.city}</p>
-                      <p className="text-[11px] text-[#5A4F47]">{pin.officeName}</p>
+                      <p className="font-medium text-[#211811]">{pin.city}</p>
+                      <p className="text-[11px] text-[#6E5F4E]">{pin.officeName}</p>
                     </td>
-                    <td className="py-2.5 px-3 text-[#3E352F]">
+                    <td className="py-2.5 px-3 text-[#524334]">
                       {pin.stateName} ({pin.stateCode})
                     </td>
-                    <td className="py-2.5 px-3 font-mono uppercase text-[#5A4F47]">
+                    <td className="py-2.5 px-3 font-mono uppercase text-[#6E5F4E]">
                       {pin.regionZone}
                     </td>
                     <td className="py-2.5 px-3">
@@ -681,7 +681,7 @@ export function AdminShippingWorkspace({ authToken, onSelectModule }: AdminShipp
                     </td>
                     <td className="py-2.5 px-3">
                       {pin.codAvailable ? (
-                        <span className="inline-flex items-center gap-1 text-[#2D5A3D] font-medium">
+                        <span className="inline-flex items-center gap-1 text-[#2D523A] font-medium">
                           <Check className="h-3 w-3" /> COD
                         </span>
                       ) : (

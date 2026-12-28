@@ -231,13 +231,13 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#DFD6C7] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#E3D8C8] pb-5">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
-            Storefront Content &amp; SEO
+          <p className="text-[12.5px] font-normal text-[#8B5E2A]">
+            Editorial
           </p>
-          <h1 className="mt-1.5 font-display text-3xl font-semibold text-[#1C1714]">
-            Homepage, Policies &amp; SEO Redirects
+          <h1 className="mt-1.5 font-display text-[32px] font-normal leading-[1.1] tracking-[-0.02em] text-[#211811]">
+            Storefront &amp; pages
           </h1>
         </div>
         <div className="flex items-center gap-2.5">
@@ -271,8 +271,8 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
               }}
               className={`inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium border transition-colors cursor-pointer ${
                 active
-                  ? 'border-[#7C2D12] bg-[#F9F0EC] text-[#7C2D12]'
-                  : 'border-[#DFD6C7] bg-white text-[#5A4F47] hover:border-[#9A6B2F]'
+                  ? 'border-[#211811] bg-[#F9F0EC] text-[#211811]'
+                  : 'border-[#E3D8C8] bg-white text-[#6E5F4E] hover:border-[#9A6B2F]'
               }`}
             >
               <Icon className="h-3.5 w-3.5" />
@@ -283,18 +283,18 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
       </div>
 
       {errorMsg && (
-        <div className="border-l-2 border-[#991B1B] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]">
+        <div className="border-l-2 border-[#8F3426] bg-[#FBF1EE] px-4 py-3 text-sm text-[#8F3426]">
           {errorMsg}
         </div>
       )}
       {noticeMsg && (
-        <div className="border-l-2 border-[#2D5A3D] bg-[#F2F7F4] px-4 py-3 text-sm text-[#2D5A3D]">
+        <div className="border-l-2 border-[#2D5A3D] bg-[#EEF4EF] px-4 py-3 text-sm text-[#2D523A]">
           {noticeMsg}
         </div>
       )}
 
       {loading ? (
-        <div className="border border-[#DFD6C7] bg-white p-8 text-sm text-[#5A4F47]">
+        <div className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] p-8 text-sm text-[#6E5F4E]">
           Loading storefront CMS configuration...
         </div>
       ) : (
@@ -303,10 +303,10 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
           {tab === 'homepage' && homepage && (
             <form
               onSubmit={handleSaveHomepage}
-              className="border border-[#DFD6C7] bg-white p-6 space-y-6"
+              className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] p-6 space-y-6"
             >
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <label className="flex items-center gap-2.5 text-sm text-[#1C1714] cursor-pointer">
+                <label className="flex items-center gap-2.5 text-sm text-[#211811] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={homepage.announcementBarEnabled}
@@ -318,7 +318,7 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
                   <span>Show Top Announcement Strip</span>
                 </label>
 
-                <label className="flex items-center gap-2.5 text-sm text-[#1C1714] cursor-pointer">
+                <label className="flex items-center gap-2.5 text-sm text-[#211811] cursor-pointer">
                   <input
                     type="checkbox"
                     checked={homepage.journalSectionEnabled}
@@ -334,7 +334,7 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
               <div>
                 <label
                   htmlFor="hp-announcement-text"
-                  className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]"
+                  className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]"
                 >
                   Announcement Bar Copy
                 </label>
@@ -345,7 +345,7 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
                   onChange={(e) =>
                     setHomepage({ ...homepage, announcementBarText: e.target.value })
                   }
-                  className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-sm text-[#1C1714]"
+                  className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-sm text-[#211811]"
                 />
               </div>
 
@@ -353,7 +353,7 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
                 <div>
                   <label
                     htmlFor="hp-hero-eyebrow"
-                    className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]"
+                    className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]"
                   >
                     Hero Eyebrow
                   </label>
@@ -362,13 +362,13 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
                     type="text"
                     value={homepage.heroEyebrow}
                     onChange={(e) => setHomepage({ ...homepage, heroEyebrow: e.target.value })}
-                    className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-sm text-[#1C1714]"
+                    className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-sm text-[#211811]"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="hp-hero-headline"
-                    className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]"
+                    className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]"
                   >
                     Hero Headline
                   </label>
@@ -377,7 +377,7 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
                     type="text"
                     value={homepage.heroHeadline}
                     onChange={(e) => setHomepage({ ...homepage, heroHeadline: e.target.value })}
-                    className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-sm text-[#1C1714]"
+                    className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-sm text-[#211811]"
                   />
                 </div>
               </div>
@@ -385,7 +385,7 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
               <div>
                 <label
                   htmlFor="hp-hero-subheadline"
-                  className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]"
+                  className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]"
                 >
                   Hero Subheadline
                 </label>
@@ -394,16 +394,16 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
                   rows={2}
                   value={homepage.heroSubheadline}
                   onChange={(e) => setHomepage({ ...homepage, heroSubheadline: e.target.value })}
-                  className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-sm text-[#1C1714]"
+                  className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-sm text-[#211811]"
                 />
               </div>
 
-              <div className="space-y-2.5 border-t border-[#E6DDD0] pt-4">
+              <div className="space-y-2.5 border-t border-[#EAE0D3] pt-4">
                 <div className="flex items-center justify-between">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
                     Curated Featured Pieces (Calm Ceiling: Max {MAX_FEATURED_HOMEPAGE_PRODUCTS})
                   </p>
-                  <span className="font-mono text-xs text-[#9A6B2F]">
+                  <span className="font-mono text-xs text-[#8B5E2A]">
                     {homepage.featuredProductSlugs.length}/{MAX_FEATURED_HOMEPAGE_PRODUCTS} selected
                   </span>
                 </div>
@@ -415,8 +415,8 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
                         key={p.slug}
                         className={`flex items-center justify-between border px-3.5 py-2.5 text-xs cursor-pointer ${
                           checked
-                            ? 'border-[#7C2D12] bg-[#F9F0EC] text-[#1C1714]'
-                            : 'border-[#DFD6C7] bg-white text-[#5A4F47]'
+                            ? 'border-[#211811] bg-[#F9F0EC] text-[#211811]'
+                            : 'border-[#E3D8C8] bg-white text-[#6E5F4E]'
                         }`}
                       >
                         <span className="font-medium truncate pr-2">{p.title}</span>
@@ -432,7 +432,7 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
                 </div>
               </div>
 
-              <div className="flex justify-end border-t border-[#E6DDD0] pt-4">
+              <div className="flex justify-end border-t border-[#EAE0D3] pt-4">
                 <Button type="submit" variant="primary" size="sm" disabled={busy}>
                   <Save className="h-3.5 w-3.5" />
                   <span>{busy ? 'Saving...' : 'Save Homepage Curation'}</span>
@@ -444,7 +444,7 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
           {/* TAB 2: Versioned Policy Pages */}
           {tab === 'policies' && (
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-              <ul className="xl:col-span-4 border border-[#DFD6C7] bg-white divide-y divide-[#E6DDD0]">
+              <ul className="xl:col-span-4 rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] divide-y divide-[#EAE0D3]">
                 {policies.map((pol) => {
                   const selected = pol.slug === selectedPolicySlug;
                   return (
@@ -459,19 +459,19 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
                         }}
                         className={`w-full px-4 py-3.5 text-left cursor-pointer space-y-1 ${
                           selected
-                            ? 'bg-[#F9F0EC] border-l-2 border-[#7C2D12]'
-                            : 'bg-white hover:bg-[#FAF7F2]'
+                            ? 'bg-[#F9F0EC] border-l-2 border-[#211811]'
+                            : 'bg-white hover:bg-[#FAF4EC]'
                         }`}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-mono text-xs font-semibold text-[#1C1714]">
+                          <span className="font-mono text-xs font-semibold text-[#211811]">
                             /policies/{pol.slug}
                           </span>
-                          <span className="font-mono text-[11px] font-semibold text-[#2D5A3D]">
+                          <span className="font-mono text-[11px] font-semibold text-[#2D523A]">
                             {pol.versionLabel}
                           </span>
                         </div>
-                        <p className="text-xs text-[#5A4F47] truncate">{pol.title}</p>
+                        <p className="text-xs text-[#6E5F4E] truncate">{pol.title}</p>
                       </button>
                     </li>
                   );
@@ -481,14 +481,14 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
               {activePolicy && (
                 <form
                   onSubmit={handleSavePolicy}
-                  className="xl:col-span-8 border border-[#DFD6C7] bg-white p-6 space-y-4"
+                  className="xl:col-span-8 rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] p-6 space-y-4"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E6DDD0] pb-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#EAE0D3] pb-3.5">
                     <div>
-                      <p className="font-mono text-xs text-[#9A6B2F]">
+                      <p className="font-mono text-xs text-[#8B5E2A]">
                         /policies/{activePolicy.slug} &middot; Current {activePolicy.versionLabel}
                       </p>
-                      <h2 className="mt-0.5 font-display text-2xl font-semibold text-[#1C1714]">
+                      <h2 className="mt-0.5 font-display text-2xl font-semibold text-[#211811]">
                         {activePolicy.title}
                       </h2>
                     </div>
@@ -497,7 +497,7 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
 
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                     <div className="sm:col-span-2">
-                      <label className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+                      <label className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
                         Policy Title
                       </label>
                       <input
@@ -505,11 +505,11 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
                         required
                         value={policyTitle}
                         onChange={(e) => setPolicyTitle(e.target.value)}
-                        className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-sm text-[#1C1714]"
+                        className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-sm text-[#211811]"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+                      <label className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
                         Effective Date (IST)
                       </label>
                       <input
@@ -517,13 +517,13 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
                         required
                         value={policyEffectiveDate}
                         onChange={(e) => setPolicyEffectiveDate(e.target.value)}
-                        className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 font-mono text-xs text-[#1C1714]"
+                        className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 font-mono text-xs text-[#211811]"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+                    <label className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
                       Summary
                     </label>
                     <input
@@ -531,12 +531,12 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
                       required
                       value={policySummary}
                       onChange={(e) => setPolicySummary(e.target.value)}
-                      className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-sm text-[#1C1714]"
+                      className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-sm text-[#211811]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+                    <label className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
                       Structured Policy Clauses (## Heading, - Bullet)
                     </label>
                     <textarea
@@ -544,12 +544,12 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
                       required
                       value={policyBodyText}
                       onChange={(e) => setPolicyBodyText(e.target.value)}
-                      className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 font-mono text-xs leading-relaxed text-[#1C1714]"
+                      className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 font-mono text-xs leading-relaxed text-[#211811]"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+                    <label className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
                       Audit Update Reason
                     </label>
                     <input
@@ -557,11 +557,11 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
                       required
                       value={policyReason}
                       onChange={(e) => setPolicyReason(e.target.value)}
-                      className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-xs text-[#1C1714]"
+                      className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-xs text-[#211811]"
                     />
                   </div>
 
-                  <div className="flex justify-end border-t border-[#E6DDD0] pt-4">
+                  <div className="flex justify-end border-t border-[#EAE0D3] pt-4">
                     <Button type="submit" variant="primary" size="sm" disabled={busy}>
                       <Save className="h-3.5 w-3.5" />
                       <span>{busy ? 'Publishing...' : 'Publish Next Policy Version'}</span>
@@ -576,13 +576,13 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
           {tab === 'redirects' && (
             <div className="space-y-6">
               {/* Sitemap & Robots Endpoints Summary */}
-              <div className="border border-[#DFD6C7] bg-white p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+              <div className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div className="space-y-1">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9A6B2F]">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8B5E2A]">
                     Crawl Discovery Endpoints
                   </p>
-                  <p className="text-sm text-[#3E352F]">
-                    Dynamic <span className="font-mono text-[#1C1714]">/sitemap.xml</span> includes
+                  <p className="text-sm text-[#524334]">
+                    Dynamic <span className="font-mono text-[#211811]">/sitemap.xml</span> includes
                     only active public products, published Journal editions, and Policy pages —
                     drafts and <span className="font-mono">/admin</span> are strictly excluded.
                   </p>
@@ -592,7 +592,7 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
                     href="/sitemap.xml"
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-1.5 font-mono text-xs text-[#1C1714] hover:border-[#7C2D12]"
+                    className="inline-flex items-center gap-1.5 border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-1.5 font-mono text-xs text-[#211811] hover:border-[#211811]"
                   >
                     <span>/sitemap.xml</span>
                     <ArrowUpRight className="h-3.5 w-3.5" />
@@ -601,7 +601,7 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
                     href="/robots.txt"
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-1.5 font-mono text-xs text-[#1C1714] hover:border-[#7C2D12]"
+                    className="inline-flex items-center gap-1.5 border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-1.5 font-mono text-xs text-[#211811] hover:border-[#211811]"
                   >
                     <span>/robots.txt</span>
                     <ArrowUpRight className="h-3.5 w-3.5" />
@@ -612,16 +612,16 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
               {/* Add Redirect Rule Form */}
               <form
                 onSubmit={handleCreateRedirect}
-                className="border border-[#DFD6C7] bg-white p-5 space-y-4"
+                className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] p-5 space-y-4"
               >
-                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#1C1714]">
+                <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#211811]">
                   Add Same-Origin 301 / 302 Redirect (Open-Redirect &amp; Loop Protected)
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
                   <div className="sm:col-span-3">
                     <label
                       htmlFor="redir-source"
-                      className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]"
+                      className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]"
                     >
                       Source Path
                     </label>
@@ -632,13 +632,13 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
                       value={newSourcePath}
                       onChange={(e) => setNewSourcePath(e.target.value)}
                       placeholder="/old-slug"
-                      className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 font-mono text-xs text-[#1C1714]"
+                      className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 font-mono text-xs text-[#211811]"
                     />
                   </div>
                   <div className="sm:col-span-4">
                     <label
                       htmlFor="redir-target"
-                      className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]"
+                      className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]"
                     >
                       Internal Target Path
                     </label>
@@ -649,13 +649,13 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
                       value={newTargetPath}
                       onChange={(e) => setNewTargetPath(e.target.value)}
                       placeholder="/product/hand-cast-sandhya-brass-diya"
-                      className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 font-mono text-xs text-[#1C1714]"
+                      className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 font-mono text-xs text-[#211811]"
                     />
                   </div>
                   <div className="sm:col-span-2">
                     <label
                       htmlFor="redir-code"
-                      className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]"
+                      className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]"
                     >
                       HTTP Code
                     </label>
@@ -663,7 +663,7 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
                       id="redir-code"
                       value={newStatusCode}
                       onChange={(e) => setNewStatusCode(Number(e.target.value) as 301 | 302)}
-                      className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 font-mono text-xs text-[#1C1714]"
+                      className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 font-mono text-xs text-[#211811]"
                     >
                       <option value={301}>301 Permanent</option>
                       <option value={302}>302 Temporary</option>
@@ -672,7 +672,7 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
                   <div className="sm:col-span-3">
                     <label
                       htmlFor="redir-reason"
-                      className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]"
+                      className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]"
                     >
                       Audit Reason
                     </label>
@@ -684,7 +684,7 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
                       value={newReason}
                       onChange={(e) => setNewReason(e.target.value)}
                       placeholder="Renamed product slug"
-                      className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-xs text-[#1C1714]"
+                      className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-xs text-[#211811]"
                     />
                   </div>
                 </div>
@@ -697,10 +697,10 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
               </form>
 
               {/* Redirects Table */}
-              <div className="border border-[#DFD6C7] bg-white overflow-x-auto">
+              <div className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] overflow-x-auto">
                 <table className="w-full text-left border-collapse">
                   <thead>
-                    <tr className="border-b border-[#DFD6C7] bg-[#FAF7F2] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+                    <tr className="border-b border-[#E3D8C8] bg-[#FAF4EC] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                       <th className="py-2.5 px-4 whitespace-nowrap">Source</th>
                       <th className="py-2.5 px-4 whitespace-nowrap">Target</th>
                       <th className="py-2.5 px-3 whitespace-nowrap">Code</th>
@@ -709,22 +709,22 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
                       <th className="py-2.5 px-4 text-right whitespace-nowrap">Actions</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E6DDD0] text-xs">
+                  <tbody className="divide-y divide-[#EAE0D3] text-xs">
                     {redirects.map((r) => (
-                      <tr key={r.id} className="hover:bg-[#FAF7F2]">
-                        <td className="py-3 px-4 font-mono font-medium text-[#1C1714] whitespace-nowrap">
+                      <tr key={r.id} className="hover:bg-[#FAF4EC]">
+                        <td className="py-3 px-4 font-mono font-medium text-[#211811] whitespace-nowrap">
                           {r.sourcePath}
                         </td>
-                        <td className="py-3 px-4 font-mono text-[#3E352F]">
+                        <td className="py-3 px-4 font-mono text-[#524334]">
                           <p className="truncate max-w-[260px]">{r.targetPath}</p>
                           <p className="font-sans text-[11px] text-[#786B60] truncate max-w-[260px]">
                             {r.reason}
                           </p>
                         </td>
-                        <td className="py-3 px-3 font-mono font-semibold text-[#9A6B2F] whitespace-nowrap">
+                        <td className="py-3 px-3 font-mono font-semibold text-[#8B5E2A] whitespace-nowrap">
                           {r.statusCode}
                         </td>
-                        <td className="py-3 px-3 font-mono tabular-nums text-[#3E352F] whitespace-nowrap">
+                        <td className="py-3 px-3 font-mono tabular-nums text-[#524334] whitespace-nowrap">
                           {r.hitCount}
                         </td>
                         <td className="py-3 px-3 whitespace-nowrap">
@@ -746,7 +746,7 @@ export function AdminHomepagePagesWorkspace({ authToken }: AdminHomepagePagesWor
                               type="button"
                               aria-label={`Delete redirect ${r.sourcePath}`}
                               onClick={() => void handleDeleteRedirect(r.id)}
-                              className="p-1.5 text-[#786B60] hover:text-[#991B1B] cursor-pointer"
+                              className="p-1.5 text-[#786B60] hover:text-[#8F3426] cursor-pointer"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>

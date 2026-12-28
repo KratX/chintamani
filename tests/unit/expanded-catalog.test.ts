@@ -3,23 +3,23 @@ import test from 'node:test';
 import { EXPANDED_CATALOG_SEEDS } from '../../src/data/expanded-catalog-items.ts';
 import { CatalogStore } from '../../src/services/catalog-store.ts';
 
-test('Expanded catalog adds exactly 40 valid non-duplicate items for 44 active public products', () => {
-  assert.equal(EXPANDED_CATALOG_SEEDS.length, 40);
+test('Expanded catalog adds exactly 60 valid non-duplicate items for 64 active public products', () => {
+  assert.equal(EXPANDED_CATALOG_SEEDS.length, 60);
 
   const store = new CatalogStore();
   const publicCategories = store.listPublicCategories();
   assert.equal(publicCategories.length, 4);
 
   const publicProducts = store.searchPublicProducts({});
-  assert.equal(publicProducts.length, 44);
+  assert.equal(publicProducts.length, 64);
 
-  // Verify 11 balanced items in every active category (1 foundational + 10 expanded)
+  // Verify 16 balanced items in every active category (1 foundational + 15 expanded)
   for (const cat of publicCategories) {
     const inCat = store.searchPublicProducts({ categorySlug: cat.slug });
     assert.equal(
       inCat.length,
-      11,
-      `Expected 11 active products in category ${cat.slug}, got ${inCat.length}`,
+      16,
+      `Expected 16 active products in category ${cat.slug}, got ${inCat.length}`,
     );
   }
 
@@ -64,9 +64,12 @@ test('Expanded catalog adds exactly 40 valid non-duplicate items for 44 active p
     }
   }
 
-  assert.equal(imageKeys.size, 44, 'Every one of the 44 active products must have its own distinct imageKey');
+  assert.equal(imageKeys.size, 64, 'Every one of the 64 active products must have its own distinct imageKey');
 
-  // Verify newly added items are searchable by name/craft keywords
+  // Verify newly added hero elephant diya and existing items are searchable by name/craft keywords
+  const elephantMatches = store.searchPublicProducts({ query: 'Elephant' });
+  assert.ok(elephantMatches.some((p) => p.slug === 'royal-brass-elephant-diya'));
+
   const urliMatches = store.searchPublicProducts({ query: 'Urli' });
   assert.ok(urliMatches.some((p) => p.slug === 'fluted-hammered-antique-brass-urli'));
 

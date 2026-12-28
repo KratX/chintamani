@@ -44,10 +44,9 @@ export function EditorialDiptychSection({ onNavigate }: EditorialDiptychSectionP
 
         gsap.fromTo(
           '.ed-diptych__img',
-          { yPercent: -6, scale: 1.12 },
+          { scale: 1.05 },
           {
-            yPercent: 6,
-            scale: 1.02,
+            scale: 1.0,
             ease: 'none',
             scrollTrigger: {
               trigger: sectionRef.current,

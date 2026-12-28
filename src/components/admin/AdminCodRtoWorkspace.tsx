@@ -112,13 +112,13 @@ export function AdminCodRtoWorkspace({ authToken }: AdminCodRtoWorkspaceProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#DFD6C7] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#E3D8C8] pb-5">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
-            Operations &middot; COD &amp; RTO
+          <p className="text-[12.5px] font-normal text-[#8B5E2A]">
+            Operations
           </p>
-          <h1 className="mt-1.5 font-display text-3xl font-semibold text-[#1C1714]">
-            COD &amp; RTO Quality Control Ops
+          <h1 className="mt-1.5 font-display text-[32px] font-normal leading-[1.1] tracking-[-0.02em] text-[#211811]">
+            COD &amp; returns
           </h1>
         </div>
         <Button variant="secondary" size="sm" onClick={() => void loadOverview()}>
@@ -128,41 +128,41 @@ export function AdminCodRtoWorkspace({ authToken }: AdminCodRtoWorkspaceProps) {
       </div>
 
       {errorMsg && (
-        <div className="border border-[#DC2626] bg-[#FEF2F2] px-4 py-3 text-xs text-[#991B1B]">
+        <div className="border border-[#DC2626] bg-[#FBF1EE] px-4 py-3 text-xs text-[#8F3426]">
           {errorMsg}
         </div>
       )}
       {noticeMsg && (
-        <div className="border border-[#2D5A3D] bg-[#F4F8F5] px-4 py-3 text-xs text-[#2D5A3D]">
+        <div className="border border-[#2D5A3D] bg-[#F4F8F5] px-4 py-3 text-xs text-[#2D523A]">
           {noticeMsg}
         </div>
       )}
 
       {/* COD Orders & RTO Workflow */}
-      <section className="border border-[#DFD6C7] bg-white overflow-hidden">
-        <div className="flex items-center justify-between border-b border-[#E6DDD0] px-5 py-4">
+      <section className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] overflow-hidden">
+        <div className="flex items-center justify-between border-b border-[#EAE0D3] px-5 py-4">
           <div className="flex items-center gap-2">
-            <Truck className="h-4 w-4 text-[#9A6B2F]" />
-            <h2 className="text-sm font-semibold text-[#1C1714]">
+            <Truck className="h-4 w-4 text-[#8B5E2A]" />
+            <h2 className="text-sm font-semibold text-[#211811]">
               COD Orders &amp; RTO Inspection Queue ({codOrders.length})
             </h2>
           </div>
-          <span className="text-[11px] text-[#5A4F47]">
+          <span className="text-[11px] text-[#6E5F4E]">
             RTO_INITIATED &rarr; RTO_RECEIVED_QC_PENDING &rarr; RESTOCKED / DAMAGED_WRITEOFF
           </span>
         </div>
 
         {loading ? (
-          <p className="p-5 text-xs text-[#5A4F47]">Loading COD orders...</p>
+          <p className="p-5 text-xs text-[#6E5F4E]">Loading COD orders...</p>
         ) : codOrders.length === 0 ? (
-          <p className="p-6 text-center text-xs text-[#5A4F47]">
+          <p className="p-6 text-center text-xs text-[#6E5F4E]">
             No COD orders placed yet. Place a COD order (with +91 SMS OTP) at checkout to test RTO QC workflows.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#DFD6C7] bg-[#FAF7F2] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+                <tr className="border-b border-[#E3D8C8] bg-[#FAF4EC] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                   <th className="py-2.5 px-5">Order</th>
                   <th className="py-2.5 px-4">Customer / Phone</th>
                   <th className="py-2.5 px-4">Amount</th>
@@ -170,21 +170,21 @@ export function AdminCodRtoWorkspace({ authToken }: AdminCodRtoWorkspaceProps) {
                   <th className="py-2.5 px-5 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6DDD0] text-xs">
+              <tbody className="divide-y divide-[#EAE0D3] text-xs">
                 {codOrders.map((ord) => {
                   const rto = rtoByOrderNumber.get(ord.orderNumber);
                   return (
-                    <tr key={ord.id} className="hover:bg-[#FAF7F2]">
-                      <td className="py-3 px-5 font-mono font-semibold text-[#1C1714]">
+                    <tr key={ord.id} className="hover:bg-[#FAF4EC]">
+                      <td className="py-3 px-5 font-mono font-semibold text-[#211811]">
                         {ord.orderNumber}
                       </td>
                       <td className="py-3 px-4">
-                        <p className="font-medium text-[#1C1714]">{ord.shippingAddress.recipientName}</p>
-                        <p className="font-mono text-[11px] text-[#5A4F47]">
+                        <p className="font-medium text-[#211811]">{ord.shippingAddress.recipientName}</p>
+                        <p className="font-mono text-[11px] text-[#6E5F4E]">
                           {ord.shippingAddress.phoneE164}
                         </p>
                       </td>
-                      <td className="py-3 px-4 font-mono tabular-nums text-[#1C1714]">
+                      <td className="py-3 px-4 font-mono tabular-nums text-[#211811]">
                         {formatInrMinor(ord.payableMinor)}
                       </td>
                       <td className="py-3 px-4">
@@ -251,10 +251,10 @@ export function AdminCodRtoWorkspace({ authToken }: AdminCodRtoWorkspaceProps) {
       </section>
 
       {/* Repeat-RTO Phone Suppression List */}
-      <section className="border border-[#DFD6C7] bg-white p-5 space-y-4">
-        <div className="flex items-center gap-2 border-b border-[#E6DDD0] pb-3">
-          <ShieldAlert className="h-4 w-4 text-[#7C2D12]" />
-          <h2 className="text-sm font-semibold text-[#1C1714]">
+      <section className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] p-5 space-y-4">
+        <div className="flex items-center gap-2 border-b border-[#EAE0D3] pb-3">
+          <ShieldAlert className="h-4 w-4 text-[#211811]" />
+          <h2 className="text-sm font-semibold text-[#211811]">
             Repeat-RTO COD Phone Suppression ({suppressedPhones.filter((p) => p.suppressed).length} active)
           </h2>
         </div>
@@ -266,7 +266,7 @@ export function AdminCodRtoWorkspace({ authToken }: AdminCodRtoWorkspaceProps) {
             value={phoneInput}
             onChange={(e) => setPhoneInput(e.target.value)}
             placeholder="+919876543210"
-            className="sm:col-span-4 rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2 font-mono text-[#1C1714]"
+            className="sm:col-span-4 rounded-[10px] border border-[#E3D8C8] bg-[#FAF4EC] px-3 py-2 font-mono text-[#211811]"
           />
           <input
             type="text"
@@ -274,7 +274,7 @@ export function AdminCodRtoWorkspace({ authToken }: AdminCodRtoWorkspaceProps) {
             value={reasonInput}
             onChange={(e) => setReasonInput(e.target.value)}
             placeholder="Suppression reason"
-            className="sm:col-span-6 rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2 text-[#1C1714]"
+            className="sm:col-span-6 rounded-[10px] border border-[#E3D8C8] bg-[#FAF4EC] px-3 py-2 text-[#211811]"
           />
           <Button type="submit" variant="secondary" size="sm" className="sm:col-span-2">
             Suppress COD
@@ -282,14 +282,14 @@ export function AdminCodRtoWorkspace({ authToken }: AdminCodRtoWorkspaceProps) {
         </form>
 
         {suppressedPhones.length > 0 && (
-          <div className="divide-y divide-[#E6DDD0] border-t border-[#E6DDD0] text-xs">
+          <div className="divide-y divide-[#EAE0D3] border-t border-[#EAE0D3] text-xs">
             {suppressedPhones.map((entry) => (
               <div key={entry.phoneE164} className="py-2.5 flex items-center justify-between gap-3">
                 <div>
-                  <p className="font-mono font-semibold text-[#1C1714]">
+                  <p className="font-mono font-semibold text-[#211811]">
                     {entry.phoneE164} &middot; RTO count: {entry.rtoCount}
                   </p>
-                  <p className="text-[#5A4F47]">{entry.reason}</p>
+                  <p className="text-[#6E5F4E]">{entry.reason}</p>
                 </div>
                 <Button
                   variant="secondary"

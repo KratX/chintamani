@@ -5,11 +5,12 @@
  * integer INR paise cost accounting, and safe output sanitization.
  */
 
-export const DEFAULT_GEMINI_MODEL = 'gemini-4-hydrogen' as const;
+export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite' as const;
 
 export const ALLOWED_GEMINI_MODELS = [
-  'gemini-4-hydrogen',
+  'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
+  'gemini-4-hydrogen',
 ] as const;
 
 export type AllowedGeminiModel = (typeof ALLOWED_GEMINI_MODELS)[number];
@@ -264,6 +265,14 @@ export function estimateGeminiCostMinor(inputTokens: number, outputTokens: numbe
   return Math.max(1, Math.ceil(inputPaise + outputPaise));
 }
 
+const FALLBACK_STOPWORDS = new Set([
+  'the', 'and', 'for', 'with', 'that', 'this', 'from', 'into', 'about', 'what', 'which',
+  'when', 'where', 'how', 'can', 'does', 'are', 'you', 'your', 'our', 'tell', 'show',
+  'give', 'need', 'want', 'find', 'piece', 'pieces', 'item', 'items', 'compare', 'under',
+  'below', 'within', 'max', 'inr', 'rs', 'please', 'best', 'good', 'recommend', 'suggest',
+  'care', 'clean', 'cleaning', 'polish', 'wash', 'maintain', 'tarnish', 'patina',
+]);
+
 /**
  * Deterministic catalogue search scorer used when AI is paused, daily budget is reached,
  * or when providing direct catalogue matches alongside an upstream error.
@@ -275,12 +284,14 @@ export function matchCatalogFallbackProducts(
 ): GroundableProductSummary[] {
   const maxResults = options.maxResults ?? 3;
   const maxBudget = options.maxBudgetMinor;
+  const lowerQuery = query.toLowerCase().trim();
 
-  const tokens = query
-    .toLowerCase()
+  const rawTokens = lowerQuery
     .replace(/[^a-z0-9\s]/g, ' ')
     .split(/\s+/)
     .filter((t) => t.length >= 2);
+  const meaningfulTokens = rawTokens.filter((t) => !FALLBACK_STOPWORDS.has(t));
+  const tokens = meaningfulTokens.length > 0 ? meaningfulTokens : rawTokens;
 
   // Extract inline INR budget if user wrote "under 1500" or "below ₹2000"
   let inferredMaxMinor = maxBudget;
@@ -299,6 +310,7 @@ export function matchCatalogFallbackProducts(
   const scored = activeProducts
     .filter((p) => (inferredMaxMinor ? p.minMrpMinor <= inferredMaxMinor : true))
     .map((p) => {
+      const lowerTitle = p.title.toLowerCase();
       const haystack = [
         p.title,
         p.subtitle,
@@ -312,8 +324,11 @@ export function matchCatalogFallbackProducts(
         .toLowerCase();
 
       let score = 0;
+      if (lowerTitle.length >= 6 && lowerQuery.includes(lowerTitle)) {
+        score += 40;
+      }
       for (const tok of tokens) {
-        if (p.title.toLowerCase().includes(tok)) score += 5;
+        if (lowerTitle.includes(tok)) score += 6;
         else if (p.categoryName.toLowerCase().includes(tok)) score += 4;
         else if (p.occasionTags.some((tag) => tag.toLowerCase().includes(tok))) score += 4;
         else if (haystack.includes(tok)) score += 2;
@@ -328,4 +343,161 @@ export function matchCatalogFallbackProducts(
     return positiveMatches.slice(0, maxResults);
   }
   return scored.slice(0, maxResults).map((s) => s.product);
+}
+
+function formatRupeesPlain(minor: number): string {
+  const rupees = Math.round(minor / 100);
+  return `₹${rupees.toLocaleString('en-IN')}`;
+}
+
+/**
+ * Composes a helpful, strictly catalogue-grounded answer when running in direct
+ * catalogue-search mode (no external LLM call). Never invents SKUs, weights, or claims.
+ */
+export function buildCatalogFallbackReply(
+  query: string,
+  matchedProducts: ReadonlyArray<GroundableProductSummary>,
+): {
+  answer: string;
+  careTips: string[];
+  followUpPrompts: string[];
+  filteredProducts: GroundableProductSummary[];
+} {
+  const q = query.toLowerCase().trim();
+  const isGreeting = /^(hi|hello|hey|namaste|good\s+(morning|afternoon|evening)|thanks|thank\s+you)\b/.test(q) && q.split(/\s+/).length <= 4;
+  const isCareQuery =
+    /\b(care|clean|cleaning|wash|polish|tarnish|patina|maintain|storage|store|soap|lemon|tamarind|pitambari)\b/.test(
+      q,
+    );
+  const isDispatchQuery =
+    /\b(ship|shipping|dispatch|deliver|delivery|pin|courier|track|return|refund|gst)\b/.test(q);
+  const isCompareRudraksha =
+    /\b(rudraksha|mukhi)\b/.test(q) && /\b(compare|difference|vs|between|5|6|7|five|six|seven)\b/.test(q);
+  const isGiftBudget =
+    /\b(gift|housewarming|griha|wedding|diwali|festive|under|below|within)\b/.test(q);
+
+  const exactTitleMatch = matchedProducts.find((p) => {
+    const t = p.title.toLowerCase();
+    return t.length >= 6 && q.includes(t);
+  });
+
+  if (isGreeting) {
+    return {
+      answer:
+        'Namaste — ask me about any brass diya, Rudraksha mala, puja thali, gift budget, weight, or Mumbai dispatch timing.',
+      careTips: [],
+      followUpPrompts: [
+        'Housewarming gifts under ₹3,500',
+        'Tell me about the Royal Brass Elephant Diya',
+      ],
+      filteredProducts: [],
+    };
+  }
+
+  if (isCareQuery) {
+    const mentionsBrassOrCopper = /\b(brass|copper|diya|thali|urli|bell|kalash|metal)\b/.test(q);
+    const mentionsRudraksha = /\b(rudraksha|mala|bead|thread)\b/.test(q);
+
+    if (mentionsRudraksha && !mentionsBrassOrCopper) {
+      return {
+        answer:
+          'Remove natural Nepali Rudraksha beads before bathing or applying perfumes, dust gently with a soft brush or dry cotton cloth, oil lightly every few months, and store flat in a breathable cotton pouch.',
+        careTips: [],
+        followUpPrompts: [
+          'Compare 5- and 6-mukhi Rudraksha malas',
+          'How do I care for unlacquered brass?',
+        ],
+        filteredProducts: [],
+      };
+    }
+
+    return {
+      answer:
+        'All Chintamani brass and copper pieces are unlacquered, so they develop a warm patina over time. Wipe off soot and oil after use, wash occasionally with warm water and mild tamarind or lemon-salt paste (never steel wool), and dry immediately with a soft cotton cloth.',
+      careTips: [],
+      followUpPrompts: [
+        'Tell me about the Royal Brass Elephant Diya',
+        'Housewarming gifts under ₹3,500',
+      ],
+      filteredProducts: [],
+    };
+  }
+
+  if (isDispatchQuery) {
+    return {
+      answer:
+        'Orders placed before 2:00 PM IST (Mon–Sat) dispatch the same working day from Mumbai in plastic-free double-walled kraft cartons, with GST-inclusive INR pricing shown on every page. Use /track with your order number anytime for live delivery updates.',
+      careTips: [],
+      followUpPrompts: [
+        'Housewarming gifts under ₹3,500',
+        'Which brass diya is heaviest?',
+      ],
+      filteredProducts: [],
+    };
+  }
+
+  if (exactTitleMatch) {
+    const stockNote = exactTitleMatch.inStock ? 'currently in stock' : 'available for the next batch';
+    const weightNote =
+      exactTitleMatch.weightGrams > 0 ? `${exactTitleMatch.weightGrams} g` : 'weighed per variant';
+    return {
+      answer: `${exactTitleMatch.title} — ${exactTitleMatch.subtitle}. Crafted from ${exactTitleMatch.materialSummary.toLowerCase()} (${exactTitleMatch.categoryName}), starting at ${formatRupeesPlain(exactTitleMatch.minMrpMinor)} with a declared weight of ${weightNote} and ${exactTitleMatch.dimensionsSummary}. It is ${stockNote} and dispatches Mon–Sat from Mumbai.`,
+      careTips: [],
+      followUpPrompts: [
+        'Compare similar brass diyas',
+        'When do orders dispatch from Mumbai?',
+      ],
+      filteredProducts: [exactTitleMatch],
+    };
+  }
+
+  if (isCompareRudraksha) {
+    const lines = matchedProducts.map(
+      (p) =>
+        `• ${p.title} (${formatRupeesPlain(p.minMrpMinor)}) — ${p.materialSummary}, ${p.dimensionsSummary}.`,
+    );
+    return {
+      answer:
+        matchedProducts.length > 0
+          ? `Here is a factual comparison of matching Rudraksha pieces from our catalogue — focusing on bead size, material, and construction:\n${lines.join('\n')}`
+          : 'Our Nepali Rudraksha range is listed with exact bead count, diameter, thread material, and dimensions on each product page.',
+      careTips: [],
+      followUpPrompts: [
+        'How do I care for Rudraksha malas?',
+        'Tell me about the Royal Brass Elephant Diya',
+      ],
+      filteredProducts: matchedProducts.slice(0, 3),
+    };
+  }
+
+  if (isGiftBudget && matchedProducts.length > 0) {
+    const budgetMatch = /\b(?:under|below|within|max)\s*(?:₹|rs\.?|inr)?\s*([0-9,]{3,6})\b/i.exec(
+      query,
+    );
+    const budgetFormatted = budgetMatch
+      ? ` under ₹${Number(budgetMatch[1].replace(/,/g, '')).toLocaleString('en-IN')}`
+      : '';
+    return {
+      answer: `Here ${matchedProducts.length === 1 ? 'is' : 'are'} ${matchedProducts.length} active piece${matchedProducts.length === 1 ? '' : 's'}${budgetFormatted} well suited for gifting — each ships in plastic-free double-walled kraft packaging with GST-inclusive pricing.`,
+      careTips: [],
+      followUpPrompts: [
+        'When do orders dispatch from Mumbai?',
+        'Show evening sandhya essentials',
+      ],
+      filteredProducts: matchedProducts.slice(0, 3),
+    };
+  }
+
+  return {
+    answer:
+      matchedProducts.length > 0
+        ? `Here ${matchedProducts.length === 1 ? 'is' : 'are'} ${matchedProducts.length} verified active piece${matchedProducts.length === 1 ? '' : 's'} from the Chintamani catalogue matching your question. Open any card below for exact gram weight, dimensions, and variants.`
+        : 'No active pieces matched that exact filter. Try asking about brass diyas, Rudraksha malas, puja thalis, brass care, or dispatch timings.',
+    careTips: [],
+    followUpPrompts: [
+      'Tell me about the Royal Brass Elephant Diya',
+      'Housewarming gifts under ₹3,500',
+    ],
+    filteredProducts: matchedProducts.slice(0, 3),
+  };
 }

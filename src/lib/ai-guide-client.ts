@@ -29,6 +29,7 @@ async function aiRequest<T>(
     method?: 'GET' | 'POST' | 'PATCH';
     token?: string | null;
     body?: Record<string, unknown>;
+    signal?: AbortSignal;
   } = {},
 ): Promise<T> {
   const headers: Record<string, string> = {
@@ -45,6 +46,7 @@ async function aiRequest<T>(
     method: options.method ?? 'GET',
     headers,
     body: options.body ? JSON.stringify(options.body) : undefined,
+    signal: options.signal,
   });
 
   const payload = (await res.json().catch(() => ({}))) as ApiEnvelope<T>;
@@ -61,14 +63,20 @@ async function aiRequest<T>(
 export const aiGuideApi = {
   getPublicStatus: () => aiRequest<PublicAiGuideStatusDto>('/api/v1/ai/guide/status'),
 
-  queryGuide: (body: {
-    message: string;
-    occasion?: string;
-    maxBudgetMinor?: number;
-  }) =>
+  queryGuide: (
+    body: {
+      message: string;
+      history?: Array<{ role: 'user' | 'assistant'; text: string }>;
+      pageContext?: { view: string; slug?: string };
+      occasion?: string;
+      maxBudgetMinor?: number;
+    },
+    signal?: AbortSignal,
+  ) =>
     aiRequest<PublicAiQueryResponseDto>('/api/v1/ai/guide/query', {
       method: 'POST',
       body,
+      signal,
     }),
 
   getAdminGovernance: (token: string) =>

@@ -121,12 +121,12 @@ export function AdminCollectionsWorkspace({ authToken }: AdminCollectionsWorkspa
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#DFD6C7] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#E3D8C8] pb-5">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
-            Catalogue &middot; Occasion &amp; Festival Curation
+          <p className="text-[12.5px] font-normal text-[#8B5E2A]">
+            Catalogue
           </p>
-          <h1 className="mt-1.5 font-display text-3xl font-semibold text-[#1C1714]">
+          <h1 className="mt-1.5 font-display text-[32px] font-normal leading-[1.1] tracking-[-0.02em] text-[#211811]">
             Curated Collections
           </h1>
         </div>
@@ -147,7 +147,7 @@ export function AdminCollectionsWorkspace({ authToken }: AdminCollectionsWorkspa
       {error && (
         <div
           role="alert"
-          className="border border-[#9F2D2D]/40 bg-[#FDF2F2] px-4 py-3 text-sm text-[#7F1D1D]"
+          className="border border-[#9F2D2D]/40 bg-[#FBF1EE] px-4 py-3 text-sm text-[#7F1D1D]"
         >
           {error}
         </div>
@@ -156,7 +156,7 @@ export function AdminCollectionsWorkspace({ authToken }: AdminCollectionsWorkspa
       {successMsg && (
         <div
           role="status"
-          className="border border-[#2D5A3D]/40 bg-[#F2F7F4] px-4 py-3 text-sm text-[#2D5A3D] flex items-center gap-2"
+          className="border border-[#2D5A3D]/40 bg-[#EEF4EF] px-4 py-3 text-sm text-[#2D523A] flex items-center gap-2"
         >
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>{successMsg}</span>
@@ -165,26 +165,26 @@ export function AdminCollectionsWorkspace({ authToken }: AdminCollectionsWorkspa
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Existing Collections List */}
-        <section className="lg:col-span-7 border border-[#DFD6C7] bg-white overflow-hidden">
-          <div className="flex items-center justify-between border-b border-[#E6DDD0] px-5 py-4">
+        <section className="lg:col-span-7 rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] overflow-hidden">
+          <div className="flex items-center justify-between border-b border-[#EAE0D3] px-5 py-4">
             <div className="flex items-center gap-2">
-              <Layers className="h-4 w-4 text-[#9A6B2F]" />
-              <h2 className="font-sans text-sm font-semibold text-[#1C1714]">
+              <Layers className="h-4 w-4 text-[#8B5E2A]" />
+              <h2 className="font-sans text-sm font-semibold text-[#211811]">
                 Storefront Collections ({collections.length})
               </h2>
             </div>
-            <span className="font-mono text-xs text-[#5A4F47]">
+            <span className="font-mono text-xs text-[#6E5F4E]">
               {collections.filter((c) => c.status === 'active').length} active
             </span>
           </div>
 
-          <div className="divide-y divide-[#E6DDD0]">
+          <div className="divide-y divide-[#EAE0D3]">
             {collections.map((col) => (
               <div key={col.id} className="p-5 space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                   <div>
                     <div className="flex items-center gap-2.5">
-                      <h3 className="font-sans text-base font-semibold text-[#1C1714]">
+                      <h3 className="font-sans text-base font-semibold text-[#211811]">
                         {col.title}
                       </h3>
                       <StatusIndicator
@@ -206,7 +206,7 @@ export function AdminCollectionsWorkspace({ authToken }: AdminCollectionsWorkspa
                   </Button>
                 </div>
 
-                <p className="text-xs leading-relaxed text-[#5A4F47]">{col.description}</p>
+                <p className="text-xs leading-relaxed text-[#6E5F4E]">{col.description}</p>
 
                 <div className="flex flex-wrap gap-1.5 pt-1">
                   {col.productSlugs.map((prodSlug) => {
@@ -214,7 +214,7 @@ export function AdminCollectionsWorkspace({ authToken }: AdminCollectionsWorkspa
                     return (
                       <span
                         key={prodSlug}
-                        className="border border-[#DFD6C7] bg-[#FAF7F2] px-2 py-0.5 text-[11px] text-[#3E352F]"
+                        className="border border-[#E3D8C8] bg-[#FAF4EC] px-2 py-0.5 text-[11px] text-[#524334]"
                       >
                         {matched?.title ?? prodSlug}
                       </span>
@@ -227,10 +227,10 @@ export function AdminCollectionsWorkspace({ authToken }: AdminCollectionsWorkspa
         </section>
 
         {/* Create New Collection Form */}
-        <section className="lg:col-span-5 border border-[#DFD6C7] bg-white p-5">
-          <div className="flex items-center gap-2 border-b border-[#E6DDD0] pb-3.5">
-            <Plus className="h-4 w-4 text-[#7C2D12]" />
-            <h2 className="font-sans text-sm font-semibold text-[#1C1714]">
+        <section className="lg:col-span-5 rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] p-5">
+          <div className="flex items-center gap-2 border-b border-[#EAE0D3] pb-3.5">
+            <Plus className="h-4 w-4 text-[#211811]" />
+            <h2 className="font-sans text-sm font-semibold text-[#211811]">
               Create Festival or Occasion Collection
             </h2>
           </div>
@@ -239,7 +239,7 @@ export function AdminCollectionsWorkspace({ authToken }: AdminCollectionsWorkspa
             <div>
               <label
                 htmlFor="col-title"
-                className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#5A4F47]"
+                className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]"
               >
                 Collection Title
               </label>
@@ -254,7 +254,7 @@ export function AdminCollectionsWorkspace({ authToken }: AdminCollectionsWorkspa
                   }
                 }}
                 placeholder="e.g. Diwali Deepam & Aarti Edit"
-                className="mt-1.5 w-full rounded-[2px] border border-[#DFD6C7] bg-white px-3 py-2 text-sm text-[#1C1714] focus:border-[#9A6B2F] focus:outline-none"
+                className="mt-1.5 w-full rounded-[10px] rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] px-3 py-2 text-sm text-[#211811] focus:border-[#9A6B2F] focus:outline-none"
                 required
               />
             </div>
@@ -262,7 +262,7 @@ export function AdminCollectionsWorkspace({ authToken }: AdminCollectionsWorkspa
             <div>
               <label
                 htmlFor="col-slug"
-                className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#5A4F47]"
+                className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]"
               >
                 Canonical Slug
               </label>
@@ -272,7 +272,7 @@ export function AdminCollectionsWorkspace({ authToken }: AdminCollectionsWorkspa
                 value={slug}
                 onChange={(e) => setSlug(slugifyTitle(e.target.value))}
                 placeholder="diwali-deepam-aarti-edit"
-                className="mt-1.5 w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2 font-mono text-xs text-[#1C1714] focus:border-[#9A6B2F] focus:bg-white focus:outline-none"
+                className="mt-1.5 w-full rounded-[10px] border border-[#E3D8C8] bg-[#FAF4EC] px-3 py-2 font-mono text-xs text-[#211811] focus:border-[#9A6B2F] focus:bg-white focus:outline-none"
                 required
               />
             </div>
@@ -280,7 +280,7 @@ export function AdminCollectionsWorkspace({ authToken }: AdminCollectionsWorkspa
             <div>
               <label
                 htmlFor="col-desc"
-                className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#5A4F47]"
+                className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]"
               >
                 Editorial Description
               </label>
@@ -290,7 +290,7 @@ export function AdminCollectionsWorkspace({ authToken }: AdminCollectionsWorkspa
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Factual craft description for storefront shoppers..."
-                className="mt-1.5 w-full rounded-[2px] border border-[#DFD6C7] bg-white px-3 py-2 text-sm text-[#1C1714] focus:border-[#9A6B2F] focus:outline-none"
+                className="mt-1.5 w-full rounded-[10px] rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] px-3 py-2 text-sm text-[#211811] focus:border-[#9A6B2F] focus:outline-none"
                 required
               />
             </div>
@@ -298,7 +298,7 @@ export function AdminCollectionsWorkspace({ authToken }: AdminCollectionsWorkspa
             <div>
               <label
                 htmlFor="col-status"
-                className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#5A4F47]"
+                className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]"
               >
                 Visibility
               </label>
@@ -306,7 +306,7 @@ export function AdminCollectionsWorkspace({ authToken }: AdminCollectionsWorkspa
                 id="col-status"
                 value={status}
                 onChange={(e) => setStatus(e.target.value as 'active' | 'draft')}
-                className="mt-1.5 w-full rounded-[2px] border border-[#DFD6C7] bg-white px-3 py-2 text-sm text-[#1C1714] focus:border-[#9A6B2F] focus:outline-none"
+                className="mt-1.5 w-full rounded-[10px] rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] px-3 py-2 text-sm text-[#211811] focus:border-[#9A6B2F] focus:outline-none"
               >
                 <option value="active">Active (Live on Storefront)</option>
                 <option value="draft">Draft (Hidden from Storefront)</option>
@@ -314,17 +314,17 @@ export function AdminCollectionsWorkspace({ authToken }: AdminCollectionsWorkspa
             </div>
 
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                 Include Active Public Products
               </p>
               <p className="mt-0.5 text-[11px] text-[#786B60]">
                 Draft categories and staged items are strictly excluded.
               </p>
-              <div className="mt-2 space-y-1.5 border border-[#E6DDD0] bg-[#FAF7F2] p-3">
+              <div className="mt-2 space-y-1.5 border border-[#EAE0D3] bg-[#FAF4EC] p-3">
                 {activeProducts.map((prod) => (
                   <label
                     key={prod.id}
-                    className="flex items-center gap-2.5 text-xs text-[#1C1714] cursor-pointer"
+                    className="flex items-center gap-2.5 text-xs text-[#211811] cursor-pointer"
                   >
                     <input
                       type="checkbox"

@@ -114,12 +114,12 @@ export function AdminPromotionsWorkspace({ authToken }: AdminPromotionsWorkspace
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#DFD6C7] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#E3D8C8] pb-5">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
-            Promotions &amp; Offer Engine
+          <p className="text-[12.5px] font-normal text-[#8B5E2A]">
+            Commerce
           </p>
-          <h1 className="mt-1.5 font-display text-3xl font-semibold text-[#1C1714]">
+          <h1 className="mt-1.5 font-display text-[32px] font-normal leading-[1.1] tracking-[-0.02em] text-[#211811]">
             Promotions &amp; Coupons
           </h1>
         </div>
@@ -134,20 +134,20 @@ export function AdminPromotionsWorkspace({ authToken }: AdminPromotionsWorkspace
       </div>
 
       {/* Policy Guard Banner */}
-      <div className="flex items-start gap-3 border border-[#DFD6C7] bg-white px-5 py-4 text-xs text-[#3E352F]">
-        <ShieldCheck className="h-4 w-4 text-[#2D5A3D] shrink-0 mt-0.5" />
+      <div className="flex items-start gap-3 rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] px-5 py-4 text-xs text-[#524334]">
+        <ShieldCheck className="h-4 w-4 text-[#2D523A] shrink-0 mt-0.5" />
         <p>
           <strong>Strict Zero-Stacking Policy:</strong> Customers always receive the single best eligible offer (automatic offer or entered coupon). Free pan-India shipping above ₹1,499 is evaluated on the <em>post-discount</em> subtotal.
         </p>
       </div>
 
       {errorMsg && (
-        <div className="border border-[#B91C1C]/30 bg-[#FEF2F2] px-4 py-3 text-xs text-[#991B1B]">
+        <div className="border border-[#B91C1C]/30 bg-[#FBF1EE] px-4 py-3 text-xs text-[#8F3426]">
           {errorMsg}
         </div>
       )}
       {noticeMsg && (
-        <div className="border border-[#2D5A3D]/30 bg-[#F2F7F4] px-4 py-3 text-xs text-[#2D5A3D]">
+        <div className="border border-[#2D5A3D]/30 bg-[#EEF4EF] px-4 py-3 text-xs text-[#2D523A]">
           {noticeMsg}
         </div>
       )}
@@ -157,12 +157,12 @@ export function AdminPromotionsWorkspace({ authToken }: AdminPromotionsWorkspace
           onSubmit={handleCreate}
           className="border border-[#9A6B2F] bg-white p-5 space-y-4"
         >
-          <h2 className="font-sans text-sm font-semibold text-[#1C1714]">
+          <h2 className="font-sans text-sm font-semibold text-[#211811]">
             Create Promotion or Coupon Code
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
             <label className="block">
-              <span className="font-medium text-[#3E352F]">Promotion Name</span>
+              <span className="font-medium text-[#524334]">Promotion Name</span>
               <input
                 type="text"
                 required
@@ -170,25 +170,25 @@ export function AdminPromotionsWorkspace({ authToken }: AdminPromotionsWorkspace
                 placeholder="e.g., Mahashivratri Puja Offer"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="mt-1 w-full rounded-[2px] border border-[#DFD6C7] px-3 py-2 text-[#1C1714]"
+                className="mt-1 w-full rounded-[10px] border border-[#E3D8C8] px-3 py-2 text-[#211811]"
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#3E352F]">Coupon Code (leave blank for Automatic)</span>
+              <span className="font-medium text-[#524334]">Coupon Code (leave blank for Automatic)</span>
               <input
                 type="text"
                 placeholder="e.g., SHIV15"
                 value={code}
                 onChange={(e) => setCode(e.target.value.toUpperCase())}
-                className="mt-1 w-full rounded-[2px] border border-[#DFD6C7] px-3 py-2 font-mono uppercase text-[#1C1714]"
+                className="mt-1 w-full rounded-[10px] border border-[#E3D8C8] px-3 py-2 font-mono uppercase text-[#211811]"
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#3E352F]">Discount Type</span>
+              <span className="font-medium text-[#524334]">Discount Type</span>
               <select
                 value={kind}
                 onChange={(e) => setKind(e.target.value as 'percentage' | 'flat_minor')}
-                className="mt-1 w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2 text-[#1C1714]"
+                className="mt-1 w-full rounded-[10px] border border-[#E3D8C8] bg-[#FAF4EC] px-3 py-2 text-[#211811]"
               >
                 <option value="percentage">Percentage (%)</option>
                 <option value="flat_minor">Flat INR Off (₹)</option>
@@ -198,7 +198,7 @@ export function AdminPromotionsWorkspace({ authToken }: AdminPromotionsWorkspace
             {kind === 'percentage' ? (
               <>
                 <label className="block">
-                  <span className="font-medium text-[#3E352F]">Percentage Off (%)</span>
+                  <span className="font-medium text-[#524334]">Percentage Off (%)</span>
                   <input
                     type="number"
                     min={1}
@@ -206,58 +206,58 @@ export function AdminPromotionsWorkspace({ authToken }: AdminPromotionsWorkspace
                     required
                     value={percentVal}
                     onChange={(e) => setPercentVal(e.target.value)}
-                    className="mt-1 w-full rounded-[2px] border border-[#DFD6C7] px-3 py-2 font-mono text-[#1C1714]"
+                    className="mt-1 w-full rounded-[10px] border border-[#E3D8C8] px-3 py-2 font-mono text-[#211811]"
                   />
                 </label>
                 <label className="block">
-                  <span className="font-medium text-[#3E352F]">Max Discount Cap (₹)</span>
+                  <span className="font-medium text-[#524334]">Max Discount Cap (₹)</span>
                   <input
                     type="number"
                     min={1}
                     value={maxCapRupees}
                     onChange={(e) => setMaxCapRupees(e.target.value)}
-                    className="mt-1 w-full rounded-[2px] border border-[#DFD6C7] px-3 py-2 font-mono text-[#1C1714]"
+                    className="mt-1 w-full rounded-[10px] border border-[#E3D8C8] px-3 py-2 font-mono text-[#211811]"
                   />
                 </label>
               </>
             ) : (
               <label className="block">
-                <span className="font-medium text-[#3E352F]">Flat Discount (₹)</span>
+                <span className="font-medium text-[#524334]">Flat Discount (₹)</span>
                 <input
                   type="number"
                   min={1}
                   required
                   value={flatRupees}
                   onChange={(e) => setFlatRupees(e.target.value)}
-                  className="mt-1 w-full rounded-[2px] border border-[#DFD6C7] px-3 py-2 font-mono text-[#1C1714]"
+                  className="mt-1 w-full rounded-[10px] border border-[#E3D8C8] px-3 py-2 font-mono text-[#211811]"
                 />
               </label>
             )}
 
             <label className="block">
-              <span className="font-medium text-[#3E352F]">Minimum Subtotal (₹)</span>
+              <span className="font-medium text-[#524334]">Minimum Subtotal (₹)</span>
               <input
                 type="number"
                 min={0}
                 required
                 value={minSubtotalRupees}
                 onChange={(e) => setMinSubtotalRupees(e.target.value)}
-                className="mt-1 w-full rounded-[2px] border border-[#DFD6C7] px-3 py-2 font-mono text-[#1C1714]"
+                className="mt-1 w-full rounded-[10px] border border-[#E3D8C8] px-3 py-2 font-mono text-[#211811]"
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#3E352F]">Per-Customer Limit (optional)</span>
+              <span className="font-medium text-[#524334]">Per-Customer Limit (optional)</span>
               <input
                 type="number"
                 min={1}
                 placeholder="Unlimited"
                 value={perCustomerLimit}
                 onChange={(e) => setPerCustomerLimit(e.target.value)}
-                className="mt-1 w-full rounded-[2px] border border-[#DFD6C7] px-3 py-2 font-mono text-[#1C1714]"
+                className="mt-1 w-full rounded-[10px] border border-[#E3D8C8] px-3 py-2 font-mono text-[#211811]"
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#3E352F]">Validity (Days from today)</span>
+              <span className="font-medium text-[#524334]">Validity (Days from today)</span>
               <input
                 type="number"
                 min={1}
@@ -265,7 +265,7 @@ export function AdminPromotionsWorkspace({ authToken }: AdminPromotionsWorkspace
                 required
                 value={durationDays}
                 onChange={(e) => setDurationDays(e.target.value)}
-                className="mt-1 w-full rounded-[2px] border border-[#DFD6C7] px-3 py-2 font-mono text-[#1C1714]"
+                className="mt-1 w-full rounded-[10px] border border-[#E3D8C8] px-3 py-2 font-mono text-[#211811]"
               />
             </label>
           </div>
@@ -278,11 +278,11 @@ export function AdminPromotionsWorkspace({ authToken }: AdminPromotionsWorkspace
       )}
 
       {/* Promotions Table */}
-      <section className="border border-[#DFD6C7] bg-white overflow-hidden">
+      <section className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-[#DFD6C7] bg-[#FAF7F2] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+              <tr className="border-b border-[#E3D8C8] bg-[#FAF4EC] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                 <th className="py-2.5 px-5">Promotion</th>
                 <th className="py-2.5 px-4">Trigger</th>
                 <th className="py-2.5 px-4">Discount Rule</th>
@@ -292,30 +292,30 @@ export function AdminPromotionsWorkspace({ authToken }: AdminPromotionsWorkspace
                 <th className="py-2.5 px-5 text-right">Control</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E6DDD0]">
+            <tbody className="divide-y divide-[#EAE0D3]">
               {promotions.map((promo) => (
-                <tr key={promo.id} className="hover:bg-[#FAF7F2]">
+                <tr key={promo.id} className="hover:bg-[#FAF4EC]">
                   <td className="py-3.5 px-5">
-                    <p className="font-medium text-[#1C1714]">{promo.name}</p>
-                    <p className="text-[11px] text-[#5A4F47]">
+                    <p className="font-medium text-[#211811]">{promo.name}</p>
+                    <p className="text-[11px] text-[#6E5F4E]">
                       Ends {promo.endsAtIso.slice(0, 10)}
                       {promo.perCustomerLimit ? ` · Max ${promo.perCustomerLimit}/customer` : ''}
                     </p>
                   </td>
                   <td className="py-3.5 px-4 whitespace-nowrap">
                     {promo.code ? (
-                      <span className="inline-flex items-center gap-1 border border-[#DFD6C7] bg-[#FAF7F2] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#7C2D12]">
+                      <span className="inline-flex items-center gap-1 border border-[#E3D8C8] bg-[#FAF4EC] px-2 py-0.5 font-mono text-[11px] font-semibold text-[#211811]">
                         <Tag className="h-3 w-3" />
                         {promo.code}
                       </span>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-[#2D5A3D] font-medium">
+                      <span className="inline-flex items-center gap-1 text-[#2D523A] font-medium">
                         <Percent className="h-3 w-3" />
                         Automatic
                       </span>
                     )}
                   </td>
-                  <td className="py-3.5 px-4 font-mono tabular-nums text-[#1C1714] whitespace-nowrap">
+                  <td className="py-3.5 px-4 font-mono tabular-nums text-[#211811] whitespace-nowrap">
                     {promo.kind === 'percentage'
                       ? `${(promo.value / 100).toFixed(promo.value % 100 === 0 ? 0 : 1)}%${
                           promo.maxDiscountMinor
@@ -350,7 +350,7 @@ export function AdminPromotionsWorkspace({ authToken }: AdminPromotionsWorkspace
               ))}
               {!loading && promotions.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="py-8 text-center text-[#5A4F47]">
+                  <td colSpan={7} className="py-8 text-center text-[#6E5F4E]">
                     No promotions configured yet.
                   </td>
                 </tr>

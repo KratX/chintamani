@@ -18,7 +18,8 @@
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
     "test:unit": "tsx --test \"tests/unit/*.test.ts\"",
-    "export:zip": "tsx scripts/export_project_zip.ts"
+    "export:zip": "tsx scripts/export_project_zip.ts",
+    "generate:craft-video": "tsx scripts/generate_craft_scroll_video.ts"
   },
   "dependencies": {
     "@google/genai": "^3.6.1",
@@ -42,6 +43,7 @@
     "pino": "^10.4.0",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
+    "three": "^0.170.0",
     "vite": "^8.3.0",
     "zod": "^4.6.7"
   },
@@ -49,6 +51,7 @@
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.170.0",
     "esbuild": "^0.25.0",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",

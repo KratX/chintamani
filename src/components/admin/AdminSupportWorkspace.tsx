@@ -74,7 +74,7 @@ function AdminPrivateEvidencePhoto({
   }, [attachment.contentPath, authToken]);
 
   return (
-    <div className="border border-[#DFD6C7] bg-[#FAF7F2] p-2.5 space-y-2">
+    <div className="border border-[#E3D8C8] bg-[#FAF4EC] p-2.5 space-y-2">
       <div className="aspect-[4/3] w-full bg-[#F3ECE1] overflow-hidden flex items-center justify-center">
         {url ? (
           <img
@@ -89,13 +89,13 @@ function AdminPrivateEvidencePhoto({
         )}
       </div>
       <div className="space-y-0.5 text-[11px]">
-        <p className="font-mono font-medium text-[#1C1714] truncate">
+        <p className="font-mono font-medium text-[#211811] truncate">
           {attachment.originalFilename}
         </p>
-        <p className="font-mono text-[#5A4F47]">
+        <p className="font-mono text-[#6E5F4E]">
           {attachment.mimeType} &middot; {Math.max(1, Math.round(attachment.byteSize / 1024))} KB
         </p>
-        <p className="font-mono text-[10px] text-[#2D5A3D]">{attachment.storageMode}</p>
+        <p className="font-mono text-[10px] text-[#2D523A]">{attachment.storageMode}</p>
       </div>
     </div>
   );
@@ -261,13 +261,13 @@ export function AdminSupportWorkspace({ authToken }: AdminSupportWorkspaceProps)
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#DFD6C7] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#E3D8C8] pb-5">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
+          <p className="text-[12.5px] font-normal text-[#8B5E2A]">
             Customer Care
           </p>
-          <h1 className="mt-1.5 font-display text-3xl font-semibold text-[#1C1714]">
-            Support Tickets &amp; Claims Inbox
+          <h1 className="mt-1.5 font-display text-[32px] font-normal leading-[1.1] tracking-[-0.02em] text-[#211811]">
+            Support
           </h1>
         </div>
         <div className="flex items-center gap-2.5">
@@ -280,66 +280,66 @@ export function AdminSupportWorkspace({ authToken }: AdminSupportWorkspaceProps)
       </div>
 
       {/* Flat Single-Elevation 4-Column Stat Grid */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 border border-[#DFD6C7] bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#DFD6C7]">
+      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] divide-y sm:divide-y-0 sm:divide-x divide-[#DFD6C7]">
         <div className="p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
             Total Tickets
           </p>
-          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#1C1714]">
+          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#211811]">
             {summary.total}
           </p>
-          <p className="mt-1 text-xs text-[#5A4F47]">All patron care conversations</p>
+          <p className="mt-1 text-xs text-[#6E5F4E]">All patron care conversations</p>
         </div>
         <div className="p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
             Open / Awaiting
           </p>
           <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#B45309]">
             {summary.open}
           </p>
-          <p className="mt-1 text-xs text-[#5A4F47]">Active queue requiring resolution</p>
+          <p className="mt-1 text-xs text-[#6E5F4E]">Active queue requiring resolution</p>
         </div>
         <div className="p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
             High-Priority Claims
           </p>
-          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#991B1B]">
+          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#8F3426]">
             {summary.highPriorityOpen}
           </p>
-          <p className="mt-1 text-xs text-[#5A4F47]">Transit damage &amp; missing items</p>
+          <p className="mt-1 text-xs text-[#6E5F4E]">Transit damage &amp; missing items</p>
         </div>
         <div className="p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
             ₹0 Replacements Issued
           </p>
-          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#2D5A3D]">
+          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#2D523A]">
             {summary.replacementsIssued}
           </p>
-          <p className="mt-1 text-xs text-[#5A4F47]">Linked replacement orders created</p>
+          <p className="mt-1 text-xs text-[#6E5F4E]">Linked replacement orders created</p>
         </div>
       </section>
 
       {errorMsg && (
-        <div className="border-l-2 border-[#991B1B] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]">
+        <div className="border-l-2 border-[#8F3426] bg-[#FBF1EE] px-4 py-3 text-sm text-[#8F3426]">
           {errorMsg}
         </div>
       )}
       {noticeMsg && (
-        <div className="border-l-2 border-[#2D5A3D] bg-[#F2F7F4] px-4 py-3 text-sm text-[#2D5A3D]">
+        <div className="border-l-2 border-[#2D5A3D] bg-[#EEF4EF] px-4 py-3 text-sm text-[#2D523A]">
           {noticeMsg}
         </div>
       )}
 
       {loading ? (
-        <div className="border border-[#DFD6C7] bg-white p-8 text-sm text-[#5A4F47]">
+        <div className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] p-8 text-sm text-[#6E5F4E]">
           Loading support inbox...
         </div>
       ) : tickets.length === 0 ? (
         <div className="border border-dashed border-[#C6B9A6] bg-white p-10 text-center space-y-2">
-          <p className="text-sm font-semibold text-[#1C1714]">
+          <p className="text-sm font-semibold text-[#211811]">
             Support inbox is clear — no patron tickets open yet.
           </p>
-          <p className="mx-auto max-w-lg text-xs text-[#5A4F47]">
+          <p className="mx-auto max-w-lg text-xs text-[#6E5F4E]">
             When a customer opens a transit damage claim or care ticket from /account, it surfaces
             here with private evidence photos, internal-only custodian notes, and 1-click ₹0
             replacement issuance.
@@ -348,13 +348,13 @@ export function AdminSupportWorkspace({ authToken }: AdminSupportWorkspaceProps)
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
           {/* Left Pane: Inbox Queue */}
-          <div className="xl:col-span-4 border border-[#DFD6C7] bg-white overflow-hidden">
-            <div className="border-b border-[#E6DDD0] bg-[#FAF7F2] px-4 py-3 flex items-center justify-between">
-              <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+          <div className="xl:col-span-4 rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] overflow-hidden">
+            <div className="border-b border-[#EAE0D3] bg-[#FAF4EC] px-4 py-3 flex items-center justify-between">
+              <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
                 Ticket Queue ({tickets.length})
               </h2>
             </div>
-            <ul className="divide-y divide-[#E6DDD0]">
+            <ul className="divide-y divide-[#EAE0D3]">
               {tickets.map((t) => {
                 const selected = t.ticketNumber === selectedTicketNumber;
                 return (
@@ -364,12 +364,12 @@ export function AdminSupportWorkspace({ authToken }: AdminSupportWorkspaceProps)
                       onClick={() => setSelectedTicketNumber(t.ticketNumber)}
                       className={`w-full px-4 py-3.5 text-left transition-colors cursor-pointer space-y-1.5 ${
                         selected
-                          ? 'bg-[#F9F0EC] border-l-2 border-[#7C2D12]'
-                          : 'bg-white hover:bg-[#FAF7F2]'
+                          ? 'bg-[#F9F0EC] border-l-2 border-[#211811]'
+                          : 'bg-white hover:bg-[#FAF4EC]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-xs font-semibold text-[#1C1714]">
+                        <span className="font-mono text-xs font-semibold text-[#211811]">
                           {t.ticketNumber}
                         </span>
                         <StatusIndicator
@@ -377,8 +377,8 @@ export function AdminSupportWorkspace({ authToken }: AdminSupportWorkspaceProps)
                           label={t.status.replace(/_/g, ' ')}
                         />
                       </div>
-                      <p className="text-sm font-medium text-[#1C1714] truncate">{t.subject}</p>
-                      <div className="flex items-center justify-between gap-2 text-[11px] text-[#5A4F47]">
+                      <p className="text-sm font-medium text-[#211811] truncate">{t.subject}</p>
+                      <div className="flex items-center justify-between gap-2 text-[11px] text-[#6E5F4E]">
                         <span className="truncate">{t.customerName}</span>
                         <span className="font-mono shrink-0">
                           {t.priority === 'high' ? 'HIGH' : 'STD'} &middot; {t.attachments.length} img
@@ -392,32 +392,32 @@ export function AdminSupportWorkspace({ authToken }: AdminSupportWorkspaceProps)
           </div>
 
           {/* Right Pane: Selected Ticket Detail */}
-          <div className="xl:col-span-8 border border-[#DFD6C7] bg-white p-6 space-y-6">
+          <div className="xl:col-span-8 rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] p-6 space-y-6">
             {detailLoading || !detailTicket ? (
-              <p className="text-sm text-[#5A4F47]">Loading ticket details...</p>
+              <p className="text-sm text-[#6E5F4E]">Loading ticket details...</p>
             ) : (
               <>
-                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 border-b border-[#E6DDD0] pb-4">
+                <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 border-b border-[#EAE0D3] pb-4">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-semibold text-[#9A6B2F]">
+                      <span className="font-mono text-xs font-semibold text-[#8B5E2A]">
                         {detailTicket.ticketNumber}
                       </span>
-                      <span className="text-xs text-[#5A4F47]">
+                      <span className="text-xs text-[#6E5F4E]">
                         &middot; {formatTicketCategoryLabel(detailTicket.category)}
                       </span>
                       {detailTicket.priority === 'high' && (
-                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#991B1B]">
+                        <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#8F3426]">
                           <ShieldAlert className="h-3.5 w-3.5" />
                           High Priority
                         </span>
                       )}
                     </div>
-                    <h2 className="font-display text-2xl font-semibold text-[#1C1714]">
+                    <h2 className="font-display text-2xl font-semibold text-[#211811]">
                       {detailTicket.subject}
                     </h2>
-                    <p className="text-xs text-[#5A4F47]">
-                      Patron: <strong className="text-[#1C1714]">{detailTicket.customerName}</strong>{' '}
+                    <p className="text-xs text-[#6E5F4E]">
+                      Patron: <strong className="text-[#211811]">{detailTicket.customerName}</strong>{' '}
                       &middot; Opened {detailTicket.createdAt.slice(0, 16).replace('T', ' ')}
                     </p>
                   </div>
@@ -425,7 +425,7 @@ export function AdminSupportWorkspace({ authToken }: AdminSupportWorkspaceProps)
                   <div className="shrink-0 space-y-1">
                     <label
                       htmlFor="admin-ticket-status-select"
-                      className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]"
+                      className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]"
                     >
                       Ticket Status
                     </label>
@@ -436,7 +436,7 @@ export function AdminSupportWorkspace({ authToken }: AdminSupportWorkspaceProps)
                       onChange={(e) =>
                         void handleStatusChange(e.target.value as SupportTicketStatus)
                       }
-                      className="border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-1.5 text-xs font-medium text-[#1C1714] focus:border-[#7C2D12] focus:bg-white focus:outline-none"
+                      className="border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-1.5 text-xs font-medium text-[#211811] focus:border-[#211811] focus:bg-white focus:outline-none"
                     >
                       {SUPPORT_TICKET_STATUSES.map((st) => (
                         <option key={st} value={st}>
@@ -449,18 +449,18 @@ export function AdminSupportWorkspace({ authToken }: AdminSupportWorkspaceProps)
 
                 {/* Linked Order Context & 1-Click ₹0 Replacement */}
                 {detailTicket.orderNumber && (
-                  <div className="border border-[#DFD6C7] bg-[#FAF7F2] p-4 space-y-4">
+                  <div className="border border-[#E3D8C8] bg-[#FAF4EC] p-4 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#9A6B2F]">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#8B5E2A]">
                           Linked Order Context
                         </p>
-                        <p className="mt-0.5 font-mono text-sm font-semibold text-[#1C1714]">
+                        <p className="mt-0.5 font-mono text-sm font-semibold text-[#211811]">
                           {detailTicket.orderNumber}
                           {linkedOrder ? ` · ${formatInrMinor(linkedOrder.payableMinor)}` : ''}
                         </p>
                         {linkedOrder && (
-                          <p className="text-xs text-[#5A4F47]">
+                          <p className="text-xs text-[#6E5F4E]">
                             Status: {linkedOrder.status.replace(/_/g, ' ')} &middot; Ship to{' '}
                             {linkedOrder.shippingAddress.city} ({linkedOrder.shippingAddress.pinCode}
                             ) &middot; {linkedOrder.items.length} line(s)
@@ -478,11 +478,11 @@ export function AdminSupportWorkspace({ authToken }: AdminSupportWorkspaceProps)
                     {!detailTicket.replacementOrderNumber ? (
                       <form
                         onSubmit={handleIssueReplacement}
-                        className="border-t border-[#E6DDD0] pt-3 space-y-2.5"
+                        className="border-t border-[#EAE0D3] pt-3 space-y-2.5"
                       >
                         <label
                           htmlFor="replacement-audit-reason"
-                          className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#3E352F]"
+                          className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#524334]"
                         >
                           1-Click Linked ₹0 Replacement Order (Audit Reason Required)
                         </label>
@@ -495,7 +495,7 @@ export function AdminSupportWorkspace({ authToken }: AdminSupportWorkspaceProps)
                             maxLength={240}
                             value={replacementReason}
                             onChange={(e) => setReplacementReason(e.target.value)}
-                            className="flex-1 border border-[#C6B9A6] bg-white px-3 py-2 text-xs text-[#1C1714] focus:border-[#7C2D12] focus:outline-none"
+                            className="flex-1 border border-[#C6B9A6] bg-white px-3 py-2 text-xs text-[#211811] focus:border-[#211811] focus:outline-none"
                           />
                           <Button
                             type="submit"
@@ -513,7 +513,7 @@ export function AdminSupportWorkspace({ authToken }: AdminSupportWorkspaceProps)
                         </div>
                       </form>
                     ) : (
-                      <p className="border-t border-[#E6DDD0] pt-2.5 text-xs text-[#2D5A3D] font-medium">
+                      <p className="border-t border-[#EAE0D3] pt-2.5 text-xs text-[#2D523A] font-medium">
                         Linked ₹0 replacement order{' '}
                         <span className="font-mono">{detailTicket.replacementOrderNumber}</span>{' '}
                         has been created and recorded in the audit log.
@@ -524,8 +524,8 @@ export function AdminSupportWorkspace({ authToken }: AdminSupportWorkspaceProps)
 
                 {/* Private Evidence Photos */}
                 <div className="space-y-2.5">
-                  <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
-                    <Lock className="h-3.5 w-3.5 text-[#2D5A3D]" />
+                  <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
+                    <Lock className="h-3.5 w-3.5 text-[#2D523A]" />
                     Private Evidence Photos ({detailTicket.attachments.length})
                   </p>
                   {detailTicket.attachments.length === 0 ? (
@@ -545,8 +545,8 @@ export function AdminSupportWorkspace({ authToken }: AdminSupportWorkspaceProps)
 
                 {/* Conversation Thread (Public + Internal Custodian Notes) */}
                 <div className="space-y-3">
-                  <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
-                    <MessageSquare className="h-3.5 w-3.5 text-[#9A6B2F]" />
+                  <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
+                    <MessageSquare className="h-3.5 w-3.5 text-[#8B5E2A]" />
                     Full Thread (Including Internal Custodian Notes)
                   </p>
 
@@ -558,13 +558,13 @@ export function AdminSupportWorkspace({ authToken }: AdminSupportWorkspaceProps)
                           msg.isInternal
                             ? 'border border-[#B45309]/40 border-l-2 border-l-[#B45309] bg-[#FFFBEB]'
                             : msg.authorType === 'owner_admin'
-                              ? 'border border-[#DFD6C7] bg-white'
-                              : 'border border-[#E6DDD0] bg-[#FAF7F2]'
+                              ? 'rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9]'
+                              : 'border border-[#EAE0D3] bg-[#FAF4EC]'
                         }`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                           <div className="flex items-center gap-2">
-                            <span className="font-semibold text-[#1C1714]">
+                            <span className="font-semibold text-[#211811]">
                               {msg.authorDisplayName}
                             </span>
                             {msg.isInternal ? (
@@ -573,16 +573,16 @@ export function AdminSupportWorkspace({ authToken }: AdminSupportWorkspaceProps)
                                 Internal Note · Hidden from Customer
                               </span>
                             ) : msg.authorType === 'owner_admin' ? (
-                              <span className="font-medium text-[#2D5A3D]">Public Reply</span>
+                              <span className="font-medium text-[#2D523A]">Public Reply</span>
                             ) : (
-                              <span className="text-[#5A4F47]">Customer</span>
+                              <span className="text-[#6E5F4E]">Customer</span>
                             )}
                           </div>
                           <span className="font-mono text-[#786B60]">
                             {msg.createdAt.slice(0, 16).replace('T', ' ')}
                           </span>
                         </div>
-                        <p className="text-[#3E352F] whitespace-pre-line">{msg.body}</p>
+                        <p className="text-[#524334] whitespace-pre-line">{msg.body}</p>
                       </div>
                     ))}
                   </div>
@@ -591,7 +591,7 @@ export function AdminSupportWorkspace({ authToken }: AdminSupportWorkspaceProps)
                 {/* Public Reply / Internal Note Composer */}
                 <form
                   onSubmit={handleSendMessage}
-                  className="border-t border-[#E6DDD0] pt-4 space-y-3"
+                  className="border-t border-[#EAE0D3] pt-4 space-y-3"
                 >
                   <div className="flex flex-wrap items-center gap-2">
                     <button
@@ -599,8 +599,8 @@ export function AdminSupportWorkspace({ authToken }: AdminSupportWorkspaceProps)
                       onClick={() => setMessageMode('public')}
                       className={`px-3 py-1.5 text-xs font-medium border cursor-pointer ${
                         messageMode === 'public'
-                          ? 'border-[#7C2D12] bg-[#F9F0EC] text-[#7C2D12]'
-                          : 'border-[#DFD6C7] bg-white text-[#5A4F47]'
+                          ? 'border-[#211811] bg-[#F9F0EC] text-[#211811]'
+                          : 'border-[#E3D8C8] bg-white text-[#6E5F4E]'
                       }`}
                     >
                       Public Customer Reply
@@ -611,7 +611,7 @@ export function AdminSupportWorkspace({ authToken }: AdminSupportWorkspaceProps)
                       className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border cursor-pointer ${
                         messageMode === 'internal'
                           ? 'border-[#B45309] bg-[#FFFBEB] text-[#B45309]'
-                          : 'border-[#DFD6C7] bg-white text-[#5A4F47]'
+                          : 'border-[#E3D8C8] bg-white text-[#6E5F4E]'
                       }`}
                     >
                       <EyeOff className="h-3.5 w-3.5" />
@@ -631,10 +631,10 @@ export function AdminSupportWorkspace({ authToken }: AdminSupportWorkspaceProps)
                         ? 'Write an internal custodian note (never exposed to customer API)...'
                         : 'Write a public response to the patron...'
                     }
-                    className={`w-full border px-3 py-2 text-sm text-[#1C1714] focus:outline-none ${
+                    className={`w-full border px-3 py-2 text-sm text-[#211811] focus:outline-none ${
                       messageMode === 'internal'
                         ? 'border-[#B45309]/50 bg-[#FFFBEB] focus:border-[#B45309]'
-                        : 'border-[#C6B9A6] bg-[#FAF7F2] focus:border-[#7C2D12] focus:bg-white'
+                        : 'border-[#C6B9A6] bg-[#FAF4EC] focus:border-[#211811] focus:bg-white'
                     }`}
                   />
 

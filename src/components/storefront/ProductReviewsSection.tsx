@@ -159,12 +159,12 @@ export function ProductReviewsSection({
       </div>
 
       {errorMsg && (
-        <div className="rounded-[var(--r-md)] border border-[#9b2c2c]/35 bg-[#fef2f2] px-4 py-3 text-[14px] text-[#9b2c2c]">
+        <div className="rounded-[12px] border border-[#8F3426]/25 bg-[#FBF1EE] px-4 py-3 text-[14px] text-[#8F3426]">
           {errorMsg}
         </div>
       )}
       {noticeMsg && (
-        <div className="rounded-[var(--r-md)] border border-[var(--action)]/30 bg-[#e5ede8] px-4 py-3 text-[14px] text-[var(--action)]">
+        <div className="rounded-[12px] border border-[#2D523A]/25 bg-[#EEF4EF] px-4 py-3 text-[14px] text-[#2D523A]">
           {noticeMsg}
         </div>
       )}
@@ -377,13 +377,13 @@ export function ProductReviewsSection({
 
           <div className="lg:col-span-8">
             {approvedReviews.length === 0 ? (
-              <div className="ts-card p-10 text-center space-y-2">
+              <div className="py-12 px-6 border-t border-[var(--line)] lg:border-t-0 lg:border-l text-center space-y-2">
                 <p className="font-display text-[22px] font-normal text-[var(--ink)]">
-                  Awaiting first verified review
+                  No verified reviews posted yet
                 </p>
-                <p className="mx-auto max-w-md text-[15px] text-[var(--muted)]">
-                  Once buyers receive {productTitle} and their review is verified, their feedback
-                  appears here with their order reference.
+                <p className="mx-auto max-w-md text-[14.5px] text-[var(--muted)]">
+                  Once delivered orders for {productTitle} are verified, buyer notes appear here
+                  with their order reference.
                 </p>
               </div>
             ) : (
@@ -422,10 +422,10 @@ export function ProductReviewsSection({
                         type="button"
                         disabled={votingReviewId === review.id}
                         onClick={() => void handleToggleHelpful(review.id)}
-                        className={`min-h-[36px] inline-flex items-center gap-1.5 rounded-[8px] border px-3 text-[13px] transition-colors cursor-pointer ${
+                        className={`min-h-[36px] inline-flex items-center gap-1.5 rounded-full border px-3.5 text-[13px] transition-colors cursor-pointer ${
                           review.viewerVotedHelpful
-                            ? 'border-[var(--action)] bg-[#e5ede8] text-[var(--action)] font-medium'
-                            : 'border-[var(--line)] bg-[var(--g-main)] text-[var(--ink)] hover:border-[var(--ink)]'
+                            ? 'border-[#2D523A] bg-[#EEF4EF] text-[#2D523A] font-medium'
+                            : 'border-[rgba(33,24,17,0.14)] bg-[#FAF4EC] text-[#2A2118] hover:border-[#211811]'
                         }`}
                       >
                         <ThumbsUp className="h-3.5 w-3.5" />

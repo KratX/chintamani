@@ -12,19 +12,19 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#7C2D12] text-white border border-[#7C2D12] hover:bg-[#62220C] hover:border-[#62220C]',
+    'bg-[#211811] text-[#F6EEE2] border border-[#211811] hover:bg-[#35271C] hover:border-[#35271C]',
   secondary:
-    'bg-white text-[#1C1714] border border-[#DFD6C7] hover:border-[#9A6B2F] hover:bg-[#FAF7F2]',
+    'bg-[#FFFDF9] text-[#211811] border border-[rgba(33,24,17,0.16)] hover:border-[#211811] hover:bg-[#F2E6D3]/60',
   ghost:
-    'bg-transparent text-[#3E352F] border border-transparent hover:bg-[#F3ECE1] hover:text-[#1C1714]',
+    'bg-transparent text-[#524334] border border-transparent hover:bg-[#F2E6D3]/70 hover:text-[#211811]',
   danger:
-    'bg-[#B91C1C] text-white border border-[#B91C1C] hover:bg-[#991B1B] hover:border-[#991B1B]',
+    'bg-[#8F3426] text-[#FFFDF9] border border-[#8F3426] hover:bg-[#73281C] hover:border-[#73281C]',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
-  sm: 'px-3 py-1.5 text-xs',
-  md: 'px-4 py-2.5 text-sm',
-  lg: 'px-6 py-3 text-sm tracking-wide',
+  sm: 'h-8 px-3.5 text-[12.5px]',
+  md: 'h-10 px-4.5 text-[13.5px]',
+  lg: 'h-11 px-6 text-[14px]',
 };
 
 export function Button({
@@ -38,7 +38,7 @@ export function Button({
   return (
     <button
       type={type}
-      className={`inline-flex items-center justify-center gap-2 rounded-[2px] font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#9A6B2F] ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-full font-medium whitespace-nowrap shrink-0 transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B5E2A] ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className}`}
       {...rest}
     >
       {children}
@@ -49,22 +49,21 @@ export function Button({
 export type SemanticTone = 'nominal' | 'warning' | 'alert' | 'muted';
 
 const TONE_DOT: Record<SemanticTone, string> = {
-  nominal: 'bg-[#2D5A3D]',
-  warning: 'bg-[#B45309]',
-  alert: 'bg-[#B91C1C]',
-  muted: 'bg-[#786B60]',
+  nominal: 'bg-[#2D523A]',
+  warning: 'bg-[#8B5E2A]',
+  alert: 'bg-[#8F3426]',
+  muted: 'bg-[#8C7D6B]',
 };
 
 const TONE_TEXT: Record<SemanticTone, string> = {
-  nominal: 'text-[#2D5A3D]',
-  warning: 'text-[#B45309]',
-  alert: 'text-[#B91C1C]',
-  muted: 'text-[#5A4F47]',
+  nominal: 'text-[#2D523A]',
+  warning: 'text-[#8B5E2A]',
+  alert: 'text-[#8F3426]',
+  muted: 'text-[#6E5F4E]',
 };
 
 /**
- * Architectural status indicator — adheres strictly to zero-pill discipline:
- * crisp 6px geometric marker + uppercase tracked label, never rounded pill spam.
+ * Quiet status indicator: subtle 6px rounded dot + calm regular-case label.
  */
 export function StatusIndicator({
   tone,
@@ -74,8 +73,8 @@ export function StatusIndicator({
   label: string;
 }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] ${TONE_TEXT[tone]}`}>
-      <span className={`h-1.5 w-1.5 shrink-0 ${TONE_DOT[tone]}`} aria-hidden="true" />
+    <span className={`inline-flex items-center gap-1.5 text-[12.5px] font-medium ${TONE_TEXT[tone]}`}>
+      <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${TONE_DOT[tone]}`} aria-hidden="true" />
       <span>{label}</span>
     </span>
   );
@@ -99,11 +98,11 @@ export function PriceDisplay({
 
   return (
     <span className="inline-flex items-baseline gap-2">
-      <span className={`font-mono tabular-nums text-[#1C1714] ${sizeClass}`}>
+      <span className={`font-mono tabular-nums text-[#211811] ${sizeClass}`}>
         {formatInrMinor(minorPaise)}
       </span>
       {showTaxNote && (
-        <span className="text-xs text-[#5A4F47]">Incl. of all taxes</span>
+        <span className="text-xs text-[#766756]">incl. all taxes</span>
       )}
     </span>
   );
@@ -121,16 +120,14 @@ export function SectionHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-[#DFD6C7] pb-5">
+    <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-[rgba(33,24,17,0.1)] pb-5">
       <div className="max-w-2xl">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
-          {eyebrow}
-        </p>
-        <h2 className="mt-2 font-display text-3xl md:text-4xl font-semibold tracking-tight text-[#1C1714]">
+        <p className="text-[12.5px] font-normal text-[#8B5E2A]">{eyebrow}</p>
+        <h2 className="mt-1 font-display text-3xl md:text-[34px] font-normal tracking-[-0.02em] text-[#211811]">
           {title}
         </h2>
         {description && (
-          <p className="mt-2 text-sm leading-relaxed text-[#5A4F47]">{description}</p>
+          <p className="mt-1.5 text-[14.5px] leading-relaxed text-[#5C4C3D]">{description}</p>
         )}
       </div>
       {action && <div className="shrink-0">{action}</div>}

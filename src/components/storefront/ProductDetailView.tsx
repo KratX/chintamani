@@ -64,7 +64,7 @@ export function mapCatalogProductToSeed(p: CatalogProduct): SeedProduct {
       p.packagingNotes,
       p.careInstructions,
       p.truthfulnessNotice,
-    ].filter(Boolean),
+    ].filter((line) => Boolean(line) && !/conceptual placeholder/i.test(line)),
     legalMetrology: {
       netQuantity: `${Math.max(1, p.whatsInBox.length)} unit(s)`,
       countryOfOrigin: p.countryOfOrigin,
@@ -233,15 +233,15 @@ export function ProductDetailView({
                   setLightboxOpen(true);
                 }}
                 aria-label="Open full-screen photograph"
-                className="absolute top-4 right-4 z-20 min-h-[40px] px-3.5 rounded-[var(--r-btn)] inline-flex items-center gap-2 bg-[var(--card)] border border-[var(--line)] text-[13px] font-medium text-[var(--ink)] hover:border-[var(--ink)] transition-colors cursor-pointer"
+                className="lb-plate__action-pill absolute top-4 right-4 z-20 min-h-[38px] px-4 rounded-full inline-flex items-center gap-2 text-[12.5px] font-medium cursor-pointer"
               >
-                <Maximize2 className="h-4 w-4" />
+                <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.6} />
                 <span>Full view</span>
               </button>
             </div>
 
             {/* Net Weight & Dimension Ledger */}
-            <dl className="grid grid-cols-1 sm:grid-cols-3 rounded-[var(--r-lg)] bg-[var(--card)] border border-[var(--line)] divide-y sm:divide-y-0 sm:divide-x divide-[var(--line)]">
+            <dl className="grid grid-cols-1 sm:grid-cols-3 rounded-[14px] bg-[#FFFDF9] border border-[rgba(33,24,17,0.1)] shadow-[var(--shadow-soft)] divide-y sm:divide-y-0 sm:divide-x divide-[rgba(33,24,17,0.08)]">
               <div className="p-5">
                 <dt className="text-[13px] font-medium text-[var(--muted)]">Net weight</dt>
                 <dd className="mt-1 font-mono tabular-nums text-[16px] font-medium text-[var(--ink)]">
@@ -272,10 +272,10 @@ export function ProductDetailView({
                 <span
                   className={
                     isOut
-                      ? 'text-[#9b2c2c]'
+                      ? 'text-[#8F3426]'
                       : isBackorder
-                        ? 'text-[#8a5a12]'
-                        : 'text-[var(--action)]'
+                        ? 'text-[#8B5E2A]'
+                        : 'text-[#2D523A]'
                   }
                 >
                   {isOut
@@ -321,10 +321,10 @@ export function ProductDetailView({
                         type="button"
                         onClick={() => setSelectedVariantId(variant.id)}
                         aria-pressed={selected}
-                        className={`min-h-[48px] flex items-center justify-between rounded-[var(--r-btn)] border px-4 py-3 text-left transition-colors cursor-pointer ${
+                        className={`min-h-[48px] flex items-center justify-between rounded-[12px] border px-4 py-3 text-left transition-colors cursor-pointer ${
                           selected
-                            ? 'border-[var(--ink)] bg-[var(--g-main)] text-[var(--ink)]'
-                            : 'border-[var(--line)] bg-[var(--card)] text-[var(--ink-soft)] hover:border-[var(--line-strong)]'
+                            ? 'border-[#211811] bg-[#F2E6D3]/60 text-[#211811]'
+                            : 'border-[rgba(33,24,17,0.12)] bg-[#FFFDF9] text-[#524334] hover:border-[rgba(33,24,17,0.3)]'
                         }`}
                       >
                         <span className="inline-flex items-center gap-2 text-[14px] font-medium">
@@ -451,7 +451,7 @@ export function ProductDetailView({
                     maxLength={6}
                     value={pinInput}
                     onChange={(e) => setPinInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    placeholder="Enter 6-digit PIN (e.g. 400001)"
+                    placeholder="6-digit PIN (e.g. 400001)"
                     aria-label="Delivery PIN code"
                     className="flex-1 min-h-[44px] rounded-[var(--r-btn)] border border-[var(--line-strong)] bg-[var(--g-main)] px-3.5 font-mono text-[14px] text-[var(--ink)] placeholder:font-sans placeholder:text-[var(--muted)]"
                   />
@@ -461,11 +461,11 @@ export function ProductDetailView({
                 </form>
 
                 {pinCheckError && (
-                  <p className="text-[14px] text-[#9b2c2c]">{pinCheckError}</p>
+                  <p className="text-[13.5px] text-[#8F3426]">{pinCheckError}</p>
                 )}
 
                 {pinResult && (
-                  <div className="rounded-[var(--r-md)] border border-[var(--line)] bg-[var(--g-main)] p-4 space-y-2 text-[14px]">
+                  <div className="rounded-[12px] border border-[rgba(33,24,17,0.1)] bg-[#FAF4EC] p-4 space-y-2 text-[14px]">
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <p className="font-medium text-[var(--ink)]">
@@ -480,7 +480,7 @@ export function ProductDetailView({
                       </div>
                       <span
                         className={`font-mono text-[13px] font-medium ${
-                          pinResult.serviceable ? 'text-[var(--action)]' : 'text-[#9b2c2c]'
+                          pinResult.serviceable ? 'text-[#2D523A]' : 'text-[#8F3426]'
                         }`}
                       >
                         {pinResult.serviceable ? 'Serviceable' : 'Unavailable'}
@@ -488,9 +488,9 @@ export function ProductDetailView({
                     </div>
 
                     {pinResult.serviceable ? (
-                      <div className="border-t border-[var(--line)] pt-2.5 space-y-1.5 text-[var(--ink-soft)]">
+                      <div className="border-t border-[rgba(33,24,17,0.08)] pt-2.5 space-y-1.5 text-[var(--ink-soft)]">
                         <p className="flex items-center gap-2">
-                          <Truck className="h-4 w-4 text-[var(--action)] shrink-0" />
+                          <Truck className="h-4 w-4 text-[#8B5E2A] shrink-0" />
                           <span>
                             Dispatch{' '}
                             <strong className="font-mono text-[var(--ink)]">
@@ -504,22 +504,22 @@ export function ProductDetailView({
                           </span>
                         </p>
                         <p className="text-[13px] text-[var(--muted)]">
-                          Prepaid UPI and cards: <strong className="text-[var(--action)]">Available</strong> ·
+                          Prepaid UPI and cards: <strong className="text-[#2D523A]">Available</strong> ·
                           COD:{' '}
                           {pinResult.codAvailable ? (
-                            <strong className="text-[var(--action)]">
+                            <strong className="text-[#2D523A]">
                               Available (+{formatInrMinor(pinResult.codFeeMinor)})
                             </strong>
                           ) : (
-                            <strong className="text-[#8a5a12]">Prepaid only</strong>
+                            <strong className="text-[#8B5E2A]">Prepaid only</strong>
                           )}
                         </p>
                         {pinResult.codBlockedMessage && (
-                          <p className="text-[13px] text-[#8a5a12]">{pinResult.codBlockedMessage}</p>
+                          <p className="text-[13px] text-[#8B5E2A]">{pinResult.codBlockedMessage}</p>
                         )}
                       </div>
                     ) : (
-                      <p className="text-[13px] text-[#9b2c2c]">{pinResult.unserviceableReason}</p>
+                      <p className="text-[13px] text-[#8F3426]">{pinResult.unserviceableReason}</p>
                     )}
                   </div>
                 )}

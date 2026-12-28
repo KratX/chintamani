@@ -99,13 +99,13 @@ export function AdminReviewsWorkspace({ authToken }: AdminReviewsWorkspaceProps)
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#DFD6C7] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#E3D8C8] pb-5">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
+          <p className="text-[12.5px] font-normal text-[#8B5E2A]">
             Customer Care
           </p>
-          <h1 className="mt-1.5 font-display text-3xl font-semibold text-[#1C1714]">
-            Verified Reviews Moderation
+          <h1 className="mt-1.5 font-display text-[32px] font-normal leading-[1.1] tracking-[-0.02em] text-[#211811]">
+            Reviews
           </h1>
         </div>
         <div className="flex items-center gap-2.5">
@@ -118,52 +118,52 @@ export function AdminReviewsWorkspace({ authToken }: AdminReviewsWorkspaceProps)
       </div>
 
       {/* Flat Single-Elevation 4-Column Stat Grid */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 border border-[#DFD6C7] bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#DFD6C7]">
+      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] divide-y sm:divide-y-0 sm:divide-x divide-[#DFD6C7]">
         <div className="p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
             Total Reviews
           </p>
-          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#1C1714]">
+          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#211811]">
             {summary.total}
           </p>
-          <p className="mt-1 text-xs text-[#5A4F47]">Zero synthetic seed reviews</p>
+          <p className="mt-1 text-xs text-[#6E5F4E]">Zero synthetic seed reviews</p>
         </div>
         <div className="p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
             Pending Moderation
           </p>
           <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#B45309]">
             {summary.pendingModeration}
           </p>
-          <p className="mt-1 text-xs text-[#5A4F47]">Hidden until custodian approval</p>
+          <p className="mt-1 text-xs text-[#6E5F4E]">Hidden until custodian approval</p>
         </div>
         <div className="p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
             Approved &amp; Live
           </p>
-          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#2D5A3D]">
+          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#2D523A]">
             {summary.approved}
           </p>
-          <p className="mt-1 text-xs text-[#5A4F47]">Published on storefront PDPs</p>
+          <p className="mt-1 text-xs text-[#6E5F4E]">Published on storefront PDPs</p>
         </div>
         <div className="p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
             Rejected
           </p>
-          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#991B1B]">
+          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#8F3426]">
             {summary.rejected}
           </p>
-          <p className="mt-1 text-xs text-[#5A4F47]">Audited and withheld from public</p>
+          <p className="mt-1 text-xs text-[#6E5F4E]">Audited and withheld from public</p>
         </div>
       </section>
 
       {errorMsg && (
-        <div className="border-l-2 border-[#991B1B] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]">
+        <div className="border-l-2 border-[#8F3426] bg-[#FBF1EE] px-4 py-3 text-sm text-[#8F3426]">
           {errorMsg}
         </div>
       )}
       {noticeMsg && (
-        <div className="border-l-2 border-[#2D5A3D] bg-[#F2F7F4] px-4 py-3 text-sm text-[#2D5A3D]">
+        <div className="border-l-2 border-[#2D5A3D] bg-[#EEF4EF] px-4 py-3 text-sm text-[#2D523A]">
           {noticeMsg}
         </div>
       )}
@@ -184,8 +184,8 @@ export function AdminReviewsWorkspace({ authToken }: AdminReviewsWorkspaceProps)
             onClick={() => setFilterStatus(tab.key)}
             className={`px-3.5 py-2 text-xs font-medium border transition-colors cursor-pointer ${
               filterStatus === tab.key
-                ? 'border-[#7C2D12] bg-[#F9F0EC] text-[#7C2D12]'
-                : 'border-[#DFD6C7] bg-white text-[#5A4F47] hover:border-[#9A6B2F]'
+                ? 'border-[#211811] bg-[#F9F0EC] text-[#211811]'
+                : 'border-[#E3D8C8] bg-white text-[#6E5F4E] hover:border-[#9A6B2F]'
             }`}
           >
             {tab.label}
@@ -194,15 +194,15 @@ export function AdminReviewsWorkspace({ authToken }: AdminReviewsWorkspaceProps)
       </div>
 
       {loading ? (
-        <div className="border border-[#DFD6C7] bg-white p-8 text-sm text-[#5A4F47]">
+        <div className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] p-8 text-sm text-[#6E5F4E]">
           Loading verified reviews queue...
         </div>
       ) : filteredReviews.length === 0 ? (
         <div className="border border-dashed border-[#C6B9A6] bg-white p-10 text-center space-y-2">
-          <p className="text-sm font-semibold text-[#1C1714]">
+          <p className="text-sm font-semibold text-[#211811]">
             No reviews in this moderation filter.
           </p>
-          <p className="mx-auto max-w-lg text-xs text-[#5A4F47]">
+          <p className="mx-auto max-w-lg text-xs text-[#6E5F4E]">
             Reviews are strictly gated to delivered customer orders and always land in Pending
             Moderation before publishing to public product pages.
           </p>
@@ -214,9 +214,9 @@ export function AdminReviewsWorkspace({ authToken }: AdminReviewsWorkspaceProps)
             return (
               <article
                 key={review.id}
-                className="border border-[#DFD6C7] bg-white p-6 space-y-4"
+                className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] p-6 space-y-4"
               >
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#E6DDD0] pb-3.5">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[#EAE0D3] pb-3.5">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="inline-flex items-center gap-0.5">
@@ -225,24 +225,24 @@ export function AdminReviewsWorkspace({ authToken }: AdminReviewsWorkspaceProps)
                             key={star}
                             className={`h-3.5 w-3.5 ${
                               star <= review.rating
-                                ? 'fill-[#9A6B2F] text-[#9A6B2F]'
+                                ? 'fill-[#9A6B2F] text-[#8B5E2A]'
                                 : 'text-[#DFD6C7]'
                             }`}
                           />
                         ))}
                       </span>
-                      <span className="font-mono text-xs font-semibold text-[#1C1714]">
+                      <span className="font-mono text-xs font-semibold text-[#211811]">
                         {review.rating}/5
                       </span>
-                      <span className="text-xs text-[#5A4F47]">
+                      <span className="text-xs text-[#6E5F4E]">
                         &middot; {review.productTitle} (
                         <span className="font-mono">{review.productSlug}</span>)
                       </span>
                     </div>
-                    <p className="text-xs text-[#5A4F47]">
-                      Patron: <strong className="text-[#1C1714]">{review.authorDisplayName}</strong>{' '}
+                    <p className="text-xs text-[#6E5F4E]">
+                      Patron: <strong className="text-[#211811]">{review.authorDisplayName}</strong>{' '}
                       &middot; Verified Order:{' '}
-                      <span className="font-mono text-[#2D5A3D] font-medium">
+                      <span className="font-mono text-[#2D523A] font-medium">
                         {review.orderNumber}
                       </span>{' '}
                       &middot; Helpful Votes:{' '}
@@ -256,24 +256,24 @@ export function AdminReviewsWorkspace({ authToken }: AdminReviewsWorkspaceProps)
                 </div>
 
                 <div className="space-y-1.5">
-                  <h2 className="text-base font-semibold text-[#1C1714]">{review.title}</h2>
-                  <p className="text-sm leading-relaxed text-[#3E352F] whitespace-pre-line">
+                  <h2 className="text-base font-semibold text-[#211811]">{review.title}</h2>
+                  <p className="text-sm leading-relaxed text-[#524334] whitespace-pre-line">
                     {review.body}
                   </p>
                 </div>
 
                 {review.moderationReason && (
-                  <p className="text-xs text-[#5A4F47] bg-[#FAF7F2] border border-[#E6DDD0] px-3 py-2">
+                  <p className="text-xs text-[#6E5F4E] bg-[#FAF4EC] border border-[#EAE0D3] px-3 py-2">
                     <strong>Last Moderation Note:</strong> {review.moderationReason}
                     {review.moderatedAt ? ` (${review.moderatedAt.slice(0, 16).replace('T', ' ')})` : ''}
                   </p>
                 )}
 
-                <div className="flex flex-col sm:flex-row sm:items-end gap-3 border-t border-[#E6DDD0] pt-4">
+                <div className="flex flex-col sm:flex-row sm:items-end gap-3 border-t border-[#EAE0D3] pt-4">
                   <div className="flex-1">
                     <label
                       htmlFor={`mod-reason-${review.id}`}
-                      className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]"
+                      className="block text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]"
                     >
                       Audit Moderation Reason
                     </label>
@@ -287,7 +287,7 @@ export function AdminReviewsWorkspace({ authToken }: AdminReviewsWorkspaceProps)
                       onChange={(e) =>
                         setReasonById((prev) => ({ ...prev, [review.id]: e.target.value }))
                       }
-                      className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-xs text-[#1C1714] focus:border-[#7C2D12] focus:bg-white focus:outline-none"
+                      className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-xs text-[#211811] focus:border-[#211811] focus:bg-white focus:outline-none"
                     />
                   </div>
                   <div className="flex items-center gap-2 shrink-0">

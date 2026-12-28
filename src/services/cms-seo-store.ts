@@ -5,6 +5,7 @@
  */
 
 import crypto from 'crypto';
+import { PUBLISHED_JOURNAL_SEED } from '../data/editorial-collections-journal.ts';
 import type { ApiErrorCode } from '../lib/api-response.ts';
 import type { AppEnv } from '../lib/env.ts';
 import {
@@ -161,115 +162,17 @@ export class CmsSeoStore {
   }
 
   private seedInitialEditorialContent(nowIso: string): void {
-    // 1. Seed 2 published Journal articles + 1 draft article (structured JSON only — zero raw HTML)
+    // 1. Seed 6 published Journal articles (shared source of truth) + 1 unpublished draft article
     const seededArticles: Array<Omit<InternalArticle, 'revisions'> & { changeSummary: string }> = [
-      {
-        id: 'art-brass-care-001',
-        slug: 'caring-for-hand-cast-moradabad-brass',
-        title: 'Caring for Hand-Cast Moradabad Brass Without Harsh Polishes',
-        subtitle: 'Preserving warm living patina on daily sandhya diyas and puja thalis',
-        category: 'brass_care',
-        status: 'published',
-        coverImageKey: 'brass_diya',
-        excerpt:
-          'Traditional sand-cast brass develops a quiet honey patina over years of oil lamps. Learn how tamarind, warm water, and cotton drying preserve heirloom weight without abrasive chemicals.',
-        contentDoc: sanitizeCmsDocument({
-          type: 'doc',
-          version: 1,
-          blocks: [
-            {
-              type: 'paragraph',
-              text: 'Every CHINTAMANI brass diya is poured in heavy sand moulds in Moradabad and finished by hand. Unlike thin spun metal coated in synthetic lacquer, honest solid brass responds naturally to sesame oil, camphor smoke, and monsoon humidity.',
-            },
-            {
-              type: 'heading',
-              level: 2,
-              text: 'Daily Care After Evening Sandhya',
-            },
-            {
-              type: 'bulletList',
-              items: [
-                'Allow the brass reservoir to cool completely before lifting spent cotton wicks.',
-                'Wash gently with warm water and mild soap to clear soot before it carbonizes.',
-                'Dry thoroughly with a soft, lint-free cotton cloth — lingering water droplets leave mineral rings.',
-              ],
-            },
-            {
-              type: 'callout',
-              tone: 'brass',
-              title: 'Why We Skip Chemical Lacquers',
-              body: 'Clear synthetic lacquers peel and scorch when exposed to a live diya flame. Unlacquered heavy brass can be refreshed gently with tamarind pulp or pitambari whenever you wish to restore bright festival lustre.',
-            },
-            {
-              type: 'quote',
-              text: 'A lamp kept clean with care outlives three generations on the same household altar.',
-              attribution: 'CHINTAMANI Craft Notes · Moradabad',
-            },
-          ],
-        }),
-        readingTimeMinutes: 3,
-        metaTitle: 'Caring for Hand-Cast Moradabad Brass | CHINTAMANI Journal',
-        metaDescription:
-          'How to clean and preserve solid hand-cast brass diyas and puja thalis using warm water, tamarind, and dry cotton without harsh lacquer.',
-        authorName: 'CHINTAMANI Editorial',
+      ...PUBLISHED_JOURNAL_SEED.map((art) => ({
+        ...art,
+        status: 'published' as const,
         currentRevisionNumber: 1,
         scheduledPublishAt: null,
-        publishedAt: '2026-01-15T09:00:00.000Z',
-        createdAt: '2026-01-15T09:00:00.000Z',
+        createdAt: art.publishedAt,
         updatedAt: nowIso,
         changeSummary: 'Initial published edition',
-      },
-      {
-        id: 'art-rudraksha-002',
-        slug: 'choosing-authentic-nepali-rudraksha',
-        title: 'Understanding Five-Mukhi Nepali Rudraksha: Density, Faces & Knotting',
-        subtitle: 'What honest physical inspection looks like before a mala reaches your home',
-        category: 'rudraksha_guide',
-        status: 'published',
-        coverImageKey: 'rudraksha_mala',
-        excerpt:
-          'How natural Panchmukhi Elaeocarpus ganitrus beads differ from carved imitations, why traditional hand-knotting protects each bead, and how to care for organic seed malas.',
-        contentDoc: sanitizeCmsDocument({
-          type: 'doc',
-          version: 1,
-          blocks: [
-            {
-              type: 'paragraph',
-              text: 'A genuine Five-Mukhi Nepali Rudraksha carries five natural vertical clefts (mukhis) running cleanly from apex to base without glued seams or artificial drilling lines.',
-            },
-            {
-              type: 'heading',
-              level: 2,
-              text: 'Three Factual Checks We Perform',
-            },
-            {
-              type: 'bulletList',
-              items: [
-                'Visual seam check under magnification to confirm continuous organic partitions.',
-                'Consistent 8 mm bead sizing paired with durable cotton thread knotting between all 108 beads plus guru bead.',
-                'No synthetic dye baths — natural warm brown tones deepen slightly with light sandalwood or sesame oiling.',
-              ],
-            },
-            {
-              type: 'callout',
-              tone: 'emerald',
-              title: 'Organic Care Reminder',
-              body: 'Remove your Rudraksha mala before bathing with soap or shampoo. Store in its breathable cotton pouch away from damp bathroom shelves.',
-            },
-          ],
-        }),
-        readingTimeMinutes: 3,
-        metaTitle: 'Authentic Five-Mukhi Nepali Rudraksha Guide | CHINTAMANI',
-        metaDescription:
-          'Factual inspection guide for genuine 108-bead Nepali Rudraksha malas: mukhi clefts, hand-knotting, and organic care.',
-        authorName: 'CHINTAMANI Editorial',
-        currentRevisionNumber: 1,
-        scheduledPublishAt: null,
-        publishedAt: '2026-02-04T09:00:00.000Z',
-        createdAt: '2026-02-04T09:00:00.000Z',
-        updatedAt: nowIso,
-        changeSummary: 'Initial published edition',
-      },
+      })),
       {
         id: 'art-draft-003',
         slug: 'preparing-a-calm-griha-pravesh-altar',

@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ArrowRight, Menu, Search, X } from 'lucide-react';
+import { ArrowRight, Menu, Search, Sparkles, X } from 'lucide-react';
+import {
+  CURATED_COLLECTIONS_SEED,
+  PUBLISHED_JOURNAL_SEED,
+} from '../../data/editorial-collections-journal.ts';
 import {
   getPublicCategories,
   getPublicProducts,
@@ -141,6 +145,8 @@ export function StorefrontShell({
   const [commandOpen, setCommandOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const [quickViewProduct, setQuickViewProduct] = useState<SeedProduct | null>(null);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const [pastBuyBox, setPastBuyBox] = useState(false);
   const [liveProducts, setLiveProducts] = useState<SeedProduct[] | null>(null);
   const [liveCategories, setLiveCategories] = useState<
     Array<{ id: string; slug: string; name: string; description: string }>
@@ -183,6 +189,17 @@ export function StorefrontShell({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileMenuOpen]);
 
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY || 0;
+      setIsScrolled(y > 12);
+      setPastBuyBox(y > 260);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   const categories = liveCategories ?? staticCategories;
   const allPublicProducts = liveProducts ?? staticProducts;
 
@@ -212,14 +229,14 @@ export function StorefrontShell({
     }));
 
     const collectionEntries: CommandSearchEntry[] = [
-      {
-        id: 'col-daily-sandhya',
-        group: 'Collections',
-        title: 'Daily Sandhya Essentials',
-        subtitle: 'Heavy-gauge cast brass lamps and knotted 108-bead japa malas',
-        path: '/collections/daily-sandhya-essentials',
-        keywords: 'daily sandhya brass diya rudraksha essentials morning evening',
-      },
+      ...CURATED_COLLECTIONS_SEED.map((col) => ({
+        id: `col-${col.id}`,
+        group: 'Collections' as const,
+        title: col.title,
+        subtitle: col.description,
+        path: `/collections/${col.slug}`,
+        keywords: `${col.title} ${col.slug} ${col.description}`,
+      })),
       ...categories.map((cat) => ({
         id: `cat-${cat.id}`,
         group: 'Collections' as const,
@@ -230,7 +247,8 @@ export function StorefrontShell({
       })),
     ];
 
-    const journalEntries: CommandSearchEntry[] = liveArticles.map((art) => ({
+    const journalList = liveArticles.length > 0 ? liveArticles : PUBLISHED_JOURNAL_SEED;
+    const journalEntries: CommandSearchEntry[] = journalList.map((art) => ({
       id: `art-${art.id}`,
       group: 'Journal',
       title: art.title,
@@ -252,6 +270,7 @@ export function StorefrontShell({
     setCommandOpen(false);
     setGuideOpen(false);
     setQuickViewProduct(null);
+    window.scrollTo({ top: 0, behavior: 'auto' });
     onNavigate(path);
   };
 
@@ -296,7 +315,7 @@ export function StorefrontShell({
     },
   ];
 
-  const isHome = route.view === 'storefront-home';
+  const isHome = false;
 
   return (
     <div ref={shellRef} className="min-h-screen flex flex-col bg-[var(--plaster)] text-[var(--black)]">
@@ -305,8 +324,9 @@ export function StorefrontShell({
         <div className="ed-progress-rail__bar" />
       </div>
 
-      {/* Quiet Didone 3-Zone Top Bar (Zero radii, zero shadows, hairline rule) */}
-      <header className="ed-nav">
+      {/* Quiet Opaque Parchment Top Bar (Hidden on full-screen 4-scene Home story which renders its own calm nav) */}
+      {!isHome && (
+      <header className="ed-nav" data-scrolled={isScrolled ? 'true' : 'false'}>
         <div className="wrap h-full flex items-center justify-between gap-3 md:gap-8">
           <a className="skip-link" href="#top">
             Skip to content
@@ -319,9 +339,9 @@ export function StorefrontShell({
               aria-label="Open navigation menu"
               aria-expanded={mobileMenuOpen}
               onClick={() => setMobileMenuOpen(true)}
-              className="md:hidden h-10 w-10 -ml-2 inline-flex items-center justify-center text-[var(--black)] cursor-pointer"
+              className="md:hidden h-10 w-10 -ml-2 inline-flex items-center justify-center rounded-full text-[var(--ink)] hover:bg-[var(--paper-2)] transition-colors cursor-pointer"
             >
-              <Menu className="h-4 w-4" strokeWidth={1.35} />
+              <Menu className="h-4 w-4" strokeWidth={1.5} />
             </button>
 
             <button
@@ -336,20 +356,20 @@ export function StorefrontShell({
             </button>
           </div>
 
-          {/* Zone 2: 4 Concise Bodoni Furniture Navigation Links */}
-          <nav className="hidden md:flex items-center gap-7" aria-label="Primary">
+          {/* Zone 2: Calm Regular-Case Navigation Links */}
+          <nav className="hidden md:flex items-center gap-8" aria-label="Primary">
             {navItems.map((item, idx) => (
               <button
                 key={item.label}
                 type="button"
                 data-rev="in"
                 data-active={item.active ? 'true' : 'false'}
-                style={{ '--d': `${50 + idx * 50}ms` } as CSSProperties}
+                style={{ '--d': `${50 + idx * 45}ms` } as CSSProperties}
                 onClick={() => navigateAndClose(item.path)}
-                className={`ed-furniture ts-link whitespace-nowrap shrink-0 ${
+                className={`text-[13.5px] font-normal tracking-[0.01em] ts-link whitespace-nowrap shrink-0 ${
                   item.active
-                    ? 'text-[var(--black)]'
-                    : 'text-[var(--ink-soft)] hover:text-[var(--black)]'
+                    ? 'font-medium text-[#211811]'
+                    : 'text-[#5C4C3D] hover:text-[#211811]'
                 }`}
               >
                 {item.label}
@@ -357,12 +377,12 @@ export function StorefrontShell({
             ))}
           </nav>
 
-          {/* Zone 3: Quiet Search & Account Links + Single Primary Bag Button */}
+          {/* Zone 3: Quiet Search & Account Links + Single Espresso Pill Bag Button */}
           <div className="flex items-center gap-5 shrink-0">
             <button
               type="button"
               data-rev="in"
-              style={{ '--d': '250ms' } as CSSProperties}
+              style={{ '--d': '230ms' } as CSSProperties}
               onClick={() => {
                 if (!currentUser) {
                   onOpenAuthModal();
@@ -370,7 +390,7 @@ export function StorefrontShell({
                   navigateAndClose('/account');
                 }
               }}
-              className="hidden md:inline-flex items-center ed-furniture ts-link text-[var(--ink-soft)] hover:text-[var(--black)] whitespace-nowrap shrink-0 cursor-pointer"
+              className="hidden md:inline-flex items-center text-[13.5px] font-normal tracking-[0.01em] ts-link text-[#5C4C3D] hover:text-[#211811] whitespace-nowrap shrink-0 cursor-pointer"
             >
               {currentUser ? currentUser.name.split(' ')[0] : 'Sign in'}
             </button>
@@ -378,29 +398,30 @@ export function StorefrontShell({
             <button
               type="button"
               data-rev="in"
-              style={{ '--d': '300ms' } as CSSProperties}
+              style={{ '--d': '275ms' } as CSSProperties}
               aria-label="Search catalogue"
               onClick={() => setCommandOpen(true)}
-              className="h-9 px-2 inline-flex items-center gap-1.5 ed-furniture text-[var(--ink-soft)] hover:text-[var(--black)] whitespace-nowrap shrink-0 cursor-pointer"
+              className="h-9 px-2.5 inline-flex items-center gap-1.5 rounded-full text-[13.5px] font-normal text-[#5C4C3D] hover:text-[#211811] hover:bg-[#F2E6D3]/70 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <Search className="h-3.5 w-3.5" strokeWidth={1.35} />
+              <Search className="h-3.5 w-3.5" strokeWidth={1.6} />
               <span className="hidden lg:inline">Search</span>
             </button>
 
             <button
               type="button"
               data-rev="in"
-              style={{ '--d': '350ms' } as CSSProperties}
+              style={{ '--d': '320ms' } as CSSProperties}
               aria-label={`Open shopping bag (${totalBagCount} items)`}
               onClick={() => onSetBagOpen(true)}
               className="btn btn--primary btn--sm"
             >
               <span>Bag</span>
-              <span className="tabular-nums">({totalBagCount})</span>
+              <span className="font-mono tabular-nums text-[11px] opacity-80">{totalBagCount}</span>
             </button>
           </div>
         </div>
       </header>
+      )}
 
       {/* Full-Screen Mobile Navigation Sheet */}
       {mobileMenuOpen && (
@@ -463,10 +484,10 @@ export function StorefrontShell({
                 setMobileMenuOpen(false);
                 setGuideOpen(true);
               }}
-              className="w-full h-14 flex items-center justify-between text-left ed-furniture text-[var(--black)] cursor-pointer"
+              className="w-full h-14 flex items-center justify-between text-left text-[15px] font-medium text-[var(--ink-soft)] cursor-pointer"
             >
-              <span>Craft &amp; Care Guide</span>
-              <ArrowRight className="h-4 w-4" strokeWidth={1.35} />
+              <span>Craft &amp; care guide</span>
+              <ArrowRight className="h-4 w-4 text-[var(--muted)]" strokeWidth={1.35} />
             </button>
           </nav>
 
@@ -577,94 +598,69 @@ export function StorefrontShell({
         )}
       </main>
 
-      {/* Didone Editorial Footer on Plaster (#F7F7F4) with staggered data-rev lines */}
-      <footer className="bg-[var(--plaster)] border-t border-[var(--line-strong)] text-[var(--black)]">
-        <div className="wrap py-16 space-y-14">
+      {/* Evening Altar Espresso Footer (Bookends Homepage Scene 3 #211811) */}
+      {!isHome && (
+      <footer className="bg-[#211811] text-[#F6EEE2] border-t border-[rgba(246,238,226,0.12)]">
+        <div className="wrap py-16 lg:py-20 space-y-14">
           {/* Closing Statement Strip */}
-          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 border-b border-[var(--line)] pb-12">
+          <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-8 border-b border-[rgba(246,238,226,0.14)] pb-12">
             <div className="space-y-3 max-w-xl">
-              <p
-                data-rev=""
-                className="ed-furniture text-[var(--muted)]"
-                style={{ '--d': '40ms' } as CSSProperties}
-              >
-                MUMBAI STUDIO — MON TO SAT BEFORE 2:00 PM IST
+              <p className="text-[12.5px] font-normal tracking-[0.04em] text-[#D6B07A]">
+                Dispatched Monday to Saturday from Mumbai before 2:00 PM IST
               </p>
-              <h2
-                data-rev=""
-                className="font-display text-[clamp(1.75rem,3.4vw,2.75rem)] leading-[1.08] tracking-[-0.03em] text-[var(--black)]"
-                style={{ '--d': '90ms' } as CSSProperties}
-              >
-                Heavy-gauge brass and natural Rudraksha, <em className="italic">packed in India</em>
+              <h2 className="font-display text-[clamp(1.85rem,3.4vw,2.85rem)] font-normal leading-[1.12] tracking-[-0.02em] text-[#F6EEE2]">
+                From the foundry, <em className="italic text-[#E4CFAF]">to your altar</em>
               </h2>
             </div>
 
-            <div
-              data-rev=""
-              className="flex flex-wrap items-center gap-3 shrink-0"
-              style={{ '--d': '140ms' } as CSSProperties}
-            >
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
               <button
                 type="button"
                 onClick={() => navigateAndClose('/shop')}
-                className="btn btn--primary btn--lg"
+                className="btn btn--dark-primary btn--lg"
               >
-                Browse Catalogue
+                Explore catalogue
               </button>
               <button
                 type="button"
                 onClick={() => navigateAndClose('/track')}
-                className="btn btn--secondary btn--lg"
+                className="btn btn--dark-secondary btn--lg"
               >
-                Track Order
+                Track order
               </button>
             </div>
           </div>
 
-          {/* Directory Columns — every footer line has its own data-rev and staggered --d */}
+          {/* Directory Columns (Always crisp & immediately readable on scroll or jump) */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10">
             <div className="lg:col-span-4 space-y-4">
-              <div data-rev="" style={{ '--d': '40ms' } as CSSProperties}>
-                <ChintamaniWordmark />
+              <div>
+                <ChintamaniWordmark dark />
               </div>
-              <p
-                data-rev=""
-                className="italic text-[15px] leading-[1.6] text-[var(--ink-soft)] max-w-xs"
-                style={{ '--d': '90ms' } as CSSProperties}
-              >
-                Sand-cast solid brass diyas, knotted 108-bead Rudraksha malas, hammered puja thalis,
-                and engraved copper pendants with published gram weights.
+              <p className="text-[14.5px] leading-[1.68] text-[#CBBCAE] max-w-xs">
+                Sand-cast solid brass diyas, hand-knotted 108-bead Rudraksha malas, hammered puja
+                thalis, and engraved copper pendants with published gram weights.
               </p>
             </div>
 
-            <div className="lg:col-span-2 space-y-3">
-              <h3
-                data-rev=""
-                className="ed-furniture text-[var(--muted)]"
-                style={{ '--d': '60ms' } as CSSProperties}
-              >
-                Catalogue
-              </h3>
-              <ul className="space-y-2.5 text-[15px]">
-                <li data-rev="" style={{ '--d': '100ms' } as CSSProperties}>
+            <div className="lg:col-span-2 space-y-3.5">
+              <h3 className="text-[12.5px] font-medium text-[#D6B07A]">Catalogue</h3>
+              <ul className="space-y-2.5 text-[14.5px]">
+                <li>
                   <button
                     type="button"
                     onClick={() => navigateAndClose('/shop')}
-                    className="ts-link text-[var(--ink-soft)] hover:text-[var(--black)]"
+                    className="ts-link text-[#D6C9BA] hover:text-[#F6EEE2]"
                   >
                     All objects
                   </button>
                 </li>
-                {categories.map((cat, idx) => (
-                  <li
-                    key={cat.id}
-                    data-rev=""
-                    style={{ '--d': `${140 + idx * 45}ms` } as CSSProperties}
-                  >
+                {categories.map((cat) => (
+                  <li key={cat.id}>
                     <button
                       type="button"
                       onClick={() => navigateAndClose(`/shop?category=${cat.slug}`)}
-                      className="ts-link text-[var(--ink-soft)] hover:text-[var(--black)]"
+                      className="ts-link text-[#D6C9BA] hover:text-[#F6EEE2]"
                     >
                       {cat.name}
                     </button>
@@ -673,15 +669,11 @@ export function StorefrontShell({
               </ul>
             </div>
 
-            <div className="lg:col-span-3 space-y-3">
-              <h3
-                data-rev=""
-                className="ed-furniture text-[var(--muted)]"
-                style={{ '--d': '80ms' } as CSSProperties}
-              >
-                Journal &amp; Policies
+            <div className="lg:col-span-3 space-y-3.5">
+              <h3 className="text-[12.5px] font-medium text-[#D6B07A]">
+                Journal &amp; policies
               </h3>
-              <ul className="space-y-2.5 text-[15px]">
+              <ul className="space-y-2.5 text-[14.5px]">
                 {[
                   { label: 'Daily Sandhya edit', path: '/collections/daily-sandhya-essentials' },
                   { label: 'Journal notes', path: '/journal' },
@@ -689,16 +681,12 @@ export function StorefrontShell({
                   { label: 'Order finality & replacements', path: '/policies/order-finality' },
                   { label: 'Legal metrology', path: '/policies/legal-metrology' },
                   { label: 'Privacy & DPDP', path: '/policies/privacy-dpdp' },
-                ].map((link, idx) => (
-                  <li
-                    key={link.path}
-                    data-rev=""
-                    style={{ '--d': `${120 + idx * 45}ms` } as CSSProperties}
-                  >
+                ].map((link) => (
+                  <li key={link.path}>
                     <button
                       type="button"
                       onClick={() => navigateAndClose(link.path)}
-                      className="ts-link text-[var(--ink-soft)] hover:text-[var(--black)]"
+                      className="ts-link text-[#D6C9BA] hover:text-[#F6EEE2]"
                     >
                       {link.label}
                     </button>
@@ -707,51 +695,41 @@ export function StorefrontShell({
               </ul>
             </div>
 
-            <div className="lg:col-span-3 space-y-3">
-              <h3
-                data-rev=""
-                className="ed-furniture text-[var(--muted)]"
-                style={{ '--d': '100ms' } as CSSProperties}
-              >
-                Orders &amp; Studio
-              </h3>
-              <ul className="space-y-2.5 text-[15px]">
-                <li data-rev="" style={{ '--d': '140ms' } as CSSProperties}>
+            <div className="lg:col-span-3 space-y-3.5">
+              <h3 className="text-[12.5px] font-medium text-[#D6B07A]">Orders &amp; studio</h3>
+              <ul className="space-y-2.5 text-[14.5px]">
+                <li>
                   <button
                     type="button"
                     onClick={() => setGuideOpen(true)}
-                    className="ts-link text-[var(--ink-soft)] hover:text-[var(--black)]"
+                    className="ts-link text-[#D6C9BA] hover:text-[#F6EEE2]"
                   >
                     Craft &amp; care guide
                   </button>
                 </li>
-                <li data-rev="" style={{ '--d': '185ms' } as CSSProperties}>
+                <li>
                   <button
                     type="button"
                     onClick={() => navigateAndClose('/track')}
-                    className="ts-link text-[var(--ink-soft)] hover:text-[var(--black)]"
+                    className="ts-link text-[#D6C9BA] hover:text-[#F6EEE2]"
                   >
                     Track order &amp; invoice
                   </button>
                 </li>
-                <li data-rev="" style={{ '--d': '230ms' } as CSSProperties}>
+                <li>
                   <button
                     type="button"
                     onClick={() => (currentUser ? navigateAndClose('/account') : onOpenAuthModal())}
-                    className="ts-link text-[var(--ink-soft)] hover:text-[var(--black)]"
+                    className="ts-link text-[#D6C9BA] hover:text-[#F6EEE2]"
                   >
                     {currentUser ? 'Customer account' : 'Sign in or create account'}
                   </button>
                 </li>
-                <li
-                  data-rev=""
-                  style={{ '--d': '275ms' } as CSSProperties}
-                  className="pt-3 border-t border-[var(--line)] flex flex-wrap items-center gap-x-5 gap-y-2 ed-furniture text-[var(--muted)]"
-                >
+                <li className="pt-3.5 border-t border-[rgba(246,238,226,0.12)]">
                   <button
                     type="button"
                     onClick={() => navigateAndClose('/admin')}
-                    className="ts-link hover:text-[var(--black)]"
+                    className="ts-link text-[13px] text-[#A89A89] hover:text-[#F6EEE2]"
                   >
                     Owner Console
                   </button>
@@ -760,17 +738,14 @@ export function StorefrontShell({
             </div>
           </div>
 
-          {/* Bottom Colophon Row */}
-          <div className="border-t border-[var(--line)] pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ed-furniture text-[var(--muted)]">
-            <span data-rev="" style={{ '--d': '60ms' } as CSSProperties}>
-              &copy; {new Date().getFullYear()} CHINTAMANI INDIA
-            </span>
-            <span data-rev="" style={{ '--d': '120ms' } as CSSProperties}>
-              PACKED PLASTIC-FREE IN RECYCLABLE DOUBLE-WALLED KRAFT CARTONS
-            </span>
+          {/* Quiet Colophon Row */}
+          <div className="border-t border-[rgba(246,238,226,0.12)] pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-[12.5px] text-[#A89A89]">
+            <span>&copy; {new Date().getFullYear()} Chintamani India</span>
+            <span>Packed plastic-free in recyclable double-walled kraft cartons</span>
           </div>
         </div>
       </footer>
+      )}
 
       {/* Product Quick-View Inspector Modal */}
       <ProductQuickViewModal
@@ -798,9 +773,45 @@ export function StorefrontShell({
         }}
       />
 
+      {/* Floating Craft Concierge Trigger Pill */}
+      {!guideOpen &&
+        !bagOpen &&
+        !commandOpen &&
+        !quickViewProduct &&
+        (route.view !== 'storefront-product' || pastBuyBox) && (
+        <button
+          type="button"
+          onClick={() => setGuideOpen(true)}
+          aria-label="Ask Chintamani craft guide"
+          className={`fixed right-4 sm:right-5 z-30 h-10 px-3.5 sm:h-11 sm:pl-4 sm:pr-4.5 rounded-full inline-flex items-center gap-2 bg-[#211811] text-[#F6EEE2] border border-[rgba(228,207,175,0.28)] shadow-[0_14px_34px_-12px_rgba(33,24,17,0.45)] hover:bg-[#35271C] hover:-translate-y-0.5 transition-all cursor-pointer ${
+            route.view === 'storefront-product' ? 'bottom-[78px] lg:bottom-6' : 'bottom-4 sm:bottom-5 lg:bottom-6'
+          }`}
+        >
+          <Sparkles className="h-3.5 w-3.5 text-[#E4CFAF]" strokeWidth={1.7} />
+          <span className="text-[13px] font-medium tracking-[0.01em] whitespace-nowrap">
+            Ask Chintamani
+          </span>
+        </button>
+      )}
+
       {/* Grounded Craft Guide Drawer */}
       <AiShoppingGuideDrawer
         open={guideOpen}
+        pageContext={
+          route.view === 'storefront-product'
+            ? {
+                view: route.view,
+                slug: route.slug,
+                label: allPublicProducts.find((p) => p.slug === route.slug)?.title,
+              }
+            : route.view === 'storefront-collection'
+              ? {
+                  view: route.view,
+                  slug: route.slug,
+                  label: CURATED_COLLECTIONS_SEED.find((c) => c.slug === route.slug)?.title,
+                }
+              : { view: route.view }
+        }
         onClose={() => setGuideOpen(false)}
         onNavigate={navigateAndClose}
       />

@@ -103,7 +103,7 @@ export function AdminCatalogueWorkspace({
         },
       });
       setNoticeMsg(
-        `Created "${created.title}" with SKU ${created.variants[0]?.sku} and canonical sellable_unit.`,
+        `Created "${created.title}" with SKU ${created.variants[0]?.sku} and stock tracking unit.`,
       );
       setShowAddProduct(false);
       setNewTitle('');
@@ -145,18 +145,18 @@ export function AdminCatalogueWorkspace({
   };
 
   if (loading && !overview) {
-    return <p className="text-sm text-[#5A4F47]">Loading CHINTAMANI Catalogue...</p>;
+    return <p className="text-sm text-[#6E5F4E]">Loading CHINTAMANI Catalogue...</p>;
   }
 
   return (
     <>
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#DFD6C7] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#E3D8C8] pb-5">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
-            Catalogue &amp; Merchandising
+          <p className="text-[12.5px] font-normal text-[#8B5E2A]">
+            Catalogue
           </p>
-          <h1 className="mt-1.5 font-display text-3xl font-semibold text-[#1C1714]">
-            Products, Variants &amp; Sellable Units
+          <h1 className="mt-1.5 font-display text-[32px] font-normal leading-[1.1] tracking-[-0.02em] text-[#211811]">
+            Catalogue
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -172,45 +172,45 @@ export function AdminCatalogueWorkspace({
       </div>
 
       {errorMsg && (
-        <div className="border-l-2 border-[#991B1B] bg-[#FEF2F2] px-4 py-3 text-xs text-[#991B1B]">
+        <div className="border-l-2 border-[#8F3426] bg-[#FBF1EE] px-4 py-3 text-xs text-[#8F3426]">
           {errorMsg}
         </div>
       )}
       {noticeMsg && (
-        <div className="border-l-2 border-[#2D5A3D] bg-[#F2F7F4] px-4 py-3 text-xs text-[#2D5A3D]">
+        <div className="border-l-2 border-[#2D5A3D] bg-[#EEF4EF] px-4 py-3 text-xs text-[#2D523A]">
           {noticeMsg}
         </div>
       )}
 
       {/* Media Adapter Readiness Strip */}
       {overview && (
-        <section className="grid grid-cols-1 md:grid-cols-2 border border-[#DFD6C7] bg-white divide-y md:divide-y-0 md:divide-x divide-[#DFD6C7]">
+        <section className="grid grid-cols-1 md:grid-cols-2 rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] divide-y md:divide-y-0 md:divide-x divide-[#DFD6C7]">
           <div className="p-4 flex items-center justify-between gap-3">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
-                Public Media CDN (ImageKit)
+              <p className="text-[12px] font-medium text-[#6E5F4E]">
+                Product images
               </p>
-              <p className="mt-0.5 text-xs text-[#3E352F]">
-                Server-signed HMAC-SHA1 upload auth for product photography.
+              <p className="mt-0.5 text-[12.5px] text-[#524334]">
+                Signed upload access for storefront photography.
               </p>
             </div>
             <StatusIndicator
               tone={overview.media.imageKitConfigured ? 'nominal' : 'muted'}
-              label={overview.media.imageKitConfigured ? 'Configured' : 'Local Bundled Assets'}
+              label={overview.media.imageKitConfigured ? 'Connected' : 'Local assets'}
             />
           </div>
           <div className="p-4 flex items-center justify-between gap-3">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
-                Private Bucket (Backblaze B2 S3)
+              <p className="text-[12px] font-medium text-[#6E5F4E]">
+                Private file storage
               </p>
-              <p className="mt-0.5 text-xs text-[#3E352F]">
-                SigV4 presigned URLs confined to invoices/, support/, exports/.
+              <p className="mt-0.5 text-[12.5px] text-[#524334]">
+                Protected storage for invoices, damage photos, and CSV exports.
               </p>
             </div>
             <StatusIndicator
               tone={overview.media.b2Configured ? 'nominal' : 'muted'}
-              label={overview.media.b2Configured ? 'Configured' : 'Awaiting .env Keys'}
+              label={overview.media.b2Configured ? 'Connected' : 'Local mode'}
             />
           </div>
         </section>
@@ -218,9 +218,9 @@ export function AdminCatalogueWorkspace({
 
       {/* Inline Add Product Form */}
       {showAddProduct && overview && (
-        <section className="border border-[#DFD6C7] bg-white p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-[#1C1714]">
-            Add Product + Initial Variant &amp; Canonical Sellable Unit
+        <section className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] p-5 space-y-4">
+          <h2 className="text-sm font-semibold text-[#211811]">
+            Add product &amp; first variant
           </h2>
           <form onSubmit={handleCreateProduct} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <input
@@ -239,7 +239,7 @@ export function AdminCatalogueWorkspace({
                 }
               }}
               placeholder="Product title"
-              className="sm:col-span-2 border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-xs"
+              className="sm:col-span-2 border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-xs"
             />
             <input
               type="text"
@@ -247,12 +247,12 @@ export function AdminCatalogueWorkspace({
               value={newSlug}
               onChange={(e) => setNewSlug(e.target.value)}
               placeholder="url-slug"
-              className="border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 font-mono text-xs"
+              className="border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 font-mono text-xs"
             />
             <select
               value={newCategorySlug}
               onChange={(e) => setNewCategorySlug(e.target.value)}
-              className="border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-xs"
+              className="border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-xs"
             >
               {overview.categories.map((c) => (
                 <option key={c.id} value={c.slug}>
@@ -266,7 +266,7 @@ export function AdminCatalogueWorkspace({
               value={newSku}
               onChange={(e) => setNewSku(e.target.value.toUpperCase())}
               placeholder="SKU (e.g. CHIN-DIYA-BR-20)"
-              className="border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 font-mono text-xs"
+              className="border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 font-mono text-xs"
             />
             <input
               type="text"
@@ -274,7 +274,7 @@ export function AdminCatalogueWorkspace({
               value={newVariantLabel}
               onChange={(e) => setNewVariantLabel(e.target.value)}
               placeholder="Variant label"
-              className="border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-xs"
+              className="border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-xs"
             />
             <input
               type="number"
@@ -283,7 +283,7 @@ export function AdminCatalogueWorkspace({
               value={newMrpRupees}
               onChange={(e) => setNewMrpRupees(e.target.value)}
               placeholder="MRP (INR ₹)"
-              className="border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 font-mono text-xs"
+              className="border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 font-mono text-xs"
             />
             <div className="flex gap-2">
               <input
@@ -293,7 +293,7 @@ export function AdminCatalogueWorkspace({
                 value={newQty}
                 onChange={(e) => setNewQty(e.target.value)}
                 placeholder="Qty"
-                className="w-20 border border-[#C6B9A6] bg-[#FAF7F2] px-2.5 py-2 font-mono text-xs"
+                className="w-20 border border-[#C6B9A6] bg-[#FAF4EC] px-2.5 py-2 font-mono text-xs"
               />
               <input
                 type="text"
@@ -301,7 +301,7 @@ export function AdminCatalogueWorkspace({
                 value={newHsn}
                 onChange={(e) => setNewHsn(e.target.value)}
                 placeholder="HSN"
-                className="flex-1 border border-[#C6B9A6] bg-[#FAF7F2] px-2.5 py-2 font-mono text-xs"
+                className="flex-1 border border-[#C6B9A6] bg-[#FAF4EC] px-2.5 py-2 font-mono text-xs"
               />
             </div>
             <div className="sm:col-span-2 lg:col-span-4 flex justify-end">
@@ -315,20 +315,20 @@ export function AdminCatalogueWorkspace({
 
       {/* Bulk CSV Export / Dry-Run Import Drawer */}
       {showCsvPanel && (
-        <section className="border border-[#DFD6C7] bg-white p-5 space-y-4">
+        <section className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-semibold text-[#1C1714]">
+              <h2 className="text-sm font-semibold text-[#211811]">
                 Bulk CSV Export &amp; Dry-Run Import
               </h2>
-              <p className="text-xs text-[#5A4F47]">
+              <p className="text-xs text-[#6E5F4E]">
                 Exports sanitize spreadsheet formulas automatically. Always validate with Dry-Run before committing updates.
               </p>
             </div>
             <button
               type="button"
               onClick={() => setShowCsvPanel(false)}
-              className="text-xs text-[#5A4F47] hover:text-[#1C1714] cursor-pointer"
+              className="text-xs text-[#6E5F4E] hover:text-[#211811] cursor-pointer"
             >
               Close
             </button>
@@ -337,7 +337,7 @@ export function AdminCatalogueWorkspace({
             rows={7}
             value={csvText}
             onChange={(e) => setCsvText(e.target.value)}
-            className="w-full border border-[#C6B9A6] bg-[#FAF7F2] p-3 font-mono text-[11px] text-[#1C1714] focus:border-[#7C2D12] focus:bg-white focus:outline-none"
+            className="w-full border border-[#C6B9A6] bg-[#FAF4EC] p-3 font-mono text-[11px] text-[#211811] focus:border-[#211811] focus:bg-white focus:outline-none"
           />
           <div className="flex flex-wrap items-center gap-2.5">
             <Button variant="secondary" size="sm" onClick={() => void handleRunCsvImport(true)}>
@@ -349,14 +349,14 @@ export function AdminCatalogueWorkspace({
             </Button>
           </div>
           {csvResult && (
-            <div className="border border-[#DFD6C7] bg-[#FAF7F2] p-3.5 text-xs space-y-1.5">
-              <p className="font-semibold text-[#1C1714]">
+            <div className="border border-[#E3D8C8] bg-[#FAF4EC] p-3.5 text-xs space-y-1.5">
+              <p className="font-semibold text-[#211811]">
                 {csvResult.dryRun ? 'Dry-Run Preview:' : 'Import Committed:'}{' '}
                 {csvResult.validRowCount} valid row(s) &middot; {csvResult.createdCount} new &middot;{' '}
                 {csvResult.updatedCount} updated &middot; {csvResult.errors.length} error(s)
               </p>
               {csvResult.errors.map((e, i) => (
-                <p key={`${e.rowNumber}-${e.field}-${i}`} className="text-[#991B1B] font-mono">
+                <p key={`${e.rowNumber}-${e.field}-${i}`} className="text-[#8F3426] font-mono">
                   Row {e.rowNumber} ({e.field}): {e.message}
                 </p>
               ))}
@@ -367,33 +367,33 @@ export function AdminCatalogueWorkspace({
 
       {/* Categories & Draft Visibility Control */}
       {overview && (
-        <section className="border border-[#DFD6C7] bg-white overflow-hidden">
-          <div className="flex items-center justify-between border-b border-[#E6DDD0] px-5 py-3.5">
-            <h2 className="text-sm font-semibold text-[#1C1714]">
+        <section className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] overflow-hidden">
+          <div className="flex items-center justify-between border-b border-[#EAE0D3] px-5 py-3.5">
+            <h2 className="text-sm font-semibold text-[#211811]">
               Categories ({overview.categories.length})
             </h2>
-            <span className="text-xs text-[#5A4F47]">
+            <span className="text-xs text-[#6E5F4E]">
               Draft categories stay strictly hidden from public API &amp; search.
             </span>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#DFD6C7] bg-[#FAF7F2] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+                <tr className="border-b border-[#E3D8C8] bg-[#FAF4EC] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                   <th className="py-2.5 px-5">Category</th>
                   <th className="py-2.5 px-4">Slug</th>
                   <th className="py-2.5 px-4">Visibility</th>
                   <th className="py-2.5 px-5 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6DDD0] text-xs">
+              <tbody className="divide-y divide-[#EAE0D3] text-xs">
                 {overview.categories.map((cat) => (
-                  <tr key={cat.id} className="hover:bg-[#FAF7F2]">
+                  <tr key={cat.id} className="hover:bg-[#FAF4EC]">
                     <td className="py-3 px-5">
-                      <p className="font-medium text-[#1C1714]">{cat.name}</p>
-                      <p className="text-[#5A4F47]">{cat.description}</p>
+                      <p className="font-medium text-[#211811]">{cat.name}</p>
+                      <p className="text-[#6E5F4E]">{cat.description}</p>
                     </td>
-                    <td className="py-3 px-4 font-mono text-[#3E352F] whitespace-nowrap">{cat.slug}</td>
+                    <td className="py-3 px-4 font-mono text-[#524334] whitespace-nowrap">{cat.slug}</td>
                     <td className="py-3 px-4 whitespace-nowrap">
                       <StatusIndicator
                         tone={cat.status === 'active' ? 'nominal' : 'muted'}
@@ -404,7 +404,7 @@ export function AdminCatalogueWorkspace({
                       <button
                         type="button"
                         onClick={() => void handleToggleCategory(cat.id, cat.status)}
-                        className="inline-flex items-center gap-1 text-xs font-medium text-[#7C2D12] hover:underline cursor-pointer"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-[#211811] hover:underline cursor-pointer"
                       >
                         {cat.status === 'active' ? (
                           <>
@@ -429,9 +429,9 @@ export function AdminCatalogueWorkspace({
 
       {/* Sellable Units & Variant Ledger Table */}
       {overview && (
-        <section className="border border-[#DFD6C7] bg-white overflow-hidden">
-          <div className="flex items-center justify-between border-b border-[#E6DDD0] px-5 py-3.5">
-            <h2 className="text-sm font-semibold text-[#1C1714]">
+        <section className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] overflow-hidden">
+          <div className="flex items-center justify-between border-b border-[#EAE0D3] px-5 py-3.5">
+            <h2 className="text-sm font-semibold text-[#211811]">
               Canonical Sellable Units ({overview.sellableUnits.length})
             </h2>
             <Button variant="secondary" size="sm" onClick={() => onSelectModule('bundles')}>
@@ -441,7 +441,7 @@ export function AdminCatalogueWorkspace({
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="border-b border-[#DFD6C7] bg-[#FAF7F2] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+                <tr className="border-b border-[#E3D8C8] bg-[#FAF4EC] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                   <th className="py-2.5 px-5">Product &amp; Variant</th>
                   <th className="py-2.5 px-4 whitespace-nowrap">SKU</th>
                   <th className="py-2.5 px-4 whitespace-nowrap">Status</th>
@@ -449,14 +449,14 @@ export function AdminCatalogueWorkspace({
                   <th className="py-2.5 px-5 text-right whitespace-nowrap">Qty</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6DDD0] text-xs">
+              <tbody className="divide-y divide-[#EAE0D3] text-xs">
                 {overview.sellableUnits.map((unit) => (
-                  <tr key={unit.id} className="hover:bg-[#FAF7F2]">
+                  <tr key={unit.id} className="hover:bg-[#FAF4EC]">
                     <td className="py-3 px-5">
-                      <p className="font-medium text-[#1C1714]">{unit.productTitle}</p>
-                      <p className="text-[#5A4F47]">{unit.variantLabel}</p>
+                      <p className="font-medium text-[#211811]">{unit.productTitle}</p>
+                      <p className="text-[#6E5F4E]">{unit.variantLabel}</p>
                     </td>
-                    <td className="py-3 px-4 font-mono text-[#3E352F] whitespace-nowrap">
+                    <td className="py-3 px-4 font-mono text-[#524334] whitespace-nowrap">
                       {unit.sku}
                     </td>
                     <td className="py-3 px-4 whitespace-nowrap">
@@ -477,10 +477,10 @@ export function AdminCatalogueWorkspace({
                         }
                       />
                     </td>
-                    <td className="py-3 px-4 text-right font-mono tabular-nums text-[#1C1714] whitespace-nowrap">
+                    <td className="py-3 px-4 text-right font-mono tabular-nums text-[#211811] whitespace-nowrap">
                       {formatInrMinor(unit.mrpMinor)}
                     </td>
-                    <td className="py-3 px-5 text-right font-mono tabular-nums text-[#3E352F] whitespace-nowrap">
+                    <td className="py-3 px-5 text-right font-mono tabular-nums text-[#524334] whitespace-nowrap">
                       {unit.availableQty}
                     </td>
                   </tr>

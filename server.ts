@@ -42,6 +42,7 @@ import { SupportReviewStore } from './src/services/support-review-store.ts';
 import { CmsSeoStore } from './src/services/cms-seo-store.ts';
 import { AiGuideStore } from './src/services/ai-guide-store.ts';
 import { OperationsReportsStore } from './src/services/operations-reports-store.ts';
+import { seedPortfolioShowcaseData } from './src/data/seed-portfolio-demo.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -60,6 +61,7 @@ export interface CreateAppOptions {
   paymentGateway?: PaymentGateway;
   rateLimiter?: RateLimiter;
   smsProvider?: SmsProvider;
+  seedPortfolioDemo?: boolean;
 }
 
 export function createApp(options: CreateAppOptions = {}) {
@@ -192,6 +194,15 @@ export function createApp(options: CreateAppOptions = {}) {
       aiGuideStore,
       env,
     });
+
+  if (options.seedPortfolioDemo) {
+    void seedPortfolioShowcaseData({
+      catalogStore,
+      commerceStore,
+      orderStore,
+      supportReviewStore,
+    });
+  }
   const authService = new AuthService({
     store: authStore,
     rateLimiter,
@@ -374,7 +385,7 @@ export function createApp(options: CreateAppOptions = {}) {
 
 async function startServer() {
   const env = getEnv();
-  const app = createApp();
+  const app = createApp({ seedPortfolioDemo: env.APP_ENV !== 'production' });
 
   if (env.NODE_ENV !== 'production') {
     const vite = await createViteServer({

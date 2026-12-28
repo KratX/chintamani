@@ -64,7 +64,7 @@ export function ProductQuickViewModal({
             animate={{ opacity: 1, y: 0 }}
             exit={reduced ? undefined : { opacity: 0, y: 6 }}
             transition={{ duration: reduced ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
-            className="w-full max-w-3xl rounded-[var(--r-lg)] bg-[var(--card)] border border-[var(--line-strong)] shadow-[0_16px_48px_rgba(22,21,19,0.22)] grid grid-cols-1 md:grid-cols-12 overflow-hidden"
+            className="w-full max-w-3xl rounded-[18px] bg-[#FFFDF9] border border-[rgba(33,24,17,0.12)] shadow-[0_24px_60px_-20px_rgba(33,24,17,0.34)] grid grid-cols-1 md:grid-cols-12 overflow-hidden"
           >
             <div className="md:col-span-6 bg-[var(--g-alt)] border-b md:border-b-0 md:border-r border-[var(--line)]">
               <div className="aspect-[4/3] md:aspect-auto md:h-full w-full overflow-hidden">
@@ -120,10 +120,10 @@ export function ProductQuickViewModal({
                           key={v.id}
                           type="button"
                           onClick={() => setSelectedVariantId(v.id)}
-                          className={`min-h-[44px] flex items-center justify-between gap-3 px-4 py-2.5 rounded-[var(--r-btn)] text-left text-[14px] border transition-colors cursor-pointer ${
+                          className={`min-h-[44px] flex items-center justify-between gap-3 px-4 py-2.5 rounded-[12px] text-left text-[14px] border transition-colors cursor-pointer ${
                             active
-                              ? 'border-[var(--ink)] bg-[var(--g-main)] text-[var(--ink)]'
-                              : 'border-[var(--line)] bg-[var(--card)] text-[var(--muted)] hover:border-[var(--line-strong)]'
+                              ? 'border-[#211811] bg-[#F2E6D3]/60 text-[#211811]'
+                              : 'border-[rgba(33,24,17,0.12)] bg-[#FFFDF9] text-[#524334] hover:border-[rgba(33,24,17,0.3)]'
                           }`}
                         >
                           <span className="inline-flex items-center gap-2 font-medium">

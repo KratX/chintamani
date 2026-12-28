@@ -129,8 +129,8 @@ export function SilentConciergeBagDrawer({
               <div className="bg-[var(--g-alt)] border-b border-[var(--line)] px-6 py-4 space-y-2">
                 <div className="flex items-center justify-between gap-2 text-[13px]">
                   {shippingState.unlocked ? (
-                    <span className="inline-flex items-center gap-1.5 font-medium text-[#16a34a]">
-                      <Check className="h-4 w-4" strokeWidth={1.5} />
+                    <span className="inline-flex items-center gap-1.5 font-medium text-[#2D523A]">
+                      <Check className="h-4 w-4" strokeWidth={1.6} />
                       Complimentary pan-India shipping unlocked
                     </span>
                   ) : (
@@ -235,7 +235,7 @@ export function SilentConciergeBagDrawer({
                             type="button"
                             aria-label={`Remove ${item.productTitle}`}
                             onClick={() => onRemoveBagItem(item.cartItemId)}
-                            className="h-9 w-9 -mr-1.5 -mt-1 inline-flex items-center justify-center rounded-[var(--r-btn)] text-[var(--muted)] hover:text-[#9b2c2c] transition-colors cursor-pointer shrink-0"
+                            className="h-9 w-9 -mr-1.5 -mt-1 inline-flex items-center justify-center rounded-full text-[var(--muted)] hover:text-[#8F3426] hover:bg-[#FBF1EE] transition-colors cursor-pointer shrink-0"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -282,16 +282,16 @@ export function SilentConciergeBagDrawer({
                 {/* Inline Coupon Row */}
                 <div className="space-y-2">
                   {cart?.appliedCouponCode ? (
-                    <div className="flex items-center justify-between rounded-[var(--r-btn)] bg-[#e5ede8] border border-[var(--action)]/30 px-3.5 py-2.5 text-[13px]">
-                      <span className="inline-flex items-center gap-2 text-[var(--ink)] font-medium">
-                        <Tag className="h-3.5 w-3.5 text-[var(--action)]" />
+                    <div className="flex items-center justify-between rounded-full bg-[#EEF4EF] border border-[#2D523A]/25 px-4 py-2.5 text-[13px]">
+                      <span className="inline-flex items-center gap-2 text-[#2A2118] font-medium">
+                        <Tag className="h-3.5 w-3.5 text-[#2D523A]" />
                         Code <span className="font-mono">{cart.appliedCouponCode}</span> applied
                       </span>
                       <button
                         type="button"
                         disabled={couponBusy}
                         onClick={handleRemoveCoupon}
-                        className="text-[var(--muted)] hover:text-[var(--ink)] underline underline-offset-4 cursor-pointer"
+                        className="text-[#524334] hover:text-[#211811] underline underline-offset-4 cursor-pointer"
                       >
                         Remove
                       </button>
@@ -316,7 +316,7 @@ export function SilentConciergeBagDrawer({
                       </LuxButton>
                     </form>
                   )}
-                  {couponError && <p className="text-[13px] text-[#9b2c2c]">{couponError}</p>}
+                  {couponError && <p className="text-[13px] text-[#8F3426]">{couponError}</p>}
                 </div>
 
                 {/* Rolling INR Breakdown */}

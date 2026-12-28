@@ -19,6 +19,21 @@ import type { AuthStore } from '../services/auth-store.ts';
 
 const querySchema = z.object({
   message: z.string().trim().min(2, 'Please ask a short question.').max(500),
+  history: z
+    .array(
+      z.object({
+        role: z.enum(['user', 'assistant']),
+        text: z.string().trim().min(1).max(600),
+      }),
+    )
+    .max(6)
+    .optional(),
+  pageContext: z
+    .object({
+      view: z.string().trim().min(1).max(48),
+      slug: z.string().trim().min(1).max(120).optional(),
+    })
+    .optional(),
   occasion: z.string().trim().max(64).optional(),
   maxBudgetMinor: z.number().int().min(10000).max(10000000).optional(),
 });
@@ -96,6 +111,8 @@ export function createAiGuideRouter(deps: {
         const parsed = querySchema.parse(req.body ?? {});
         const reply = await deps.aiGuideStore.handleShopperQuery({
           message: parsed.message,
+          history: parsed.history,
+          pageContext: parsed.pageContext,
           occasion: parsed.occasion,
           maxBudgetMinor: parsed.maxBudgetMinor,
           correlationId: req.correlationId ?? 'unknown',

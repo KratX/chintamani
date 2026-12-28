@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, Clock } from 'lucide-react';
+import { PUBLISHED_JOURNAL_SEED } from '../../data/editorial-collections-journal.ts';
 import {
   buildArticleJsonLd,
   formatCmsCategoryLabel,
@@ -66,9 +67,18 @@ export function useSeoHead(input: {
   }, [input.title, input.description, input.canonicalPath, input.jsonLd]);
 }
 
+const FALLBACK_JOURNAL_ARTICLES: CmsArticleDto[] = PUBLISHED_JOURNAL_SEED.map((art) => ({
+  ...art,
+  status: 'published',
+  currentRevisionNumber: 1,
+  scheduledPublishAt: null,
+  createdAt: art.publishedAt,
+  updatedAt: art.publishedAt,
+}));
+
 export function JournalIndexView({ onNavigate }: { onNavigate: (path: string) => void }) {
-  const [articles, setArticles] = useState<CmsArticleDto[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [articles, setArticles] = useState<CmsArticleDto[]>(FALLBACK_JOURNAL_ARTICLES);
+  const [loading, setLoading] = useState(false);
 
   useSeoHead({
     title: 'CHINTAMANI Journal — Brass Care, Rudraksha & Home Ritual Notes',
@@ -82,9 +92,11 @@ export function JournalIndexView({ onNavigate }: { onNavigate: (path: string) =>
     cmsSeoApi
       .listPublishedArticles()
       .then((res) => {
-        if (active) setArticles(res.articles);
+        if (active && res.articles.length > 0) setArticles(res.articles);
       })
-      .catch(() => undefined)
+      .catch(() => {
+        if (active) setArticles(FALLBACK_JOURNAL_ARTICLES);
+      })
       .finally(() => {
         if (active) setLoading(false);
       });
@@ -98,11 +110,11 @@ export function JournalIndexView({ onNavigate }: { onNavigate: (path: string) =>
       <div className="wrap space-y-10">
         <header className="border-b border-[var(--line)] pb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
           <div className="max-w-2xl space-y-2.5">
-            <p className="text-[13px] font-medium text-[var(--muted)]">
+            <p className="text-[13px] font-normal text-[#8B5E2A]">
               Field notes &amp; material care
             </p>
-            <h1 className="font-display text-[clamp(36px,4.5vw,52px)] font-normal leading-[1.06] tracking-[-0.025em] text-[var(--ink)]">
-              CHINTAMANI Journal
+            <h1 className="font-display text-[clamp(36px,4.8vw,56px)] font-normal leading-[1.06] tracking-[-0.025em] text-[#211811]">
+              Chintamani <em className="italic text-[#8B5E2A]">Journal</em>
             </h1>
             <p className="text-[16px] leading-[1.6] text-[var(--ink-soft)]">
               Factual notes on unlacquered brass maintenance, natural Rudraksha inspection, and
@@ -121,7 +133,7 @@ export function JournalIndexView({ onNavigate }: { onNavigate: (path: string) =>
             No published journal notes yet.
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-10">
             {articles.map((article) => (
               <article
                 key={article.id}
@@ -204,15 +216,30 @@ export function JournalArticleView({
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setNotFound(false);
+    const fallbackMatch =
+      FALLBACK_JOURNAL_ARTICLES.find((a) => a.slug.toLowerCase() === slug.toLowerCase()) ?? null;
+    if (fallbackMatch) {
+      setArticle(fallbackMatch);
+      setLoading(false);
+      setNotFound(false);
+    } else {
+      setLoading(true);
+      setNotFound(false);
+    }
     cmsSeoApi
       .getPublishedArticle(slug)
       .then((res) => {
-        if (active) setArticle(res.article);
+        if (active) {
+          setArticle(res.article);
+          setNotFound(false);
+        }
       })
       .catch(() => {
-        if (active) {
+        if (!active) return;
+        if (fallbackMatch) {
+          setArticle(fallbackMatch);
+          setNotFound(false);
+        } else {
           setArticle(null);
           setNotFound(true);
         }
@@ -376,8 +403,8 @@ export function PolicyPageView({
       <div className="wrap space-y-8">
         <header className="border-b border-[var(--line)] pb-7 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
           <div className="space-y-2">
-            <p className="text-[13px] font-medium text-[var(--muted)]">Statutory disclosures</p>
-            <h1 className="font-display text-[clamp(34px,4vw,46px)] font-normal leading-[1.08] tracking-[-0.025em] text-[var(--ink)]">
+            <p className="text-[13px] font-normal text-[#8B5E2A]">Statutory disclosures</p>
+            <h1 className="font-display text-[clamp(34px,4.2vw,48px)] font-normal leading-[1.08] tracking-[-0.025em] text-[#211811]">
               {activePolicy?.title ?? 'Store Policies'}
             </h1>
           </div>

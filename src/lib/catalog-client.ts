@@ -42,6 +42,14 @@ import brassKuberYantraImg from '../assets/images/item_brass_kuber_yantra.jpg';
 import copperSuryaPendantImg from '../assets/images/item_copper_surya_pendant.jpg';
 import copperCylindricalKavachImg from '../assets/images/item_copper_cylindrical_kavach.jpg';
 import panchdhatuTrishulPendantImg from '../assets/images/item_panchdhatu_trishul_pendant.jpg';
+import royalElephantDiyaImg from '../assets/images/item_royal_elephant_diya.jpg';
+import hvAltarPlateImg from '../assets/images/hv_altar_plate.jpg';
+import hvHeroPlateImg from '../assets/images/hv_hero_plate.jpg';
+import auPlate01MetalImg from '../assets/images/au_plate_01_metal.jpg';
+import auPlate02PourImg from '../assets/images/au_plate_02_pour.jpg';
+import auPlate03CastImg from '../assets/images/au_plate_03_cast.jpg';
+import auPlate04WeighImg from '../assets/images/au_plate_04_weigh.jpg';
+import auPlate05SanctumImg from '../assets/images/au_plate_05_sanctum.jpg';
 import { ApiClientError } from './auth-client.ts';
 import type {
   CatalogBundle,
@@ -101,6 +109,34 @@ const IMAGE_KEY_MAP: Record<string, string> = {
   'copper-surya-pendant': copperSuryaPendantImg,
   'copper-cylindrical-kavach': copperCylindricalKavachImg,
   'panchdhatu-trishul-pendant': panchdhatuTrishulPendantImg,
+  'royal-elephant-diya': royalElephantDiyaImg,
+  'elephant-diya': royalElephantDiyaImg,
+  'hv-altar-plate': hvAltarPlateImg,
+  'hv-hero-plate': hvHeroPlateImg,
+  'hamsa-swan-deepam': auPlate05SanctumImg,
+  'twin-peacock-diya': mayuraNilavilakkuImg,
+  'hammered-akhand-diya': akhandJyotiLampImg,
+  'lotus-petal-urli-diya': floatingLotusDiyasImg,
+  'six-mukhi-rudraksha': rudrakshaClassicImg,
+  'red-silk-panchmukhi': rudrakshaImg,
+  'sandalwood-brass-spacer': brassCappedMalaImg,
+  'pocket-54-rudraksha': sadhanaWristMalaImg,
+  'seven-mukhi-rudraksha': kamalGattaMalaImg,
+  'festive-9-piece-thali': pujaThaliClassicImg,
+  'brushed-panchadhatu-lota': copperKalashLotaImg,
+  'copper-arghya-vessel': copperPanchpatraSetImg,
+  'tripod-dhoop-censer': brassDhoopBurnerImg,
+  'daily-sandhya-tray': pujaThaliImg,
+  'gajalakshmi-coin-pendant': brassOmMedallionImg,
+  'baglamukhi-yantra-plate': copperSriYantraImg,
+  'sudarshana-chakra-locket': copperSuryaPendantImg,
+  'panchdhatu-om-tag': panchdhatuTrishulPendantImg,
+  'copper-vastu-plate': brassNavagrahaPlateImg,
+  'au-plate-metal': auPlate01MetalImg,
+  'au-plate-pour': auPlate02PourImg,
+  'au-plate-cast': auPlate03CastImg,
+  'au-plate-weigh': auPlate04WeighImg,
+  'au-plate-sanctum': auPlate05SanctumImg,
   atelier_craft: atelierCraftImg,
   'atelier-craft': atelierCraftImg,
   'editorial-atelier-craft': atelierCraftImg,
@@ -120,6 +156,7 @@ export function resolveCatalogImage(imageKey: string, imageUrl?: string | null):
   if (IMAGE_KEY_MAP[normalized]) {
     return IMAGE_KEY_MAP[normalized];
   }
+  if (normalized.includes('elephant') || normalized.includes('gaja')) return royalElephantDiyaImg;
   if (normalized.includes('bell') || normalized.includes('ghanti')) return brassAartiBellImg;
   if (normalized.includes('dhoop') || normalized.includes('loban') || normalized.includes('censer')) {
     return brassDhoopBurnerImg;

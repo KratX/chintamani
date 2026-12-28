@@ -95,13 +95,13 @@ export function AdminPaymentsReconWorkspace({ authToken }: AdminPaymentsReconWor
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#DFD6C7] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#E3D8C8] pb-5">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
+          <p className="text-[12.5px] font-normal text-[#8B5E2A]">
             Commerce &amp; Finance
           </p>
-          <h1 className="mt-1.5 font-display text-3xl font-semibold text-[#1C1714]">
-            Payments, Webhooks &amp; UPI Reconciliation
+          <h1 className="mt-1.5 font-display text-[32px] font-normal leading-[1.1] tracking-[-0.02em] text-[#211811]">
+            Payments
           </h1>
         </div>
         <div className="flex items-center gap-2.5">
@@ -119,47 +119,47 @@ export function AdminPaymentsReconWorkspace({ authToken }: AdminPaymentsReconWor
       </div>
 
       {errorMsg && (
-        <div className="border border-[#DC2626] bg-[#FEF2F2] px-4 py-3 text-xs text-[#991B1B]">
+        <div className="border border-[#DC2626] bg-[#FBF1EE] px-4 py-3 text-xs text-[#8F3426]">
           {errorMsg}
         </div>
       )}
       {noticeMsg && (
-        <div className="border border-[#2D5A3D] bg-[#F4F8F5] px-4 py-3 text-xs text-[#2D5A3D]">
+        <div className="border border-[#2D5A3D] bg-[#F4F8F5] px-4 py-3 text-xs text-[#2D523A]">
           {noticeMsg}
         </div>
       )}
 
       {/* Late-Success Exception Queue */}
-      <section className="border border-[#DFD6C7] bg-white overflow-hidden">
-        <div className="flex items-center justify-between border-b border-[#E6DDD0] px-5 py-4">
+      <section className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] overflow-hidden">
+        <div className="flex items-center justify-between border-b border-[#EAE0D3] px-5 py-4">
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-[#B45309]" />
-            <h2 className="text-sm font-semibold text-[#1C1714]">
+            <h2 className="text-sm font-semibold text-[#211811]">
               Late-Success Reconciliation Exception Queue ({openExceptions.length} open)
             </h2>
           </div>
-          <span className="text-[11px] text-[#5A4F47]">
+          <span className="text-[11px] text-[#6E5F4E]">
             Captures arriving after 15-min hold expiry never oversell automatically
           </span>
         </div>
 
         {exceptions.length === 0 ? (
-          <p className="p-6 text-center text-xs text-[#5A4F47]">
+          <p className="p-6 text-center text-xs text-[#6E5F4E]">
             No late-success payment exceptions detected.
           </p>
         ) : (
-          <div className="divide-y divide-[#E6DDD0] text-xs">
+          <div className="divide-y divide-[#EAE0D3] text-xs">
             {exceptions.map((exc) => (
               <div
                 key={exc.id}
                 className="px-5 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"
               >
                 <div className="space-y-0.5">
-                  <p className="font-mono font-semibold text-[#1C1714]">
+                  <p className="font-mono font-semibold text-[#211811]">
                     {exc.orderNumber} &middot; {formatInrMinor(exc.amountMinor)} &middot;{' '}
                     {exc.providerPaymentId}
                   </p>
-                  <p className="text-[#5A4F47]">
+                  <p className="text-[#6E5F4E]">
                     Detected {exc.detectedAt.slice(0, 19).replace('T', ' ')} UTC
                     {exc.resolutionNotes ? ` · ${exc.resolutionNotes}` : ''}
                   </p>
@@ -194,35 +194,35 @@ export function AdminPaymentsReconWorkspace({ authToken }: AdminPaymentsReconWor
 
       {/* Payment Attempts & QStash T+2m/5m/14m Schedule */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <section className="lg:col-span-7 border border-[#DFD6C7] bg-white overflow-hidden">
-          <div className="flex items-center gap-2 border-b border-[#E6DDD0] px-5 py-3.5">
-            <ShieldCheck className="h-4 w-4 text-[#2D5A3D]" />
-            <h2 className="text-sm font-semibold text-[#1C1714]">
+        <section className="lg:col-span-7 rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] overflow-hidden">
+          <div className="flex items-center gap-2 border-b border-[#EAE0D3] px-5 py-3.5">
+            <ShieldCheck className="h-4 w-4 text-[#2D523A]" />
+            <h2 className="text-sm font-semibold text-[#211811]">
               Payment Attempts ({attempts.length})
             </h2>
           </div>
           {loading ? (
-            <p className="p-5 text-xs text-[#5A4F47]">Loading attempts...</p>
+            <p className="p-5 text-xs text-[#6E5F4E]">Loading attempts...</p>
           ) : attempts.length === 0 ? (
-            <p className="p-6 text-center text-xs text-[#5A4F47]">No payment attempts yet.</p>
+            <p className="p-6 text-center text-xs text-[#6E5F4E]">No payment attempts yet.</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-[#DFD6C7] bg-[#FAF7F2] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+                  <tr className="border-b border-[#E3D8C8] bg-[#FAF4EC] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                     <th className="py-2 px-4">Order</th>
                     <th className="py-2 px-3">Provider ID</th>
                     <th className="py-2 px-3">Status</th>
                     <th className="py-2 px-4 text-right">Amount</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E6DDD0]">
+                <tbody className="divide-y divide-[#EAE0D3]">
                   {attempts.map((a) => (
                     <tr key={a.id}>
-                      <td className="py-2.5 px-4 font-mono font-medium text-[#1C1714]">
+                      <td className="py-2.5 px-4 font-mono font-medium text-[#211811]">
                         {a.orderNumber}
                       </td>
-                      <td className="py-2.5 px-3 font-mono text-[11px] text-[#5A4F47]">
+                      <td className="py-2.5 px-3 font-mono text-[11px] text-[#6E5F4E]">
                         {a.providerOrderId}
                       </td>
                       <td className="py-2.5 px-3">
@@ -237,7 +237,7 @@ export function AdminPaymentsReconWorkspace({ authToken }: AdminPaymentsReconWor
                           label={a.status}
                         />
                       </td>
-                      <td className="py-2.5 px-4 text-right font-mono tabular-nums text-[#1C1714]">
+                      <td className="py-2.5 px-4 text-right font-mono tabular-nums text-[#211811]">
                         {formatInrMinor(a.amountMinor)}
                       </td>
                     </tr>
@@ -248,24 +248,24 @@ export function AdminPaymentsReconWorkspace({ authToken }: AdminPaymentsReconWor
           )}
         </section>
 
-        <section className="lg:col-span-5 border border-[#DFD6C7] bg-white overflow-hidden">
-          <div className="flex items-center gap-2 border-b border-[#E6DDD0] px-5 py-3.5">
-            <Clock className="h-4 w-4 text-[#9A6B2F]" />
-            <h2 className="text-sm font-semibold text-[#1C1714]">
+        <section className="lg:col-span-5 rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] overflow-hidden">
+          <div className="flex items-center gap-2 border-b border-[#EAE0D3] px-5 py-3.5">
+            <Clock className="h-4 w-4 text-[#8B5E2A]" />
+            <h2 className="text-sm font-semibold text-[#211811]">
               QStash UPI Polls &amp; HMAC Webhooks
             </h2>
           </div>
           <div className="p-4 space-y-4 text-xs">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47] mb-2">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E] mb-2">
                 Scheduled QStash Polls ({jobs.length})
               </p>
               {jobs.length === 0 ? (
-                <p className="text-[#5A4F47]">No UPI reconciliation jobs scheduled yet.</p>
+                <p className="text-[#6E5F4E]">No UPI reconciliation jobs scheduled yet.</p>
               ) : (
                 <ul className="space-y-1.5">
                   {jobs.slice(0, 6).map((j) => (
-                    <li key={j.id} className="font-mono text-[11px] text-[#3E352F]">
+                    <li key={j.id} className="font-mono text-[11px] text-[#524334]">
                       {j.stage} &middot; {j.orderNumber} &middot; {j.transport}
                     </li>
                   ))}
@@ -273,16 +273,16 @@ export function AdminPaymentsReconWorkspace({ authToken }: AdminPaymentsReconWor
               )}
             </div>
 
-            <div className="border-t border-[#E6DDD0] pt-3">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47] mb-2">
+            <div className="border-t border-[#EAE0D3] pt-3">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E] mb-2">
                 Raw-Body HMAC Webhook Ledger ({webhooks.length})
               </p>
               {webhooks.length === 0 ? (
-                <p className="text-[#5A4F47]">No webhooks received yet.</p>
+                <p className="text-[#6E5F4E]">No webhooks received yet.</p>
               ) : (
                 <ul className="space-y-1.5">
                   {webhooks.slice(0, 6).map((w) => (
-                    <li key={w.id} className="font-mono text-[11px] text-[#3E352F]">
+                    <li key={w.id} className="font-mono text-[11px] text-[#524334]">
                       {w.eventType} ({w.provider}) &rarr; {w.outcome}
                     </li>
                   ))}

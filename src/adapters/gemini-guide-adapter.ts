@@ -1,15 +1,28 @@
 /**
  * Stage 11 — Server-Side Only @google/genai Adapter for CHINTAMANI Shopping Guide.
  * NEVER import this file in browser/client code.
- * Uses `gemini-4-hydrogen` with strict structured JSON responseSchema and server-side GEMINI_API_KEY.
+ * Uses `gemini-3.5-flash-lite` by default with strict structured JSON responseSchema and server-side GEMINI_API_KEY.
  */
 
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import { CURATED_COLLECTIONS_SEED } from '../data/editorial-collections-journal.ts';
 import type { AllowedGeminiModel, GroundableProductSummary } from '../domain/ai-guide.ts';
+
+export interface ConversationTurnInput {
+  role: 'user' | 'assistant';
+  text: string;
+}
+
+export interface PageContextInput {
+  view: string;
+  slug?: string;
+}
 
 export interface GroundedGuideContext {
   model: AllowedGeminiModel;
   redactedPrompt: string;
+  history?: ConversationTurnInput[];
+  pageContext?: PageContextInput;
   occasion?: string;
   maxBudgetMinor?: number;
   activeProducts: GroundableProductSummary[];
@@ -60,11 +73,17 @@ export interface GeminiGuideClient {
 const SYSTEM_INSTRUCTION = `You are the CHINTAMANI Craft & Shopping Guide for an Indian sacred craft and devotional essentials storefront (INR, Mon-Sat IST dispatch).
 
 STRICT GOVERNANCE RULES:
-1. Recommend ONLY products whose exact "id" appears in the provided ACTIVE_CATALOG_JSON. Never invent SKUs, product names, prices, discounts, or availability.
-2. You are strictly read-only. You cannot add items to cart, change prices, issue coupons, modify stock, or cancel/edit orders. If asked, politely direct the shopper to the storefront checkout or /account support desk.
-3. Tone: quiet, warm, factual, culturally respectful, and completely free of hype or superstition. NEVER make medical cure claims, health promises, or guaranteed wealth/luck/astrological miracle claims.
-4. Keep "answer" concise (2-4 plain-text sentences, no raw HTML or markdown links), factual about brass weight/care, Rudraksha inspection, or gifting etiquette.
-5. Return valid JSON matching the exact response schema.`;
+1. Recommend ONLY products whose exact "id" appears in ACTIVE_CATALOG_JSON. Never invent SKUs, product names, prices, discounts, or availability.
+2. You are strictly read-only. You cannot add items to cart, change prices, issue coupons, modify stock, or cancel/edit orders. If asked, politely direct the shopper to checkout or /account.
+3. Tone: quiet, warm, concise, factual, culturally respectful, free of hype or superstition. Never make medical, health, or miracle/wealth claims.
+4. PRODUCT CARDS (recommendedProductIds) — LESS IS MORE. Default to [] (empty array).
+   - Return [] for greetings ("hi", "hello", "thanks"), shipping/dispatch/return/policy questions, care questions, general craft questions, and follow-up questions about items already shown ("which of those is heaviest?", "which is cheaper?", "tell me more about it").
+   - Return [] if the shopper asks solely about the exact item they are already viewing (matching currentlyViewing.slug), because they are already on that product page.
+   - Return EXACTLY 1 product ID only when the shopper asks about a single specific product they are not currently viewing.
+   - Return 1 to 3 product IDs ONLY when the shopper is actively browsing or asking for product recommendations/gifts/alternatives. Never pad to 3.
+5. Use recentConversation (including any "[Shown items: ...]" list) to resolve follow-ups accurately. Compare weights carefully in ascending/descending numerical order. When currentlyViewing includes collectionProductSlugs and the shopper asks about "this collection", restrict recommendations to those slugs.
+6. Keep "answer" concise (1-3 natural plain-text sentences, no raw HTML, no markdown links, no bullet lists). Do NOT add unprompted cleaning or care advice unless asked.
+7. Return valid JSON matching the exact response schema.`;
 
 function mapSdkError(err: unknown): GeminiAdapterError {
   const msg = err instanceof Error ? err.message : String(err);
@@ -141,25 +160,42 @@ export class ServerGeminiGuideAdapter implements GeminiGuideClient {
   public async generateGroundedReply(ctx: GroundedGuideContext): Promise<GroundedGeminiOutput> {
     const ai = this.getClient();
 
+    // Lean catalogue snapshot keeps tokens low and Gemini 3.5 Flash-Lite responses fast
     const catalogPayload = ctx.activeProducts.map((p) => ({
       id: p.id,
-      title: p.title,
-      category: p.categoryName,
-      mrpInr: Math.round(p.minMrpMinor / 100),
-      material: p.materialSummary,
-      occasions: p.occasionTags,
-      weightGrams: p.weightGrams,
-      inStock: p.inStock,
-      care: p.careInstructions,
+      slug: p.slug,
+      t: p.title,
+      c: p.categoryName,
+      inr: Math.round(p.minMrpMinor / 100),
+      m: p.materialSummary,
+      g: p.weightGrams,
+      occ: p.occasionTags,
+      stock: p.inStock,
     }));
+
+    const activeCollection =
+      ctx.pageContext?.view === 'storefront-collection' && ctx.pageContext.slug
+        ? CURATED_COLLECTIONS_SEED.find((c) => c.slug === ctx.pageContext?.slug)
+        : undefined;
 
     const userPrompt = JSON.stringify({
       shopperQuestion: ctx.redactedPrompt,
+      recentConversation: ctx.history?.slice(-6) ?? [],
+      currentlyViewing: ctx.pageContext
+        ? {
+            ...ctx.pageContext,
+            ...(activeCollection
+              ? {
+                  collectionTitle: activeCollection.title,
+                  collectionProductSlugs: activeCollection.productSlugs,
+                }
+              : {}),
+          }
+        : null,
       requestedOccasion: ctx.occasion ?? null,
       requestedMaxBudgetInr: ctx.maxBudgetMinor ? Math.round(ctx.maxBudgetMinor / 100) : null,
       maxRecommendations: ctx.maxRecommendedProducts,
       ACTIVE_CATALOG_JSON: catalogPayload,
-      EDITORIAL_CARE_NOTES: ctx.editorialCareNotes.slice(0, 4),
     });
 
     const invokeOnce = async () => {
@@ -176,26 +212,21 @@ export class ServerGeminiGuideAdapter implements GeminiGuideClient {
               answer: {
                 type: Type.STRING,
                 description:
-                  'Concise, factual 2-4 sentence guidance grounded strictly in the provided catalogue and care notes.',
+                  'Concise, warm, factual 2-4 sentence reply grounded strictly in ACTIVE_CATALOG_JSON.',
               },
               recommendedProductIds: {
                 type: Type.ARRAY,
                 items: { type: Type.STRING },
                 description:
-                  'Exact product IDs copied verbatim from ACTIVE_CATALOG_JSON. Maximum maxRecommendations entries.',
-              },
-              careTips: {
-                type: Type.ARRAY,
-                items: { type: Type.STRING },
-                description: 'Up to 3 brief practical care or ritual preparation notes.',
+                  'Exact product IDs from ACTIVE_CATALOG_JSON. Default to []! Only include 1 ID for a specific other product, or 1-3 IDs when the shopper explicitly asks for recommendations/gifts/options. Return [] for greetings, dispatch, care, comparisons of already-shown items, or the item matching currentlyViewing.slug.',
               },
               followUpPrompts: {
                 type: Type.ARRAY,
                 items: { type: Type.STRING },
-                description: 'Up to 2 brief follow-up shopping questions.',
+                description: 'Up to 3 short, contextual follow-up questions the shopper can tap next.',
               },
             },
-            required: ['answer', 'recommendedProductIds', 'careTips', 'followUpPrompts'],
+            required: ['answer', 'recommendedProductIds', 'followUpPrompts'],
           },
         },
       });
@@ -208,7 +239,6 @@ export class ServerGeminiGuideAdapter implements GeminiGuideClient {
         parsed = {
           answer: rawText || 'Here are verified pieces from our active CHINTAMANI catalogue.',
           recommendedProductIds: [],
-          careTips: [],
           followUpPrompts: [],
         };
       }
@@ -219,11 +249,9 @@ export class ServerGeminiGuideAdapter implements GeminiGuideClient {
         recommendedProductIds: Array.isArray(parsed.recommendedProductIds)
           ? parsed.recommendedProductIds.map((id) => String(id))
           : [],
-        careTips: Array.isArray(parsed.careTips)
-          ? parsed.careTips.map((t) => String(t)).slice(0, 3)
-          : [],
+        careTips: [],
         followUpPrompts: Array.isArray(parsed.followUpPrompts)
-          ? parsed.followUpPrompts.map((f) => String(f)).slice(0, 2)
+          ? parsed.followUpPrompts.map((f) => String(f)).slice(0, 3)
           : [],
         inputTokens: Number(usage?.promptTokenCount ?? 0),
         outputTokens: Number(usage?.candidatesTokenCount ?? 0),

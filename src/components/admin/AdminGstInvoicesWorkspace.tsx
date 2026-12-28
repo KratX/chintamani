@@ -104,13 +104,13 @@ export function AdminGstInvoicesWorkspace({ authToken }: AdminGstInvoicesWorkspa
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#DFD6C7] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#E3D8C8] pb-5">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
+          <p className="text-[12.5px] font-normal text-[#8B5E2A]">
             Commerce &amp; Finance
           </p>
-          <h1 className="mt-1.5 font-display text-3xl font-semibold text-[#1C1714]">
-            GST Configuration, Tax Invoices &amp; Credit Notes
+          <h1 className="mt-1.5 font-display text-[32px] font-normal leading-[1.1] tracking-[-0.02em] text-[#211811]">
+            Invoices &amp; GST
           </h1>
         </div>
         <div className="flex items-center gap-2.5">
@@ -126,53 +126,53 @@ export function AdminGstInvoicesWorkspace({ authToken }: AdminGstInvoicesWorkspa
       </div>
 
       {errorMsg && (
-        <div className="border border-[#DC2626] bg-[#FEF2F2] px-4 py-3 text-xs text-[#991B1B]">
+        <div className="border border-[#DC2626] bg-[#FBF1EE] px-4 py-3 text-xs text-[#8F3426]">
           {errorMsg}
         </div>
       )}
       {noticeMsg && (
-        <div className="border border-[#2D5A3D] bg-[#F4F8F5] px-4 py-3 text-xs text-[#2D5A3D]">
+        <div className="border border-[#2D5A3D] bg-[#F4F8F5] px-4 py-3 text-xs text-[#2D523A]">
           {noticeMsg}
         </div>
       )}
 
       {/* Configurable GST Profile */}
-      <section className="border border-[#DFD6C7] bg-white p-5 sm:p-6 space-y-4">
-        <div className="flex items-center gap-2 border-b border-[#E6DDD0] pb-3">
-          <ShieldCheck className="h-4 w-4 text-[#9A6B2F]" />
-          <h2 className="text-sm font-semibold text-[#1C1714]">
+      <section className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] p-5 sm:p-6 space-y-4">
+        <div className="flex items-center gap-2 border-b border-[#EAE0D3] pb-3">
+          <ShieldCheck className="h-4 w-4 text-[#8B5E2A]" />
+          <h2 className="text-sm font-semibold text-[#211811]">
             Store GST Profile (Locked OFF until GSTIN + Accountant Sign-off)
           </h2>
         </div>
 
         {loading ? (
-          <p className="text-xs text-[#5A4F47]">Loading GST settings...</p>
+          <p className="text-xs text-[#6E5F4E]">Loading GST settings...</p>
         ) : (
           <form onSubmit={handleSaveProfile} className="space-y-4 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
               <label className="space-y-1">
-                <span className="font-medium text-[#3E352F]">Legal Business Name</span>
+                <span className="font-medium text-[#524334]">Legal Business Name</span>
                 <input
                   type="text"
                   required
                   value={legalBusinessName}
                   onChange={(e) => setLegalBusinessName(e.target.value)}
-                  className="w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2 text-[#1C1714]"
+                  className="w-full rounded-[10px] border border-[#E3D8C8] bg-[#FAF4EC] px-3 py-2 text-[#211811]"
                 />
               </label>
               <label className="space-y-1">
-                <span className="font-medium text-[#3E352F]">15-Char GSTIN (e.g. 27ABCDE1234F1Z5)</span>
+                <span className="font-medium text-[#524334]">15-Char GSTIN (e.g. 27ABCDE1234F1Z5)</span>
                 <input
                   type="text"
                   maxLength={15}
                   value={gstin}
                   onChange={(e) => setGstin(e.target.value.toUpperCase())}
                   placeholder="27ABCDE1234F1Z5"
-                  className="w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2 font-mono uppercase text-[#1C1714]"
+                  className="w-full rounded-[10px] border border-[#E3D8C8] bg-[#FAF4EC] px-3 py-2 font-mono uppercase text-[#211811]"
                 />
               </label>
               <label className="space-y-1">
-                <span className="font-medium text-[#3E352F]">Seller GST State Code (2-Digit)</span>
+                <span className="font-medium text-[#524334]">Seller GST State Code (2-Digit)</span>
                 <input
                   type="text"
                   maxLength={2}
@@ -180,23 +180,23 @@ export function AdminGstInvoicesWorkspace({ authToken }: AdminGstInvoicesWorkspa
                   value={sellerStateCode}
                   onChange={(e) => setSellerStateCode(e.target.value.replace(/\D/g, '').slice(0, 2))}
                   placeholder="27"
-                  className="w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2 font-mono text-[#1C1714]"
+                  className="w-full rounded-[10px] border border-[#E3D8C8] bg-[#FAF4EC] px-3 py-2 font-mono text-[#211811]"
                 />
               </label>
             </div>
 
             <label className="block space-y-1">
-              <span className="font-medium text-[#3E352F]">Registered Business Address</span>
+              <span className="font-medium text-[#524334]">Registered Business Address</span>
               <input
                 type="text"
                 required
                 value={registeredAddress}
                 onChange={(e) => setRegisteredAddress(e.target.value)}
-                className="w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2 text-[#1C1714]"
+                className="w-full rounded-[10px] border border-[#E3D8C8] bg-[#FAF4EC] px-3 py-2 text-[#211811]"
               />
             </label>
 
-            <div className="space-y-2 border-t border-[#E6DDD0] pt-3">
+            <div className="space-y-2 border-t border-[#EAE0D3] pt-3">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
@@ -204,7 +204,7 @@ export function AdminGstInvoicesWorkspace({ authToken }: AdminGstInvoicesWorkspa
                   onChange={(e) => setAccountantSignOffConfirmed(e.target.checked)}
                   className="h-4 w-4 accent-[#7C2D12]"
                 />
-                <span className="text-[#1C1714]">
+                <span className="text-[#211811]">
                   I confirm our Chartered Accountant has verified our GSTIN, HSN codes, and state
                   tax rules.
                 </span>
@@ -217,7 +217,7 @@ export function AdminGstInvoicesWorkspace({ authToken }: AdminGstInvoicesWorkspa
                   onChange={(e) => setGstEnabled(e.target.checked)}
                   className="h-4 w-4 accent-[#7C2D12]"
                 />
-                <span className="font-semibold text-[#7C2D12]">
+                <span className="font-semibold text-[#211811]">
                   Enable Tax-Inclusive GST Back-Calculation (CGST+SGST Intra-State / IGST Inter-State)
                 </span>
               </label>
@@ -231,23 +231,23 @@ export function AdminGstInvoicesWorkspace({ authToken }: AdminGstInvoicesWorkspa
       </section>
 
       {/* Sequential Invoices & Credit Notes Table */}
-      <section className="border border-[#DFD6C7] bg-white overflow-hidden">
-        <div className="flex items-center gap-2 border-b border-[#E6DDD0] px-5 py-4">
-          <FileText className="h-4 w-4 text-[#9A6B2F]" />
-          <h2 className="text-sm font-semibold text-[#1C1714]">
+      <section className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] overflow-hidden">
+        <div className="flex items-center gap-2 border-b border-[#EAE0D3] px-5 py-4">
+          <FileText className="h-4 w-4 text-[#8B5E2A]" />
+          <h2 className="text-sm font-semibold text-[#211811]">
             Sequential Invoices &amp; Credit Notes ({documents.length})
           </h2>
         </div>
 
         {documents.length === 0 ? (
-          <p className="p-6 text-center text-xs text-[#5A4F47]">
+          <p className="p-6 text-center text-xs text-[#6E5F4E]">
             No invoices issued yet. Confirmed orders automatically receive sequential invoice numbers.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-[#DFD6C7] bg-[#FAF7F2] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+                <tr className="border-b border-[#E3D8C8] bg-[#FAF4EC] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                   <th className="py-2.5 px-5">Document No.</th>
                   <th className="py-2.5 px-4">Order</th>
                   <th className="py-2.5 px-4">Supply Type</th>
@@ -255,12 +255,12 @@ export function AdminGstInvoicesWorkspace({ authToken }: AdminGstInvoicesWorkspa
                   <th className="py-2.5 px-5 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6DDD0]">
+              <tbody className="divide-y divide-[#EAE0D3]">
                 {documents.map((doc) => (
-                  <tr key={doc.id} className="hover:bg-[#FAF7F2]">
+                  <tr key={doc.id} className="hover:bg-[#FAF4EC]">
                     <td className="py-3 px-5">
-                      <p className="font-mono font-semibold text-[#1C1714]">{doc.documentNumber}</p>
-                      <p className="text-[11px] text-[#5A4F47]">
+                      <p className="font-mono font-semibold text-[#211811]">{doc.documentNumber}</p>
+                      <p className="text-[11px] text-[#6E5F4E]">
                         {doc.documentType === 'credit_note'
                           ? `Credit Note (Ref: ${doc.originalInvoiceNumber ?? '—'})`
                           : doc.gstEnabledAtIssue
@@ -268,11 +268,11 @@ export function AdminGstInvoicesWorkspace({ authToken }: AdminGstInvoicesWorkspa
                             : 'Bill of Supply'}
                       </p>
                     </td>
-                    <td className="py-3 px-4 font-mono text-[#3E352F]">{doc.orderNumber}</td>
-                    <td className="py-3 px-4 text-[#3E352F]">{doc.supplyType.replace(/_/g, ' ')}</td>
+                    <td className="py-3 px-4 font-mono text-[#524334]">{doc.orderNumber}</td>
+                    <td className="py-3 px-4 text-[#524334]">{doc.supplyType.replace(/_/g, ' ')}</td>
                     <td className="py-3 px-4 text-right font-mono tabular-nums">
-                      <p className="font-medium text-[#1C1714]">{formatInrMinor(doc.totalMinor)}</p>
-                      <p className="text-[11px] text-[#5A4F47]">
+                      <p className="font-medium text-[#211811]">{formatInrMinor(doc.totalMinor)}</p>
+                      <p className="text-[11px] text-[#6E5F4E]">
                         Tax: {formatInrMinor(doc.totalTaxMinor)}
                       </p>
                     </td>

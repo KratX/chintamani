@@ -168,38 +168,36 @@ export function AdminAuthGate({
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] text-[#1C1714] flex flex-col">
-      <header className="border-b border-[#DFD6C7] bg-white">
+    <div className="min-h-screen bg-[#FAF4EC] text-[#2A2118] flex flex-col">
+      <header className="border-b border-[rgba(33,24,17,0.08)] bg-[#FAF4EC]">
         <div className="mx-auto flex h-16 max-w-4xl items-center justify-between px-4 sm:px-6">
           <button
             type="button"
             onClick={() => onNavigate('/')}
-            className="inline-flex items-center gap-2 text-xs font-medium text-[#5A4F47] hover:text-[#7C2D12] cursor-pointer"
+            className="inline-flex items-center gap-2 text-[13px] font-normal text-[#524334] hover:text-[#211811] transition-colors cursor-pointer"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span>Back to Storefront</span>
+            <span>Back to storefront</span>
           </button>
-          <span className="font-display text-xl font-semibold tracking-[0.16em] text-[#7C2D12]">
-            CHINTAMANI
+          <span className="font-display text-[22px] font-medium tracking-[-0.015em] text-[#211811]">
+            Chintamani
           </span>
-          <div className="flex items-center gap-3">
-            <div className="hidden sm:block">
-              <StatusIndicator tone="muted" label="Private Owner Gate" />
-            </div>
+          <div className="hidden sm:block">
+            <StatusIndicator tone="muted" label="Owner access" />
           </div>
         </div>
       </header>
 
-      <main className="flex-1 flex items-center justify-center px-4 py-10">
-        <div className="w-full max-w-lg border border-[#DFD6C7] bg-white p-7 sm:p-9 space-y-6">
+      <main className="flex-1 flex items-center justify-center px-4 py-12">
+        <div className="w-full max-w-md rounded-[18px] border border-[rgba(33,24,17,0.1)] bg-[#FFFDF9] shadow-[0_24px_60px_-28px_rgba(33,24,17,0.22)] p-7 sm:p-9 space-y-6">
           {!loadingStatus && !isMfaPending && (
-            <div className="border border-[#DFD6C7] bg-[#FAF7F2] p-4 sm:p-5 space-y-3">
+            <div className="rounded-[14px] border border-[rgba(139,94,42,0.2)] bg-[#F2E6D3]/60 p-5 space-y-3.5">
               <div className="space-y-1">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-[#9A6B2F]">
-                  Portfolio Preview &middot; No Login Required
+                <p className="text-[12px] font-medium text-[#8B5E2A]">
+                  Instant preview &middot; No sign-in required
                 </p>
-                <p className="text-xs leading-relaxed text-[#3E352F]">
-                  Inspect all 20 CHINTAMANI commerce, GST, logistics, and audit dashboards live in read-only mode. Server-side RBAC blocks all edits and deletions.
+                <p className="text-[13.5px] leading-relaxed text-[#3A2E23]">
+                  Explore live products, collections, journal notes, and store settings in read-only mode. Edits remain disabled without owner sign-in.
                 </p>
               </div>
               <Button
@@ -212,55 +210,53 @@ export function AdminAuthGate({
               >
                 <Eye className="h-4 w-4" />
                 <span>
-                  {demoBusy
-                    ? 'Opening Read-Only Demo...'
-                    : 'Explore Admin Console (Read-Only Demo)'}
+                  {demoBusy ? 'Opening preview...' : 'Open read-only preview'}
                 </span>
               </Button>
             </div>
           )}
 
           {loadingStatus ? (
-            <p className="text-sm text-[#5A4F47]">Checking Owner Admin security state...</p>
+            <p className="text-sm text-[#6E5F4E]">Checking Owner Admin security state...</p>
           ) : isMfaPending ? (
             <>
-              <div className="space-y-1.5 border-b border-[#E6DDD0] pb-4">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
-                  Step 2 of 2 &middot; Mandatory Owner MFA
+              <div className="space-y-1.5 border-b border-[#EAE0D3] pb-4">
+                <p className="text-[12.5px] font-normal text-[#8B5E2A]">
+                  Step 2 of 2 &middot; Two-factor check
                 </p>
-                <h1 className="font-display text-3xl font-semibold text-[#1C1714]">
+                <h1 className="font-display text-[32px] font-normal leading-[1.1] tracking-[-0.02em] text-[#211811]">
                   {mfaSetup ? 'Pair Your Authenticator App' : 'Verify Authenticator Code'}
                 </h1>
-                <p className="text-xs text-[#5A4F47]">
-                  Owner Admin access requires a 6-digit TOTP code (Google Authenticator, 1Password, or Authy) or a one-time recovery code.
+                <p className="text-xs text-[#6E5F4E]">
+                  Enter the 6-digit code from your authenticator app (Google Authenticator, 1Password, or Authy) or a one-time recovery code.
                 </p>
               </div>
 
               {mfaSetup && (
-                <div className="space-y-4 border border-[#DFD6C7] bg-[#FAF7F2] p-4 text-xs">
+                <div className="space-y-4 border border-[#E3D8C8] bg-[#FAF4EC] p-4 text-xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="font-semibold uppercase tracking-[0.12em] text-[#7C2D12]">
+                    <span className="font-semibold uppercase tracking-[0.12em] text-[#211811]">
                       Manual Setup Key (Base32)
                     </span>
                     <button
                       type="button"
                       onClick={() => void handleCopySecret(mfaSetup.secretBase32)}
-                      className="inline-flex items-center gap-1 text-[#7C2D12] hover:underline cursor-pointer"
+                      className="inline-flex items-center gap-1 text-[#211811] hover:underline cursor-pointer"
                     >
                       {copiedKey ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                       <span>{copiedKey ? 'Copied' : 'Copy Key'}</span>
                     </button>
                   </div>
-                  <p className="font-mono text-sm tracking-[0.16em] text-[#1C1714] bg-white border border-[#DFD6C7] px-3 py-2 break-all select-all">
+                  <p className="font-mono text-sm tracking-[0.16em] text-[#211811] bg-white border border-[#E3D8C8] px-3 py-2 break-all select-all">
                     {mfaSetup.secretBase32}
                   </p>
                   <div>
-                    <p className="font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+                    <p className="font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                       One-Time Recovery Codes (save safely — shown once)
                     </p>
-                    <div className="mt-2 grid grid-cols-2 gap-1.5 font-mono text-[11px] text-[#1C1714]">
+                    <div className="mt-2 grid grid-cols-2 gap-1.5 font-mono text-[11px] text-[#211811]">
                       {mfaSetup.recoveryCodes.map((code) => (
-                        <div key={code} className="border border-[#DFD6C7] bg-white px-2.5 py-1.5">
+                        <div key={code} className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] px-2.5 py-1.5">
                           {code}
                         </div>
                       ))}
@@ -270,14 +266,14 @@ export function AdminAuthGate({
               )}
 
               {errorMsg && (
-                <div className="border-l-2 border-[#991B1B] bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#991B1B]">
+                <div className="border-l-2 border-[#8F3426] bg-[#FBF1EE] px-3.5 py-2.5 text-xs text-[#8F3426]">
                   {errorMsg}
                 </div>
               )}
 
               <form onSubmit={handleVerifyMfa} className="space-y-4">
                 <div className="flex items-center justify-between text-xs">
-                  <label className="font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+                  <label className="font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                     {mfaMode === 'totp' ? '6-Digit Authenticator Code' : 'Recovery Code (XXXX-XXXX)'}
                   </label>
                   <button
@@ -287,7 +283,7 @@ export function AdminAuthGate({
                       setMfaCode('');
                       setErrorMsg(null);
                     }}
-                    className="text-[#7C2D12] underline cursor-pointer"
+                    className="text-[#211811] underline cursor-pointer"
                   >
                     {mfaMode === 'totp' ? 'Use a recovery code' : 'Use 6-digit TOTP'}
                   </button>
@@ -299,38 +295,38 @@ export function AdminAuthGate({
                   value={mfaCode}
                   onChange={(e) => setMfaCode(e.target.value)}
                   placeholder={mfaMode === 'totp' ? '123456' : 'A1B2-C3D4'}
-                  className="w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3.5 py-2.5 font-mono text-base tracking-[0.22em] text-[#1C1714] focus:border-[#7C2D12] focus:bg-white focus:outline-none"
+                  className="w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3.5 py-2.5 font-mono text-base tracking-[0.22em] text-[#211811] focus:border-[#211811] focus:bg-white focus:outline-none"
                 />
 
                 <Button type="submit" variant="primary" size="md" className="w-full" disabled={busy}>
                   <ShieldCheck className="h-4 w-4" />
-                  <span>{busy ? 'Verifying...' : 'Unlock CHINTAMANI Console'}</span>
+                  <span>{busy ? 'Verifying...' : 'Unlock console'}</span>
                 </Button>
               </form>
             </>
           ) : status?.bootstrapAvailable ? (
             <>
-              <div className="space-y-1.5 border-b border-[#E6DDD0] pb-4">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
+              <div className="space-y-1.5 border-b border-[#EAE0D3] pb-4">
+                <p className="text-[12.5px] font-normal text-[#8B5E2A]">
                   One-Time First-Run Setup
                 </p>
-                <h1 className="font-display text-3xl font-semibold text-[#1C1714]">
-                  Claim CHINTAMANI Owner Admin
+                <h1 className="font-display text-[30px] font-normal leading-[1.1] tracking-[-0.02em] text-[#211811]">
+                  Set up owner account
                 </h1>
-                <p className="text-xs leading-relaxed text-[#5A4F47]">
+                <p className="text-xs leading-relaxed text-[#6E5F4E]">
                   No owner account has been claimed yet. Set your private owner email and a strong password (12+ characters). Once claimed, this setup route locks permanently and requires Authenticator MFA on every sign-in.
                 </p>
               </div>
 
               {errorMsg && (
-                <div className="border-l-2 border-[#991B1B] bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#991B1B]">
+                <div className="border-l-2 border-[#8F3426] bg-[#FBF1EE] px-3.5 py-2.5 text-xs text-[#8F3426]">
                   {errorMsg}
                 </div>
               )}
 
               <form onSubmit={handleBootstrap} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+                  <label className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                     Owner Name
                   </label>
                   <input
@@ -339,11 +335,11 @@ export function AdminAuthGate({
                     minLength={2}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="mt-1.5 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2.5 text-sm focus:border-[#7C2D12] focus:bg-white focus:outline-none"
+                    className="mt-1.5 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2.5 text-sm focus:border-[#211811] focus:bg-white focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+                  <label className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                     Private Owner Email
                   </label>
                   <input
@@ -352,11 +348,11 @@ export function AdminAuthGate({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="owner@chintamani.in"
-                    className="mt-1.5 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2.5 text-sm focus:border-[#7C2D12] focus:bg-white focus:outline-none"
+                    className="mt-1.5 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2.5 text-sm focus:border-[#211811] focus:bg-white focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+                  <label className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                     Owner Password (min. 12 characters)
                   </label>
                   <input
@@ -366,7 +362,7 @@ export function AdminAuthGate({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Minimum 12 characters"
-                    className="mt-1.5 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2.5 text-sm focus:border-[#7C2D12] focus:bg-white focus:outline-none"
+                    className="mt-1.5 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2.5 text-sm focus:border-[#211811] focus:bg-white focus:outline-none"
                   />
                 </div>
 
@@ -378,15 +374,15 @@ export function AdminAuthGate({
             </>
           ) : (
             <>
-              <div className="space-y-1.5 border-b border-[#E6DDD0] pb-4">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
-                  Single-Owner RBAC &middot; MFA Protected
+              <div className="space-y-1.5 border-b border-[rgba(33,24,17,0.08)] pb-4">
+                <p className="text-[12px] font-medium text-[#8B5E2A]">
+                  Protected by two-factor authentication
                 </p>
-                <h1 className="font-display text-3xl font-semibold text-[#1C1714]">
-                  Owner Admin Sign In
+                <h1 className="font-display text-[30px] font-normal text-[#211811]">
+                  Owner sign in
                 </h1>
-                <p className="text-xs text-[#5A4F47]">
-                  Sign in with your private CHINTAMANI owner credentials. Customer accounts cannot access the Admin Console.
+                <p className="text-[13.5px] leading-relaxed text-[#5C4C3D]">
+                  Sign in with your Chintamani owner email and password. Customer accounts cannot access the admin console.
                 </p>
               </div>
 
@@ -397,14 +393,14 @@ export function AdminAuthGate({
               )}
 
               {errorMsg && (
-                <div className="border-l-2 border-[#991B1B] bg-[#FEF2F2] px-3.5 py-2.5 text-xs text-[#991B1B]">
+                <div className="border-l-2 border-[#8F3426] bg-[#FBF1EE] px-3.5 py-2.5 text-xs text-[#8F3426]">
                   {errorMsg}
                 </div>
               )}
 
               <form onSubmit={handleOwnerLogin} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+                  <label className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                     Owner Email
                   </label>
                   <input
@@ -413,11 +409,11 @@ export function AdminAuthGate({
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="owner@chintamani.in"
-                    className="mt-1.5 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2.5 text-sm focus:border-[#7C2D12] focus:bg-white focus:outline-none"
+                    className="mt-1.5 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2.5 text-sm focus:border-[#211811] focus:bg-white focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+                  <label className="block text-xs font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                     Owner Password
                   </label>
                   <input
@@ -426,7 +422,7 @@ export function AdminAuthGate({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••••••"
-                    className="mt-1.5 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2.5 text-sm focus:border-[#7C2D12] focus:bg-white focus:outline-none"
+                    className="mt-1.5 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2.5 text-sm focus:border-[#211811] focus:bg-white focus:outline-none"
                   />
                 </div>
 

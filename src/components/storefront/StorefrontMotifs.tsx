@@ -16,8 +16,8 @@ export function formatWeightGrams(grams: number): string {
 export function ChintamaniWordmark({ dark = false }: { dark?: boolean }) {
   return (
     <span
-      className={`font-display text-[24px] font-semibold leading-none tracking-[-0.02em] whitespace-nowrap shrink-0 ${
-        dark ? 'text-[var(--plaster)]' : 'text-[var(--ink)]'
+      className={`font-display text-[22px] font-medium leading-none tracking-[-0.015em] whitespace-nowrap shrink-0 ${
+        dark ? 'text-[#F6EEE2]' : 'text-[#211811]'
       }`}
     >
       Chintamani
@@ -163,9 +163,9 @@ export function StorefrontProductCard({
   const isBackorder = activeVariant.stockState === 'backorderable';
 
   return (
-    <article className="ts-card ts-card--linked flex flex-col justify-between">
-      <div>
-        <div className="relative aspect-[4/3] w-full bg-[var(--paper-1)] overflow-hidden border-b border-[var(--line)]">
+    <article className="group flex flex-col justify-between gap-4">
+      <div className="space-y-4">
+        <div className="relative aspect-[4/3] w-full rounded-[14px] bg-[#F2E6D3] overflow-hidden shadow-[var(--shadow-soft)] transition-shadow duration-300 group-hover:shadow-[var(--shadow-float)]">
           <button
             type="button"
             onClick={onOpen}
@@ -176,7 +176,7 @@ export function StorefrontProductCard({
               src={product.image}
               alt={product.imageAlt}
               fallbackTitle={product.title}
-              className="h-full w-full object-cover"
+              className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035]"
             />
           </button>
 
@@ -189,9 +189,9 @@ export function StorefrontProductCard({
                   onQuickView();
                 }}
                 aria-label={`Quick view ${product.title}`}
-                className="h-9 w-9 inline-flex items-center justify-center bg-[var(--plaster)] border border-[var(--line)] text-[var(--black)] hover:border-[var(--black)] transition-colors cursor-pointer"
+                className="lb-plate__action-pill h-9 w-9 rounded-full inline-flex items-center justify-center cursor-pointer"
               >
-                <Eye className="h-4 w-4" strokeWidth={1.35} />
+                <Eye className="h-3.5 w-3.5" strokeWidth={1.5} />
               </button>
             )}
             <button
@@ -206,53 +206,49 @@ export function StorefrontProductCard({
                   : `Save ${product.title} to wishlist`
               }
               aria-pressed={isWishlisted}
-              className="h-9 w-9 inline-flex items-center justify-center bg-[var(--plaster)] border border-[var(--line)] text-[var(--black)] hover:border-[var(--black)] transition-colors cursor-pointer"
+              className="lb-plate__action-pill h-9 w-9 rounded-full inline-flex items-center justify-center cursor-pointer"
             >
               <Heart
-                strokeWidth={1.35}
-                className={`h-4 w-4 ${
-                  isWishlisted
-                    ? 'fill-[var(--gold-antique)] text-[var(--gold-antique)]'
-                    : 'text-current'
+                strokeWidth={1.5}
+                className={`h-3.5 w-3.5 ${
+                  isWishlisted ? 'fill-[#8B5E2A] text-[#8B5E2A]' : 'text-current'
                 }`}
               />
             </button>
           </div>
+
+          {isBackorder && (
+            <span className="absolute left-3 bottom-3 rounded-full bg-[#211811]/80 px-3 py-1 text-[11px] font-medium text-[#F6EEE2] backdrop-blur-sm">
+              Next batch open
+            </span>
+          )}
         </div>
 
-        <div className="p-5 space-y-3">
-          <div className="flex items-center justify-between gap-2 ed-furniture text-[var(--muted)]">
+        <div className="space-y-2 px-0.5">
+          <div className="flex items-center justify-between gap-2 text-[12.5px] text-[#766756]">
             <span className="truncate">{product.categoryName}</span>
-            <span
-              className={`shrink-0 ${
-                isBackorder
-                  ? 'text-[var(--gold-antique)]'
-                  : isOut
-                    ? 'text-[#9E3A33]'
-                    : 'text-[var(--navy)]'
-              }`}
-            >
-              {isBackorder ? 'BACKORDER' : isOut ? 'SOLD OUT' : 'IN STOCK'}
+            <span className="font-mono text-[11.5px] tabular-nums shrink-0">
+              {formatWeightGrams(activeVariant.weightGrams)}
             </span>
           </div>
 
-          <h3 className="font-display text-[22px] font-semibold leading-[1.2] tracking-[-0.015em] text-[var(--ink)]">
+          <h3 className="font-display text-[21px] font-medium leading-[1.2] tracking-[-0.01em] text-[#2A2118]">
             <button
               type="button"
               onClick={onOpen}
-              className="text-left hover:text-[var(--gold-antique)] transition-colors cursor-pointer"
+              className="text-left hover:text-[#8B5E2A] transition-colors cursor-pointer"
             >
               {product.title}
             </button>
           </h3>
 
-          <p className="font-sans text-[14px] leading-[1.55] text-[var(--ink-soft)] line-clamp-2">
+          <p className="font-sans text-[13.5px] leading-[1.55] text-[#5C4C3D] line-clamp-2">
             {product.subtitle.replace(/\.$/, '')}
           </p>
 
           {product.variants.length > 1 && (
             <div
-              className="pt-1 flex flex-wrap items-center gap-2"
+              className="pt-1 flex flex-wrap items-center gap-1.5"
               role="group"
               aria-label={`Select size for ${product.title}`}
             >
@@ -265,10 +261,10 @@ export function StorefrontProductCard({
                     type="button"
                     onClick={() => setSelectedIdx(idx)}
                     aria-pressed={active}
-                    className={`h-8 px-3 ed-furniture border transition-colors cursor-pointer ${
+                    className={`h-7 px-3 rounded-full text-[11.5px] font-medium border transition-colors cursor-pointer ${
                       active
-                        ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--plaster)]'
-                        : 'border-[var(--line)] bg-transparent text-[var(--ink-soft)] hover:border-[var(--ink)] hover:text-[var(--ink)]'
+                        ? 'border-[#211811] bg-[#211811] text-[#F6EEE2]'
+                        : 'border-[rgba(33,24,17,0.16)] bg-transparent text-[#524334] hover:border-[#211811] hover:text-[#211811]'
                     }`}
                   >
                     {shortLabel}
@@ -280,14 +276,12 @@ export function StorefrontProductCard({
         </div>
       </div>
 
-      <div className="px-5 pb-5 pt-4 border-t border-[var(--line)] flex items-center justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <p className="font-mono tabular-nums text-[16px] font-medium leading-none text-[var(--gold-antique)]">
+      <div className="pt-3 border-t border-[rgba(33,24,17,0.09)] flex items-center justify-between gap-3 px-0.5">
+        <div className="min-w-0 flex items-baseline gap-2">
+          <p className="font-mono tabular-nums text-[16px] font-medium leading-none text-[#2A2118]">
             {formatInrMinor(activeVariant.mrpMinor)}
           </p>
-          <FoundryHallmark className="truncate font-mono">
-            {formatWeightGrams(activeVariant.weightGrams)} · INCL. GST
-          </FoundryHallmark>
+          <span className="text-[11.5px] text-[#766756]">incl. GST</span>
         </div>
 
         <button
@@ -296,7 +290,7 @@ export function StorefrontProductCard({
           onClick={() => onQuickAdd(activeVariant)}
           className="btn btn--primary btn--sm"
         >
-          <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
+          <Plus className="h-3.5 w-3.5" strokeWidth={1.6} />
           <span>{isBackorder ? 'Reserve' : 'Add'}</span>
         </button>
       </div>

@@ -8,6 +8,13 @@ import brassDiyaImg from '../assets/images/object_sandhya_brass_diya_17963602539
 import pujaThaliImg from '../assets/images/object_puja_thali_ensemble_1796360254493.jpg';
 import hinduAmuletImg from '../assets/images/object_copper_yantra_amulet_1796360254045.jpg';
 import atelierCraftImg from '../assets/images/editorial_atelier_craft_1796360256733.jpg';
+import auPlate01MetalImg from '../assets/images/au_plate_01_metal.jpg';
+import auPlate02PourImg from '../assets/images/au_plate_02_pour.jpg';
+import auPlate03CastImg from '../assets/images/au_plate_03_cast.jpg';
+import auPlate04WeighImg from '../assets/images/au_plate_04_weigh.jpg';
+import auPlate05SanctumImg from '../assets/images/au_plate_05_sanctum.jpg';
+import { EXPANDED_CATALOG_SEEDS, type ExpandedSeedProduct } from './expanded-catalog-items.ts';
+import { resolveCatalogImage } from '../lib/catalog-client.ts';
 
 export type CategoryStatus = 'active' | 'draft';
 export type StockState = 'in_stock' | 'backorderable' | 'out_of_stock';
@@ -63,6 +70,11 @@ export const EDITORIAL_STRIP_REVEAL_IMAGE = editorialStripRevealImg;
 export const EDITORIAL_NOTES_STILL_IMAGE = editorialNotesStillImg;
 export const SANDHYA_CHAPTER_IMAGE = pujaThaliImg;
 export const ATELIER_CRAFT_IMAGE = atelierCraftImg;
+export const AU_PLATE_01_METAL = auPlate01MetalImg;
+export const AU_PLATE_02_POUR = auPlate02PourImg;
+export const AU_PLATE_03_CAST = auPlate03CastImg;
+export const AU_PLATE_04_WEIGH = auPlate04WeighImg;
+export const AU_PLATE_05_SANCTUM = auPlate05SanctumImg;
 
 export const SEED_CATEGORIES: SeedCategory[] = [
   {
@@ -299,13 +311,101 @@ export const SEED_PRODUCTS: SeedProduct[] = [
   },
 ];
 
+const CATEGORY_META_BY_ID: Record<
+  ExpandedSeedProduct['categoryId'],
+  { slug: string; name: string }
+> = {
+  'cat-rudraksha': { slug: 'rudraksha-mala', name: 'Rudraksha Mala' },
+  'cat-brass-diya': { slug: 'brass-diya', name: 'Brass Diya' },
+  'cat-puja-thali': { slug: 'puja-thali-set', name: 'Puja Thali Set' },
+  'cat-hindu-amulet': { slug: 'hindu-amulets', name: 'Hindu Amulets' },
+};
+
+const CORE_SLUG_ALIASES: Record<string, string> = {
+  'panchmukhi-rudraksha-japa-mala': 'hand-knotted-panchmukhi-rudraksha-mala',
+  'hand-cast-sandhya-brass-diya': 'cast-solid-brass-sandhya-diya',
+  'complete-brass-puja-thali-set': 'hammered-brass-puja-thali-set',
+  'engraved-copper-yantra-amulet': 'engraved-copper-brass-sacred-pendant',
+};
+
+function mapExpandedSeedToPreview(item: ExpandedSeedProduct): SeedProduct {
+  const cat = CATEGORY_META_BY_ID[item.categoryId];
+  const lowestMrp = item.variants.reduce(
+    (min, v) => (v.mrpMinor < min ? v.mrpMinor : min),
+    item.variants[0]?.mrpMinor ?? 0,
+  );
+  const budgetBand =
+    lowestMrp < 150000
+      ? 'Under ₹1,500'
+      : lowestMrp <= 250000
+        ? '₹1,500 – ₹2,500'
+        : 'Above ₹2,500';
+  const hasBackorder = item.variants.some((v) => v.stockState === 'backorder');
+  return {
+    id: item.id,
+    slug: item.slug,
+    categorySlug: cat.slug,
+    categoryName: cat.name,
+    title: item.title,
+    subtitle: item.subtitle,
+    image: resolveCatalogImage(item.imageKey, item.imageUrl),
+    imageAlt: item.imageAlt,
+    status: item.status === 'active' ? 'active' : 'draft',
+    isConceptualPlaceholder: true,
+    occasionTags: item.occasionTags,
+    budgetBand,
+    materialSummary: item.materialSummary,
+    dispatchNote: hasBackorder
+      ? 'Prepaid backorder window open — next artisan batch ships Mon–Sat from Mumbai.'
+      : 'Dispatches within 2 working days (Mon–Sat, 2:00 PM IST cutoff)',
+    whatsInTheBox: item.whatsInBox,
+    packagingAndCare: [item.packagingNotes, item.careInstructions, item.truthfulnessNotice].filter(
+      (line) => Boolean(line) && !/conceptual placeholder/i.test(line),
+    ),
+    legalMetrology: {
+      netQuantity: `${Math.max(1, item.whatsInBox.length)} unit(s)`,
+      countryOfOrigin: item.countryOfOrigin,
+      packerNote: item.packerDetails,
+    },
+    variants: item.variants.map((v) => {
+      const labelWeightMatch = v.label.match(/(\d+(?:,\d+)?)\s*g\b/i);
+      const variantWeightGrams = labelWeightMatch
+        ? Number(labelWeightMatch[1].replace(/,/g, ''))
+        : item.weightGrams;
+      return {
+        id: v.id,
+        sku: v.sku,
+        label: v.label,
+        mrpMinor: v.mrpMinor,
+        stockState:
+          v.stockState === 'backorder'
+            ? 'backorderable'
+            : v.stockState === 'out_of_stock'
+              ? 'out_of_stock'
+              : 'in_stock',
+        availableQty: v.availableQty,
+        weightGrams: Number.isFinite(variantWeightGrams) ? variantWeightGrams : item.weightGrams,
+        dimensionsMm: item.dimensionsSummary,
+      };
+    }),
+  };
+}
+
+export const ALL_PREVIEW_PRODUCTS: SeedProduct[] = (() => {
+  const expanded = EXPANDED_CATALOG_SEEDS.map(mapExpandedSeedToPreview);
+  const heroIdx = expanded.findIndex((p) => p.slug === 'royal-brass-elephant-diya');
+  const heroFirst = heroIdx >= 0 ? [expanded[heroIdx]] : [];
+  const restExpanded = heroIdx >= 0 ? expanded.filter((_, i) => i !== heroIdx) : expanded;
+  return [...heroFirst, ...SEED_PRODUCTS, ...restExpanded];
+})();
+
 export function getPublicCategories(): SeedCategory[] {
   return SEED_CATEGORIES.filter((cat) => cat.status === 'active');
 }
 
 export function getPublicProducts(categorySlug?: string): SeedProduct[] {
   const activeCategorySlugs = new Set(getPublicCategories().map((c) => c.slug));
-  return SEED_PRODUCTS.filter(
+  return ALL_PREVIEW_PRODUCTS.filter(
     (product) =>
       product.status === 'active' &&
       activeCategorySlugs.has(product.categorySlug) &&
@@ -314,5 +414,15 @@ export function getPublicProducts(categorySlug?: string): SeedProduct[] {
 }
 
 export function findPublicProductBySlug(slug: string): SeedProduct | undefined {
-  return getPublicProducts().find((p) => p.slug === slug);
+  const normalized = slug.trim().toLowerCase();
+  const aliased = CORE_SLUG_ALIASES[normalized] ?? normalized;
+  return getPublicProducts().find(
+    (p) => p.slug.toLowerCase() === normalized || p.slug.toLowerCase() === aliased,
+  );
+}
+
+export function matchesCollectionProductSlug(productSlug: string, targetSlug: string): boolean {
+  const pLow = productSlug.toLowerCase();
+  const tLow = targetSlug.toLowerCase();
+  return pLow === tLow || (CORE_SLUG_ALIASES[tLow] ?? '') === pLow;
 }

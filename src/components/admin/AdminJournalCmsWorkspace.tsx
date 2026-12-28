@@ -228,17 +228,17 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#DFD6C7] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#E3D8C8] pb-5">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
-            Editorial CMS
+          <p className="text-[12.5px] font-normal text-[#8B5E2A]">
+            Editorial
           </p>
-          <h1 className="mt-1.5 font-display text-3xl font-semibold text-[#1C1714]">
-            Journal CMS &amp; Revision History
+          <h1 className="mt-1.5 font-display text-[32px] font-normal leading-[1.1] tracking-[-0.02em] text-[#211811]">
+            Journal
           </h1>
         </div>
         <div className="flex items-center gap-2.5">
-          <StatusIndicator tone="nominal" label="Sanitized JSON · Zero Raw HTML" />
+          <StatusIndicator tone="nominal" label="Safe block editor" />
           <Button variant="primary" size="sm" onClick={startNewDraft}>
             <Plus className="h-3.5 w-3.5" />
             <span>New Article</span>
@@ -251,71 +251,71 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
       </div>
 
       {/* 4-Column Stat Grid */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 border border-[#DFD6C7] bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#DFD6C7]">
+      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] divide-y sm:divide-y-0 sm:divide-x divide-[#DFD6C7]">
         <div className="p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
             Total Editions
           </p>
-          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#1C1714]">
+          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#211811]">
             {summary.total}
           </p>
-          <p className="mt-1 text-xs text-[#5A4F47]">Structured JSON documents</p>
+          <p className="mt-1 text-xs text-[#6E5F4E]">All essays &amp; drafts</p>
         </div>
         <div className="p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
             Published
           </p>
-          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#2D5A3D]">
+          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#2D523A]">
             {summary.published}
           </p>
-          <p className="mt-1 text-xs text-[#5A4F47]">Live on /journal &amp; sitemap.xml</p>
+          <p className="mt-1 text-xs text-[#6E5F4E]">Live on /journal &amp; sitemap.xml</p>
         </div>
         <div className="p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
             Scheduled
           </p>
           <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#B45309]">
             {summary.scheduled}
           </p>
-          <p className="mt-1 text-xs text-[#5A4F47]">Auto-publishes on IST timestamp</p>
+          <p className="mt-1 text-xs text-[#6E5F4E]">Auto-publishes on IST timestamp</p>
         </div>
         <div className="p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
             Hidden Drafts
           </p>
-          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#5A4F47]">
+          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#6E5F4E]">
             {summary.drafts}
           </p>
-          <p className="mt-1 text-xs text-[#5A4F47]">Excluded from storefront &amp; SEO</p>
+          <p className="mt-1 text-xs text-[#6E5F4E]">Excluded from storefront &amp; SEO</p>
         </div>
       </section>
 
       {errorMsg && (
-        <div className="border-l-2 border-[#991B1B] bg-[#FEF2F2] px-4 py-3 text-sm text-[#991B1B]">
+        <div className="border-l-2 border-[#8F3426] bg-[#FBF1EE] px-4 py-3 text-sm text-[#8F3426]">
           {errorMsg}
         </div>
       )}
       {noticeMsg && (
-        <div className="border-l-2 border-[#2D5A3D] bg-[#F2F7F4] px-4 py-3 text-sm text-[#2D5A3D]">
+        <div className="border-l-2 border-[#2D5A3D] bg-[#EEF4EF] px-4 py-3 text-sm text-[#2D523A]">
           {noticeMsg}
         </div>
       )}
 
       {loading ? (
-        <div className="border border-[#DFD6C7] bg-white p-8 text-sm text-[#5A4F47]">
+        <div className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] p-8 text-sm text-[#6E5F4E]">
           Loading journal articles...
         </div>
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
           {/* Left Queue */}
-          <div className="xl:col-span-4 border border-[#DFD6C7] bg-white overflow-hidden">
-            <div className="border-b border-[#E6DDD0] bg-[#FAF7F2] px-4 py-3 flex items-center gap-2">
-              <BookOpen className="h-3.5 w-3.5 text-[#9A6B2F]" />
-              <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+          <div className="xl:col-span-4 rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] overflow-hidden">
+            <div className="border-b border-[#EAE0D3] bg-[#FAF4EC] px-4 py-3 flex items-center gap-2">
+              <BookOpen className="h-3.5 w-3.5 text-[#8B5E2A]" />
+              <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
                 Editorial Articles ({articles.length})
               </h2>
             </div>
-            <ul className="divide-y divide-[#E6DDD0]">
+            <ul className="divide-y divide-[#EAE0D3]">
               {articles.map((art) => {
                 const isSelected = !creatingNew && activeArticle?.id === art.id;
                 return (
@@ -331,12 +331,12 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
                       }}
                       className={`w-full px-4 py-3.5 text-left transition-colors cursor-pointer space-y-1.5 ${
                         isSelected
-                          ? 'bg-[#F9F0EC] border-l-2 border-[#7C2D12]'
-                          : 'bg-white hover:bg-[#FAF7F2]'
+                          ? 'bg-[#F9F0EC] border-l-2 border-[#211811]'
+                          : 'bg-white hover:bg-[#FAF4EC]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-mono text-[11px] text-[#9A6B2F]">
+                        <span className="font-mono text-[11px] text-[#8B5E2A]">
                           Rev #{art.currentRevisionNumber}
                         </span>
                         <StatusIndicator
@@ -344,7 +344,7 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
                           label={art.status}
                         />
                       </div>
-                      <p className="text-sm font-medium text-[#1C1714] line-clamp-2">{art.title}</p>
+                      <p className="text-sm font-medium text-[#211811] line-clamp-2">{art.title}</p>
                       <p className="font-mono text-[11px] text-[#786B60] truncate">
                         /journal/{art.slug}
                       </p>
@@ -359,16 +359,16 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
           <div className="xl:col-span-8 space-y-6">
             <form
               onSubmit={handleSave}
-              className="border border-[#DFD6C7] bg-white p-6 space-y-5"
+              className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] p-6 space-y-5"
             >
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6DDD0] pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#EAE0D3] pb-4">
                 <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#9A6B2F]">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#8B5E2A]">
                     {creatingNew
                       ? 'New Editorial Draft'
                       : `Editing Revision #${activeArticle?.currentRevisionNumber ?? 1}`}
                   </p>
-                  <h2 className="mt-0.5 font-display text-2xl font-semibold text-[#1C1714]">
+                  <h2 className="mt-0.5 font-display text-2xl font-semibold text-[#211811]">
                     {creatingNew ? 'Create Journal Article' : activeArticle?.title}
                   </h2>
                 </div>
@@ -379,8 +379,8 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
                     onClick={() => setPreviewMode(false)}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border cursor-pointer ${
                       !previewMode
-                        ? 'border-[#7C2D12] bg-[#F9F0EC] text-[#7C2D12]'
-                        : 'border-[#DFD6C7] bg-white text-[#5A4F47]'
+                        ? 'border-[#211811] bg-[#F9F0EC] text-[#211811]'
+                        : 'border-[#E3D8C8] bg-white text-[#6E5F4E]'
                     }`}
                   >
                     <PenSquare className="h-3.5 w-3.5" />
@@ -391,8 +391,8 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
                     onClick={() => setPreviewMode(true)}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border cursor-pointer ${
                       previewMode
-                        ? 'border-[#7C2D12] bg-[#F9F0EC] text-[#7C2D12]'
-                        : 'border-[#DFD6C7] bg-white text-[#5A4F47]'
+                        ? 'border-[#211811] bg-[#F9F0EC] text-[#211811]'
+                        : 'border-[#E3D8C8] bg-white text-[#6E5F4E]'
                     }`}
                   >
                     <Eye className="h-3.5 w-3.5" />
@@ -402,15 +402,15 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
               </div>
 
               {previewMode ? (
-                <div className="border border-[#E6DDD0] bg-[#FAF7F2] p-6 space-y-4">
-                  <div className="border-b border-[#DFD6C7] pb-3">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#9A6B2F]">
+                <div className="border border-[#EAE0D3] bg-[#FAF4EC] p-6 space-y-4">
+                  <div className="border-b border-[#E3D8C8] pb-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#8B5E2A]">
                       {formatCmsCategoryLabel(category)}
                     </p>
-                    <h3 className="mt-1 font-display text-3xl font-semibold text-[#1C1714]">
+                    <h3 className="mt-1 font-display text-[32px] font-normal leading-[1.1] tracking-[-0.02em] text-[#211811]">
                       {title || 'Untitled Article'}
                     </h3>
-                    {subtitle && <p className="mt-1 text-sm text-[#5A4F47]">{subtitle}</p>}
+                    {subtitle && <p className="mt-1 text-sm text-[#6E5F4E]">{subtitle}</p>}
                   </div>
                   <CmsDocumentRenderer doc={previewDoc} />
                 </div>
@@ -420,7 +420,7 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
                     <div>
                       <label
                         htmlFor="cms-article-title"
-                        className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]"
+                        className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]"
                       >
                         Title
                       </label>
@@ -431,14 +431,14 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
                         minLength={4}
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
-                        className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-sm text-[#1C1714] focus:border-[#7C2D12] focus:bg-white focus:outline-none"
+                        className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-sm text-[#211811] focus:border-[#211811] focus:bg-white focus:outline-none"
                       />
                     </div>
 
                     <div>
                       <label
                         htmlFor="cms-article-slug"
-                        className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]"
+                        className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]"
                       >
                         Canonical Slug
                       </label>
@@ -450,7 +450,7 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
                         value={slug}
                         onChange={(e) => setSlug(e.target.value)}
                         placeholder="e.g. evening-sandhya-aarti-guide"
-                        className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 font-mono text-xs text-[#1C1714] disabled:opacity-60 focus:border-[#7C2D12] focus:bg-white focus:outline-none"
+                        className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 font-mono text-xs text-[#211811] disabled:opacity-60 focus:border-[#211811] focus:bg-white focus:outline-none"
                       />
                     </div>
                   </div>
@@ -459,7 +459,7 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
                     <div>
                       <label
                         htmlFor="cms-article-category"
-                        className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]"
+                        className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]"
                       >
                         Category
                       </label>
@@ -467,7 +467,7 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
                         id="cms-article-category"
                         value={category}
                         onChange={(e) => setCategory(e.target.value as CmsArticleCategory)}
-                        className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-xs text-[#1C1714]"
+                        className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-xs text-[#211811]"
                       >
                         {CMS_ARTICLE_CATEGORIES.map((cat) => (
                           <option key={cat} value={cat}>
@@ -480,7 +480,7 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
                     <div>
                       <label
                         htmlFor="cms-article-status"
-                        className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]"
+                        className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]"
                       >
                         Publish Status
                       </label>
@@ -488,7 +488,7 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
                         id="cms-article-status"
                         value={status}
                         onChange={(e) => setStatus(e.target.value as CmsArticleStatus)}
-                        className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-xs text-[#1C1714]"
+                        className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-xs text-[#211811]"
                       >
                         {CMS_ARTICLE_STATUSES.map((st) => (
                           <option key={st} value={st}>
@@ -501,7 +501,7 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
                     <div>
                       <label
                         htmlFor="cms-article-schedule"
-                        className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]"
+                        className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]"
                       >
                         Scheduled Publish (Optional)
                       </label>
@@ -511,7 +511,7 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
                         disabled={status !== 'scheduled'}
                         value={scheduledPublishAt}
                         onChange={(e) => setScheduledPublishAt(e.target.value)}
-                        className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 font-mono text-xs text-[#1C1714] disabled:opacity-50"
+                        className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 font-mono text-xs text-[#211811] disabled:opacity-50"
                       />
                     </div>
                   </div>
@@ -519,7 +519,7 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
                   <div>
                     <label
                       htmlFor="cms-article-excerpt"
-                      className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]"
+                      className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]"
                     >
                       Excerpt (Meta Summary)
                     </label>
@@ -530,7 +530,7 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
                       minLength={10}
                       value={excerpt}
                       onChange={(e) => setExcerpt(e.target.value)}
-                      className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-sm text-[#1C1714] focus:border-[#7C2D12] focus:bg-white focus:outline-none"
+                      className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-sm text-[#211811] focus:border-[#211811] focus:bg-white focus:outline-none"
                     />
                   </div>
 
@@ -538,12 +538,12 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
                     <div className="flex items-center justify-between">
                       <label
                         htmlFor="cms-article-body"
-                        className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]"
+                        className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]"
                       >
                         Structured Content Blocks (## Heading, - Bullet, &gt; Quote)
                       </label>
-                      <span className="font-mono text-[10px] text-[#2D5A3D]">
-                        Stored as Sanitized JSON ({previewDoc.blocks.length} blocks)
+                      <span className="font-mono text-[10px] text-[#2D523A]">
+                        Structured draft ({previewDoc.blocks.length} sections)
                       </span>
                     </div>
                     <textarea
@@ -552,7 +552,7 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
                       rows={9}
                       value={editorialText}
                       onChange={(e) => setEditorialText(e.target.value)}
-                      className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2.5 font-mono text-xs leading-relaxed text-[#1C1714] focus:border-[#7C2D12] focus:bg-white focus:outline-none"
+                      className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2.5 font-mono text-xs leading-relaxed text-[#211811] focus:border-[#211811] focus:bg-white focus:outline-none"
                     />
                   </div>
 
@@ -560,7 +560,7 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
                     <div>
                       <label
                         htmlFor="cms-change-summary"
-                        className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]"
+                        className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]"
                       >
                         Revision Change Summary (Audit Log)
                       </label>
@@ -571,14 +571,14 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
                         minLength={3}
                         value={changeSummary}
                         onChange={(e) => setChangeSummary(e.target.value)}
-                        className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-2 text-xs text-[#1C1714]"
+                        className="mt-1 w-full border border-[#C6B9A6] bg-[#FAF4EC] px-3 py-2 text-xs text-[#211811]"
                       />
                     </div>
                   )}
                 </div>
               )}
 
-              <div className="flex justify-end border-t border-[#E6DDD0] pt-4">
+              <div className="flex justify-end border-t border-[#EAE0D3] pt-4">
                 <Button type="submit" variant="primary" size="sm" disabled={saving}>
                   <Save className="h-3.5 w-3.5" />
                   <span>
@@ -594,14 +594,14 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
 
             {/* Revision History & 1-Click Rollback */}
             {!creatingNew && activeArticle?.revisions && activeArticle.revisions.length > 0 && (
-              <section className="border border-[#DFD6C7] bg-white p-6 space-y-4">
-                <div className="flex items-center gap-2 border-b border-[#E6DDD0] pb-3">
-                  <History className="h-4 w-4 text-[#9A6B2F]" />
-                  <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#1C1714]">
+              <section className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] p-6 space-y-4">
+                <div className="flex items-center gap-2 border-b border-[#EAE0D3] pb-3">
+                  <History className="h-4 w-4 text-[#8B5E2A]" />
+                  <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#211811]">
                     Immutable Revision Snapshots ({activeArticle.revisions.length})
                   </h3>
                 </div>
-                <ul className="divide-y divide-[#E6DDD0]">
+                <ul className="divide-y divide-[#EAE0D3]">
                   {activeArticle.revisions.map((rev) => {
                     const isCurrent = rev.revisionNumber === activeArticle.currentRevisionNumber;
                     return (
@@ -611,7 +611,7 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
                       >
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-2">
-                            <span className="font-mono font-semibold text-[#1C1714]">
+                            <span className="font-mono font-semibold text-[#211811]">
                               Revision #{rev.revisionNumber}
                             </span>
                             {isCurrent && <StatusIndicator tone="nominal" label="Active" />}
@@ -619,7 +619,7 @@ export function AdminJournalCmsWorkspace({ authToken }: AdminJournalCmsWorkspace
                               {rev.createdAt.slice(0, 16).replace('T', ' ')}
                             </span>
                           </div>
-                          <p className="text-[#5A4F47]">{rev.changeSummary}</p>
+                          <p className="text-[#6E5F4E]">{rev.changeSummary}</p>
                         </div>
                         {!isCurrent && (
                           <Button

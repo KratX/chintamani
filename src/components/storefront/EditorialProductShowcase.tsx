@@ -201,15 +201,16 @@ export function EditorialProductShowcase({
           )
             .fromTo(
               '.ed-atelier__title-inner',
-              { yPercent: 105 },
+              { y: 18, opacity: 0 },
               {
-                yPercent: 0,
-                duration: 0.82,
+                y: 0,
+                opacity: 1,
+                duration: 0.72,
                 stagger: 0.08,
-                ease: 'power4.out',
-                clearProps: 'transform',
+                ease: 'power3.out',
+                clearProps: 'transform,opacity',
               },
-              '-=0.36',
+              '-=0.34',
             )
             .fromTo(
               '.ed-atelier__rule',
@@ -229,7 +230,7 @@ export function EditorialProductShowcase({
           playHeaderReveal();
         } else {
           gsap.set('.ed-atelier__eyebrow', { y: 12, opacity: 0 });
-          gsap.set('.ed-atelier__title-inner', { yPercent: 105 });
+          gsap.set('.ed-atelier__title-inner', { y: 18, opacity: 0 });
           gsap.set('.ed-atelier__rule', { scaleX: 0 });
 
           ScrollTrigger.create({
@@ -243,22 +244,7 @@ export function EditorialProductShowcase({
           });
         }
 
-        // Gentle scrubbed vertical depth parallax on the sticky stage media frame
-        gsap.fromTo(
-          '.ed-atelier__stage-parallax',
-          { yPercent: -3.5 },
-          {
-            yPercent: 3.5,
-            ease: 'none',
-            scrollTrigger: {
-              trigger: '.ed-atelier__grid',
-              start: 'top bottom',
-              end: 'bottom top',
-              scrub: 0.7,
-              invalidateOnRefresh: true,
-            },
-          },
-        );
+        // Calm clean stage (no offset parallax cropping)
       });
 
       const rafId = requestAnimationFrame(() => {
@@ -472,18 +458,18 @@ export function EditorialProductShowcase({
 
                 {/* Quiet Architectural Purchase Bar Directly Below the Photograph */}
                 <div ref={activeCaptionRef} className="ed-atelier__stage-caption">
-                  <div className="flex items-baseline justify-between gap-4">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className="font-mono text-[11px] tabular-nums tracking-[0.14em] text-[var(--gold-antique)]">
+                  <div className="flex items-baseline justify-between gap-4 min-w-0">
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="font-mono text-[11px] tabular-nums tracking-[0.1em] text-[var(--gold-antique)] whitespace-nowrap shrink-0">
                         {String(safeActiveIdx + 1).padStart(2, '0')} /{' '}
                         {String(visibleProducts.length).padStart(2, '0')}
                       </span>
-                      <span className="ed-furniture text-[var(--muted)] truncate">
+                      <span className="ed-furniture text-[var(--muted)] whitespace-nowrap">
                         {activeProduct.categoryName}
                       </span>
                     </div>
 
-                    <span className="font-mono text-[11px] tracking-[0.06em] text-[var(--muted)] shrink-0">
+                    <span className="font-mono text-[11px] tracking-[0.04em] text-[var(--muted)] min-w-0 truncate text-right">
                       {formatWeightGrams(activeVariant.weightGrams)} ·{' '}
                       {activeVariant.dimensionsMm.split('(')[0].trim()}
                     </span>
@@ -537,7 +523,7 @@ export function EditorialProductShowcase({
                         type="button"
                         onClick={() => onQuickView(activeProduct)}
                         aria-label={`Quick view ${activeProduct.title}`}
-                        className="h-10 w-10 inline-flex items-center justify-center border border-[var(--line-strong)] bg-[var(--plaster)] text-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--plaster)] transition-colors cursor-pointer"
+                        className="h-10 w-10 rounded-full inline-flex items-center justify-center border border-[var(--line-strong)] bg-white text-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--paper-1)] transition-colors cursor-pointer"
                       >
                         <Eye className="h-4 w-4" strokeWidth={1.35} />
                       </button>
@@ -551,7 +537,7 @@ export function EditorialProductShowcase({
                             : `Save ${activeProduct.title} to wishlist`
                         }
                         aria-pressed={isActiveWishlisted}
-                        className="h-10 w-10 inline-flex items-center justify-center border border-[var(--line-strong)] bg-[var(--plaster)] text-[var(--ink)] hover:border-[var(--gold-antique)] transition-colors cursor-pointer"
+                        className="h-10 w-10 rounded-full inline-flex items-center justify-center border border-[var(--line-strong)] bg-white text-[var(--ink)] hover:border-[var(--gold-antique)] transition-colors cursor-pointer"
                       >
                         <Heart
                           strokeWidth={1.35}
@@ -668,9 +654,9 @@ export function EditorialProductShowcase({
                         type="button"
                         onClick={() => onNavigate(`/product/${product.slug}`)}
                         aria-label={`Open ${product.title} product page`}
-                        className={`h-8 w-8 inline-flex items-center justify-center border transition-all cursor-pointer ${
+                        className={`h-8 w-8 rounded-full inline-flex items-center justify-center border transition-all cursor-pointer ${
                           isActive
-                            ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--plaster)]'
+                            ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--paper-1)]'
                             : 'border-[var(--line)] bg-transparent text-[var(--muted)] hover:border-[var(--ink)] hover:text-[var(--ink)]'
                         }`}
                       >

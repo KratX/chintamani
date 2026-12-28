@@ -96,40 +96,40 @@ export function AdminShell({
   };
 
   const renderSidebarContent = () => (
-    <div className="flex h-full flex-col bg-white border-r border-[#DFD6C7]">
-      <div className="flex h-16 items-center justify-between border-b border-[#DFD6C7] px-5">
+    <div className="flex h-full flex-col bg-[#FFFDF9] border-r border-[rgba(33,24,17,0.1)]">
+      <div className="flex h-16 items-center justify-between border-b border-[rgba(33,24,17,0.08)] px-5">
         <button
           type="button"
           onClick={() => handleSelectModule('overview')}
           className="text-left cursor-pointer"
         >
-          <span className="block font-display text-xl font-semibold tracking-[0.14em] text-[#7C2D12]">
-            CHINTAMANI
+          <span className="block font-display text-[21px] font-medium leading-none tracking-[-0.015em] text-[#211811]">
+            Chintamani
           </span>
-          <span className="block text-[10px] font-semibold uppercase tracking-[0.18em] text-[#5A4F47]">
-            {isDemoViewer ? 'Read-Only Preview' : 'Owner Console'}
+          <span className="mt-1 block text-[11.5px] font-normal text-[#766756]">
+            {isDemoViewer ? 'Read-only preview' : 'Owner console'}
           </span>
         </button>
         <button
           type="button"
           aria-label="Close navigation"
           onClick={() => setMobileNavOpen(false)}
-          className="lg:hidden p-1 text-[#5A4F47] hover:text-[#1C1714] cursor-pointer"
+          className="lg:hidden h-8 w-8 rounded-full inline-flex items-center justify-center text-[#524334] hover:bg-[#F2E6D3] hover:text-[#211811] cursor-pointer"
         >
-          <X className="h-5 w-5" />
+          <X className="h-4 w-4" />
         </button>
       </div>
 
-      <div className="border-b border-[#E6DDD0] p-3">
+      <div className="px-3.5 py-3 border-b border-[rgba(33,24,17,0.07)]">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-[#786B60]" />
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[#766756]" />
           <input
             type="search"
             value={sidebarQuery}
             onChange={(e) => setSidebarQuery(e.target.value)}
-            placeholder="Search console..."
+            placeholder="Find a section..."
             aria-label="Filter admin modules"
-            className="w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] py-1.5 pl-8 pr-3 text-xs text-[#1C1714] placeholder:text-[#786B60] focus:border-[#9A6B2F] focus:bg-white focus:outline-none"
+            className="w-full h-9 rounded-full border border-transparent bg-[#F2E6D3]/70 pl-8 pr-3 text-[13px] text-[#211811] placeholder:text-[#766756] focus:border-[rgba(33,24,17,0.22)] focus:bg-[#FAF4EC] focus:outline-none transition-colors"
           />
         </div>
       </div>
@@ -141,7 +141,7 @@ export function AdminShell({
 
           return (
             <div key={group}>
-              <p className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#9A6B2F]">
+              <p className="px-3 pb-1.5 text-[11.5px] font-medium text-[#8B5E2A]">
                 {group}
               </p>
               <ul className="space-y-0.5">
@@ -153,10 +153,10 @@ export function AdminShell({
                         type="button"
                         onClick={() => handleSelectModule(mod.slug)}
                         aria-current={isActive ? 'page' : undefined}
-                        className={`w-full flex items-center justify-between px-2.5 py-2 text-left text-[13px] rounded-[2px] transition-colors cursor-pointer ${
+                        className={`w-full flex items-center justify-between px-3 py-2 text-left text-[13.5px] rounded-[10px] transition-colors cursor-pointer ${
                           isActive
-                            ? 'bg-[#F9F0EC] text-[#7C2D12] font-semibold border-l-2 border-[#7C2D12]'
-                            : 'text-[#3E352F] hover:bg-[#FAF7F2] hover:text-[#1C1714]'
+                            ? 'bg-[#F2E6D3] text-[#211811] font-medium'
+                            : 'text-[#524334] hover:bg-[#FAF4EC] hover:text-[#211811]'
                         }`}
                       >
                         <span className="truncate">{mod.label}</span>
@@ -170,86 +170,84 @@ export function AdminShell({
         })}
 
         {filteredModules.length === 0 && (
-          <p className="px-2.5 text-xs text-[#5A4F47]">
-            No modules match &ldquo;{sidebarQuery}&rdquo;.
+          <p className="px-3 text-[13px] text-[#766756]">
+            No sections match &ldquo;{sidebarQuery}&rdquo;.
           </p>
         )}
       </nav>
 
-      <div className="border-t border-[#DFD6C7] bg-[#FAF7F2] px-4 py-3 text-xs text-[#5A4F47] space-y-2">
+      <div className="border-t border-[rgba(33,24,17,0.08)] bg-[#FAF4EC] px-4 py-3.5 text-xs text-[#524334] space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 font-medium text-[#1C1714] min-w-0">
+          <div className="flex items-center gap-2 font-medium text-[#211811] min-w-0">
             {isDemoViewer ? (
-              <Eye className="h-3.5 w-3.5 text-[#9A6B2F] shrink-0" />
+              <Eye className="h-3.5 w-3.5 text-[#8B5E2A] shrink-0" />
             ) : (
-              <Shield className="h-3.5 w-3.5 text-[#2D5A3D] shrink-0" />
+              <Shield className="h-3.5 w-3.5 text-[#2D523A] shrink-0" />
             )}
             <span className="truncate">{ownerUser.name}</span>
           </div>
           <button
             type="button"
             onClick={() => void onSignOut()}
-            title={isDemoViewer ? 'Exit Read-Only Demo' : 'Sign out of Owner Admin'}
-            className="inline-flex items-center gap-1 text-[11px] font-medium text-[#7C2D12] hover:underline shrink-0 cursor-pointer"
+            title={isDemoViewer ? 'Exit preview' : 'Sign out'}
+            className="inline-flex items-center gap-1 text-[12px] font-medium text-[#211811] hover:text-[#8B5E2A] shrink-0 cursor-pointer transition-colors"
           >
-            <LogOut className="h-3 w-3" />
-            <span>{isDemoViewer ? 'Exit Demo' : 'Lock'}</span>
+            <LogOut className="h-3.5 w-3.5" />
+            <span>{isDemoViewer ? 'Exit' : 'Lock'}</span>
           </button>
         </div>
-        <p className={`text-[11px] font-medium ${isDemoViewer ? 'text-[#9A6B2F]' : 'text-[#2D5A3D]'}`}>
-          {isDemoViewer ? 'Read-Only Demo · Writes Blocked' : 'Owner RBAC · TOTP MFA Verified'}
+        <p className={`text-[11.5px] font-normal ${isDemoViewer ? 'text-[#8B5E2A]' : 'text-[#2D523A]'}`}>
+          {isDemoViewer ? 'Preview mode · View only' : 'Owner · Two-factor active'}
         </p>
       </div>
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[#FAF7F2] text-[#1C1714] flex">
+    <div className="min-h-screen bg-[#FAF4EC] text-[#2A2118] flex">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:block w-[264px] shrink-0 sticky top-0 h-screen">
+      <aside className="hidden lg:block w-[256px] shrink-0 sticky top-0 h-screen">
         {renderSidebarContent()}
       </aside>
 
       {/* Mobile Sidebar Drawer */}
       {mobileNavOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="w-[280px] max-w-[85vw] h-full shadow-lg">
+          <div className="w-[276px] max-w-[85vw] h-full shadow-2xl">
             {renderSidebarContent()}
           </div>
           <button
             type="button"
             aria-label="Close sidebar overlay"
             onClick={() => setMobileNavOpen(false)}
-            className="flex-1 bg-black/30 cursor-pointer"
+            className="flex-1 bg-[#211811]/35 cursor-pointer"
           />
         </div>
       )}
 
       {/* Main Workspace */}
       <div className="flex-1 min-w-0 flex flex-col">
-        {/* Top Bar Contract: Breadcrumb left, max 2 actions right */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#DFD6C7] bg-white px-5 lg:px-8">
+        {/* Top Bar: Quiet Breadcrumb left, single Storefront CTA right */}
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[rgba(33,24,17,0.08)] bg-[#FAF4EC] px-5 lg:px-8">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
               aria-label="Open admin menu"
               onClick={() => setMobileNavOpen(true)}
-              className="lg:hidden p-1.5 border border-[#DFD6C7] text-[#3E352F] hover:text-[#1C1714] cursor-pointer"
+              className="lg:hidden h-9 w-9 rounded-full inline-flex items-center justify-center border border-[rgba(33,24,17,0.14)] text-[#2A2118] hover:bg-[#F2E6D3] cursor-pointer"
             >
               <Menu className="h-4 w-4" />
             </button>
-            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-xs sm:text-sm truncate">
-              <span className="text-[#5A4F47] hidden sm:inline">CHINTAMANI Admin</span>
-              <span className="text-[#C6B9A6] hidden sm:inline">/</span>
-              <span className="text-[#5A4F47] truncate">{activeModule.group}</span>
-              <span className="text-[#C6B9A6]">/</span>
-              <span className="font-semibold text-[#1C1714] truncate">{activeModule.label}</span>
+            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-[13.5px] truncate">
+              <span className="text-[#766756] hidden sm:inline">{activeModule.group}</span>
+              <span className="text-[#C8B9A6] hidden sm:inline">/</span>
+              <span className="font-medium text-[#211811] truncate">{activeModule.label}</span>
             </nav>
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
             <Button variant="primary" size="sm" onClick={() => onNavigate('/')}>
-              <span>View Storefront</span>
+              <span>View storefront</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
             </Button>
           </div>
@@ -259,24 +257,22 @@ export function AdminShell({
           {isDemoViewer && (
             <div
               role="status"
-              className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border border-[#DFD6C7] border-l-2 border-l-[#9A6B2F] bg-white px-4 py-3 text-xs text-[#3E352F]"
+              className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-[14px] border border-[rgba(139,94,42,0.22)] bg-[#F2E6D3]/65 px-5 py-3.5 text-[13.5px] text-[#3A2E23]"
             >
               <div className="flex items-start gap-2.5 flex-1 min-w-0">
-                <Eye className="mt-0.5 h-4 w-4 text-[#9A6B2F] shrink-0" />
+                <Eye className="mt-0.5 h-4 w-4 text-[#8B5E2A] shrink-0" />
                 <p className="leading-relaxed">
-                  <strong className="font-semibold text-[#1C1714]">
-                    Portfolio Demo Mode (Read-Only)
-                  </strong>
+                  <strong className="font-medium text-[#211811]">Read-only preview</strong>
                   {' — '}
-                  Browse all commerce &amp; operations dashboards live. Creating, editing, or deleting records is blocked on the server and requires Owner Admin MFA sign-in.
+                  Explore live products, orders, collections, and journal notes. Making changes requires owner sign-in.
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => void onSignOut()}
-                className="self-start sm:self-center shrink-0 border border-[#C6B9A6] bg-[#FAF7F2] px-3 py-1.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#7C2D12] hover:border-[#7C2D12] hover:bg-white cursor-pointer"
+                className="self-start sm:self-center shrink-0 h-8 px-4 rounded-full border border-[rgba(33,24,17,0.18)] bg-[#FFFDF9] text-[12.5px] font-medium text-[#211811] hover:bg-[#211811] hover:text-[#F6EEE2] hover:border-[#211811] transition-colors cursor-pointer"
               >
-                Owner Sign In
+                Owner sign in
               </button>
             </div>
           )}

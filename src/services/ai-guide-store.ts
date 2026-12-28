@@ -14,6 +14,7 @@ import {
 import {
   ALLOWED_GEMINI_MODELS,
   DEFAULT_GEMINI_MODEL,
+  buildCatalogFallbackReply,
   estimateGeminiCostMinor,
   filterAndGroundRecommendations,
   getIstDayKey,
@@ -303,6 +304,8 @@ export class AiGuideStore {
 
   public async handleShopperQuery(input: {
     message: string;
+    history?: Array<{ role: 'user' | 'assistant'; text: string }>;
+    pageContext?: { view: string; slug?: string };
     occasion?: string;
     maxBudgetMinor?: number;
     correlationId: string;
@@ -493,32 +496,42 @@ export class AiGuideStore {
         createdAt: now.toISOString(),
       });
 
+      const fallbackReply = buildCatalogFallbackReply(pii.redacted, matched);
+      const fallbackCards =
+        input.pageContext?.view === 'storefront-product' && input.pageContext.slug
+          ? fallbackReply.filteredProducts.filter((p) => p.slug !== input.pageContext?.slug)
+          : fallbackReply.filteredProducts;
+
       return {
         mode: 'catalog_search_fallback',
         modelName: 'catalog-fts-fallback',
-        answer:
-          matched.length > 0
-            ? `Found ${matched.length} verified active piece${matched.length === 1 ? '' : 's'} in the CHINTAMANI catalogue matching your search.`
-            : 'No active pieces matched that exact filter. Try searching for brass diya, Rudraksha mala, or puja thali.',
+        answer: fallbackReply.answer,
         statusBanner: reasonBanner,
         errorCode: !this.config.aiEnabled ? 'AI_KILL_SWITCH_ACTIVE' : 'AI_DAILY_BUDGET_CAP_REACHED',
         piiWasRedacted: pii.piiDetected,
-        products: matched.map(toProductCard),
-        careTips: [],
-        followUpPrompts: [
-          'Hand-cast brass diya for evening prayer',
-          'Five-mukhi Rudraksha mala',
-        ],
+        products: fallbackCards.map(toProductCard),
+        careTips: fallbackReply.careTips,
+        followUpPrompts: fallbackReply.followUpPrompts,
         strippedHallucinatedCount: 0,
         latencyMs,
       };
     }
+
+    const redactedHistory = (input.history ?? [])
+      .slice(-6)
+      .map((turn) => ({
+        role: turn.role,
+        text: redactPiiFromPrompt(turn.text, 580).redacted,
+      }))
+      .filter((turn) => turn.text.length > 0);
 
     // 5. Live Server-Side Grounded Gemini Invocation
     try {
       const llmOutput = await this.geminiClient.generateGroundedReply({
         model: this.config.modelName,
         redactedPrompt: pii.redacted,
+        history: redactedHistory,
+        pageContext: input.pageContext,
         occasion: input.occasion,
         maxBudgetMinor: input.maxBudgetMinor,
         activeProducts,
@@ -570,6 +583,12 @@ export class AiGuideStore {
         createdAt: now.toISOString(),
       });
 
+      // Avoid repeating a card for the exact product page the shopper is already viewing
+      const visibleGroundedProducts =
+        input.pageContext?.view === 'storefront-product' && input.pageContext.slug
+          ? groundedProducts.filter((p) => p.slug !== input.pageContext?.slug)
+          : groundedProducts;
+
       return {
         mode: 'gemini_grounded',
         modelName: this.config.modelName,
@@ -579,8 +598,8 @@ export class AiGuideStore {
         statusBanner: null,
         errorCode: null,
         piiWasRedacted: pii.piiDetected,
-        products: groundedProducts.map(toProductCard),
-        careTips: llmOutput.careTips.map((t) => sanitizeAiReplyText(t, 220)).filter(Boolean),
+        products: visibleGroundedProducts.map(toProductCard),
+        careTips: [],
         followUpPrompts: llmOutput.followUpPrompts
           .map((f) => sanitizeAiReplyText(f, 100))
           .filter(Boolean),

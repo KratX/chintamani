@@ -134,13 +134,13 @@ export function AdminInventoryWorkspace({ authToken }: AdminInventoryWorkspacePr
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#DFD6C7] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#E3D8C8] pb-5">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
-            Double-Entry Ledger &amp; FIFO Backorders
+          <p className="text-[12.5px] font-normal text-[#8B5E2A]">
+            Stock &amp; backorders
           </p>
-          <h1 className="mt-1.5 font-display text-3xl font-semibold text-[#1C1714]">
-            Inventory Ledger &amp; Reservations
+          <h1 className="mt-1.5 font-display text-[32px] font-normal leading-[1.1] tracking-[-0.02em] text-[#211811]">
+            Inventory
           </h1>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -168,66 +168,66 @@ export function AdminInventoryWorkspace({ authToken }: AdminInventoryWorkspacePr
       </div>
 
       {errorMsg && (
-        <div className="border border-[#B91C1C]/30 bg-[#FEF2F2] px-4 py-3 text-xs text-[#991B1B]">
+        <div className="border border-[#B91C1C]/30 bg-[#FBF1EE] px-4 py-3 text-xs text-[#8F3426]">
           {errorMsg}
         </div>
       )}
       {noticeMsg && (
-        <div className="border border-[#2D5A3D]/30 bg-[#F2F7F4] px-4 py-3 text-xs text-[#2D5A3D]">
+        <div className="border border-[#2D5A3D]/30 bg-[#EEF4EF] px-4 py-3 text-xs text-[#2D523A]">
           {noticeMsg}
         </div>
       )}
 
       {/* Flat 4-Column Stat Strip */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 border border-[#DFD6C7] bg-white divide-y sm:divide-y-0 sm:divide-x divide-[#DFD6C7]">
+      <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] divide-y sm:divide-y-0 sm:divide-x divide-[#DFD6C7]">
         <div className="p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
             Total Physical On-Hand
           </p>
-          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#1C1714]">
+          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#211811]">
             {overview?.summary.totalOnHand ?? '—'}
           </p>
-          <p className="mt-1 text-xs text-[#5A4F47]">
+          <p className="mt-1 text-xs text-[#6E5F4E]">
             {overview?.summary.lowStockSkuCount ?? 0} SKU(s) at or below threshold
           </p>
         </div>
 
         <div className="p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
             15-Min Checkout Holds
           </p>
-          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#1C1714]">
+          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#211811]">
             {overview?.summary.totalReserved ?? 0}
           </p>
-          <p className="mt-1 text-xs text-[#5A4F47]">
+          <p className="mt-1 text-xs text-[#6E5F4E]">
             {overview?.activeReservations.length ?? 0} active sorted-lock hold(s)
           </p>
         </div>
 
         <div className="p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
             Committed to Orders
           </p>
-          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#1C1714]">
+          <p className="mt-2 font-mono tabular-nums text-2xl font-medium text-[#211811]">
             {overview?.summary.totalCommitted ?? 0}
           </p>
-          <p className="mt-1 text-xs text-[#5A4F47]">Awaiting dispatch scan</p>
+          <p className="mt-1 text-xs text-[#6E5F4E]">Awaiting dispatch scan</p>
         </div>
 
         <div className="p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5A4F47]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6E5F4E]">
             Overdue Backorders
           </p>
           <p
             className={`mt-2 font-mono tabular-nums text-2xl font-medium ${
               (overview?.summary.overdueBackorderCount ?? 0) > 0
                 ? 'text-[#B91C1C]'
-                : 'text-[#2D5A3D]'
+                : 'text-[#2D523A]'
             }`}
           >
             {overview?.summary.overdueBackorderCount ?? 0}
           </p>
-          <p className="mt-1 text-xs text-[#5A4F47]">
+          <p className="mt-1 text-xs text-[#6E5F4E]">
             {overview?.summary.openBackorderCount ?? 0} open in FIFO queue
           </p>
         </div>
@@ -240,24 +240,24 @@ export function AdminInventoryWorkspace({ authToken }: AdminInventoryWorkspacePr
           className="border border-[#9A6B2F] bg-white p-5 space-y-4"
         >
           <div className="flex items-center justify-between">
-            <h2 className="font-sans text-sm font-semibold text-[#1C1714]">
+            <h2 className="font-sans text-sm font-semibold text-[#211811]">
               Owner Stock Count Adjustment (Audited)
             </h2>
             <button
               type="button"
               onClick={() => setActiveAction('none')}
-              className="text-xs text-[#5A4F47] hover:text-[#1C1714] cursor-pointer"
+              className="text-xs text-[#6E5F4E] hover:text-[#211811] cursor-pointer"
             >
               Cancel
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <label className="block text-xs">
-              <span className="font-medium text-[#3E352F]">Sellable Unit (SKU)</span>
+              <span className="font-medium text-[#524334]">Sellable Unit (SKU)</span>
               <select
                 value={selectedUnitId}
                 onChange={(e) => setSelectedUnitId(e.target.value)}
-                className="mt-1 w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2 text-xs text-[#1C1714]"
+                className="mt-1 w-full rounded-[10px] border border-[#E3D8C8] bg-[#FAF4EC] px-3 py-2 text-xs text-[#211811]"
               >
                 {overview.units.map((u) => (
                   <option key={u.sellableUnitId} value={u.sellableUnitId}>
@@ -267,17 +267,17 @@ export function AdminInventoryWorkspace({ authToken }: AdminInventoryWorkspacePr
               </select>
             </label>
             <label className="block text-xs">
-              <span className="font-medium text-[#3E352F]">Delta Qty (+ add / - deduct)</span>
+              <span className="font-medium text-[#524334]">Delta Qty (+ add / - deduct)</span>
               <input
                 type="number"
                 required
                 value={deltaQty}
                 onChange={(e) => setDeltaQty(e.target.value)}
-                className="mt-1 w-full rounded-[2px] border border-[#DFD6C7] bg-white px-3 py-2 font-mono text-xs text-[#1C1714]"
+                className="mt-1 w-full rounded-[10px] rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] px-3 py-2 font-mono text-xs text-[#211811]"
               />
             </label>
             <label className="block text-xs">
-              <span className="font-medium text-[#3E352F]">Audit Reason (required)</span>
+              <span className="font-medium text-[#524334]">Audit Reason (required)</span>
               <input
                 type="text"
                 required
@@ -285,7 +285,7 @@ export function AdminInventoryWorkspace({ authToken }: AdminInventoryWorkspacePr
                 placeholder="e.g., Physical cycle count reconciliation"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                className="mt-1 w-full rounded-[2px] border border-[#DFD6C7] bg-white px-3 py-2 text-xs text-[#1C1714]"
+                className="mt-1 w-full rounded-[10px] rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] px-3 py-2 text-xs text-[#211811]"
               />
             </label>
           </div>
@@ -304,24 +304,24 @@ export function AdminInventoryWorkspace({ authToken }: AdminInventoryWorkspacePr
           className="border border-[#2D5A3D] bg-white p-5 space-y-4"
         >
           <div className="flex items-center justify-between">
-            <h2 className="font-sans text-sm font-semibold text-[#1C1714]">
+            <h2 className="font-sans text-sm font-semibold text-[#211811]">
               Receive Artisan Restock Batch (Auto-Allocates FIFO Backorders First)
             </h2>
             <button
               type="button"
               onClick={() => setActiveAction('none')}
-              className="text-xs text-[#5A4F47] hover:text-[#1C1714] cursor-pointer"
+              className="text-xs text-[#6E5F4E] hover:text-[#211811] cursor-pointer"
             >
               Cancel
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <label className="block text-xs">
-              <span className="font-medium text-[#3E352F]">Sellable Unit (SKU)</span>
+              <span className="font-medium text-[#524334]">Sellable Unit (SKU)</span>
               <select
                 value={selectedUnitId}
                 onChange={(e) => setSelectedUnitId(e.target.value)}
-                className="mt-1 w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2 text-xs text-[#1C1714]"
+                className="mt-1 w-full rounded-[10px] border border-[#E3D8C8] bg-[#FAF4EC] px-3 py-2 text-xs text-[#211811]"
               >
                 {overview.units.map((u) => (
                   <option key={u.sellableUnitId} value={u.sellableUnitId}>
@@ -331,18 +331,18 @@ export function AdminInventoryWorkspace({ authToken }: AdminInventoryWorkspacePr
               </select>
             </label>
             <label className="block text-xs">
-              <span className="font-medium text-[#3E352F]">Units Received</span>
+              <span className="font-medium text-[#524334]">Units Received</span>
               <input
                 type="number"
                 required
                 min={1}
                 value={restockQty}
                 onChange={(e) => setRestockQty(e.target.value)}
-                className="mt-1 w-full rounded-[2px] border border-[#DFD6C7] bg-white px-3 py-2 font-mono text-xs text-[#1C1714]"
+                className="mt-1 w-full rounded-[10px] rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] px-3 py-2 font-mono text-xs text-[#211811]"
               />
             </label>
             <label className="block text-xs">
-              <span className="font-medium text-[#3E352F]">Artisan Batch Reference</span>
+              <span className="font-medium text-[#524334]">Artisan Batch Reference</span>
               <input
                 type="text"
                 required
@@ -350,7 +350,7 @@ export function AdminInventoryWorkspace({ authToken }: AdminInventoryWorkspacePr
                 placeholder="e.g., Moradabad Brass Batch #14"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                className="mt-1 w-full rounded-[2px] border border-[#DFD6C7] bg-white px-3 py-2 text-xs text-[#1C1714]"
+                className="mt-1 w-full rounded-[10px] rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] px-3 py-2 text-xs text-[#211811]"
               />
             </label>
           </div>
@@ -363,11 +363,11 @@ export function AdminInventoryWorkspace({ authToken }: AdminInventoryWorkspacePr
       )}
 
       {/* Delayed Backorders Alert Queue */}
-      <section className="border border-[#DFD6C7] bg-white overflow-hidden">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#E6DDD0] px-5 py-4">
+      <section className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#EAE0D3] px-5 py-4">
           <div className="flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-[#B45309] shrink-0" />
-            <h2 className="font-sans text-sm font-semibold text-[#1C1714]">
+            <h2 className="font-sans text-sm font-semibold text-[#211811]">
               Delayed Backorders Alert Queue (FIFO)
             </h2>
           </div>
@@ -386,7 +386,7 @@ export function AdminInventoryWorkspace({ authToken }: AdminInventoryWorkspacePr
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="border-b border-[#DFD6C7] bg-[#FAF7F2] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+                <tr className="border-b border-[#E3D8C8] bg-[#FAF4EC] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                   <th className="py-2.5 px-5">Order Ref</th>
                   <th className="py-2.5 px-4">SKU &amp; Item</th>
                   <th className="py-2.5 px-4 text-right">Allocated / Req</th>
@@ -395,15 +395,15 @@ export function AdminInventoryWorkspace({ authToken }: AdminInventoryWorkspacePr
                   <th className="py-2.5 px-5 text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E6DDD0]">
+              <tbody className="divide-y divide-[#EAE0D3]">
                 {overview.backorders.map((b) => (
-                  <tr key={b.id} className={b.isOverdue ? 'bg-[#FEF2F2]/60' : ''}>
-                    <td className="py-3 px-5 font-mono font-medium text-[#1C1714]">
+                  <tr key={b.id} className={b.isOverdue ? 'bg-[#FBF1EE]/60' : ''}>
+                    <td className="py-3 px-5 font-mono font-medium text-[#211811]">
                       {b.orderRef}
                     </td>
                     <td className="py-3 px-4">
-                      <span className="font-mono text-[#7C2D12]">{b.sku}</span>
-                      <span className="block text-[#5A4F47]">{b.productTitle}</span>
+                      <span className="font-mono text-[#211811]">{b.sku}</span>
+                      <span className="block text-[#6E5F4E]">{b.productTitle}</span>
                     </td>
                     <td className="py-3 px-4 text-right font-mono tabular-nums">
                       {b.allocatedQty} / {b.requestedQty}
@@ -445,18 +445,18 @@ export function AdminInventoryWorkspace({ authToken }: AdminInventoryWorkspacePr
             </table>
           </div>
         ) : (
-          <div className="px-5 py-7 text-center text-xs text-[#5A4F47]">
+          <div className="px-5 py-7 text-center text-xs text-[#6E5F4E]">
             No open or overdue backorders in the FIFO queue. When prepaid backorders arrive, incoming restock batches allocate oldest-first automatically.
           </div>
         )}
       </section>
 
       {/* Canonical sellable_units Stock Table */}
-      <section className="border border-[#DFD6C7] bg-white overflow-hidden">
-        <div className="flex items-center justify-between border-b border-[#E6DDD0] px-5 py-4">
+      <section className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] overflow-hidden">
+        <div className="flex items-center justify-between border-b border-[#EAE0D3] px-5 py-4">
           <div className="flex items-center gap-2">
-            <PackageCheck className="h-4 w-4 text-[#2D5A3D]" />
-            <h2 className="font-sans text-sm font-semibold text-[#1C1714]">
+            <PackageCheck className="h-4 w-4 text-[#2D523A]" />
+            <h2 className="font-sans text-sm font-semibold text-[#211811]">
               Canonical <span className="font-mono">sellable_units</span> Stock Balances
             </h2>
           </div>
@@ -474,7 +474,7 @@ export function AdminInventoryWorkspace({ authToken }: AdminInventoryWorkspacePr
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-[#DFD6C7] bg-[#FAF7F2] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+              <tr className="border-b border-[#E3D8C8] bg-[#FAF4EC] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                 <th className="py-2.5 px-5">SKU / Product</th>
                 <th className="py-2.5 px-3 text-right">On-Hand</th>
                 <th className="py-2.5 px-3 text-right">Reserved (15m)</th>
@@ -484,21 +484,21 @@ export function AdminInventoryWorkspace({ authToken }: AdminInventoryWorkspacePr
                 <th className="py-2.5 px-5 text-right">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E6DDD0]">
+            <tbody className="divide-y divide-[#EAE0D3]">
               {(overview?.units ?? []).map((u) => (
-                <tr key={u.sellableUnitId} className="hover:bg-[#FAF7F2]">
+                <tr key={u.sellableUnitId} className="hover:bg-[#FAF4EC]">
                   <td className="py-3 px-5">
-                    <span className="font-mono font-medium text-[#1C1714]">{u.sku}</span>
-                    <span className="block text-[#5A4F47]">
+                    <span className="font-mono font-medium text-[#211811]">{u.sku}</span>
+                    <span className="block text-[#6E5F4E]">
                       {u.productTitle} &middot; {u.variantLabel}
                     </span>
                   </td>
                   <td className="py-3 px-3 text-right font-mono tabular-nums">{u.onHand}</td>
-                  <td className="py-3 px-3 text-right font-mono tabular-nums text-[#9A6B2F]">
+                  <td className="py-3 px-3 text-right font-mono tabular-nums text-[#8B5E2A]">
                     {u.reserved}
                   </td>
                   <td className="py-3 px-3 text-right font-mono tabular-nums">{u.committed}</td>
-                  <td className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-[#1C1714]">
+                  <td className="py-3 px-3 text-right font-mono tabular-nums font-semibold text-[#211811]">
                     {u.availableToSell}
                   </td>
                   <td className="py-3 px-3 text-right font-mono tabular-nums text-[#B45309]">
@@ -532,19 +532,19 @@ export function AdminInventoryWorkspace({ authToken }: AdminInventoryWorkspacePr
       </section>
 
       {/* Append-Only Double-Entry Ledger */}
-      <section className="border border-[#DFD6C7] bg-white overflow-hidden">
-        <div className="border-b border-[#E6DDD0] px-5 py-4">
-          <h2 className="font-sans text-sm font-semibold text-[#1C1714]">
+      <section className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] overflow-hidden">
+        <div className="border-b border-[#EAE0D3] px-5 py-4">
+          <h2 className="font-sans text-sm font-semibold text-[#211811]">
             Recent Double-Entry Ledger Movements
           </h2>
-          <p className="text-xs text-[#5A4F47]">
+          <p className="text-xs text-[#6E5F4E]">
             Append-only audit trail across checkout reservations, owner adjustments, and FIFO restock batches.
           </p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="border-b border-[#DFD6C7] bg-[#FAF7F2] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+              <tr className="border-b border-[#E3D8C8] bg-[#FAF4EC] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                 <th className="py-2.5 px-5">Timestamp</th>
                 <th className="py-2.5 px-4">SKU</th>
                 <th className="py-2.5 px-4">Transition</th>
@@ -552,16 +552,16 @@ export function AdminInventoryWorkspace({ authToken }: AdminInventoryWorkspacePr
                 <th className="py-2.5 px-5">Reason</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E6DDD0]">
+            <tbody className="divide-y divide-[#EAE0D3]">
               {(overview?.recentLedger ?? []).map((entry) => (
                 <tr key={entry.id}>
-                  <td className="py-2.5 px-5 font-mono text-[#5A4F47] whitespace-nowrap">
+                  <td className="py-2.5 px-5 font-mono text-[#6E5F4E] whitespace-nowrap">
                     {entry.createdAt.slice(0, 19).replace('T', ' ')}
                   </td>
-                  <td className="py-2.5 px-4 font-mono text-[#1C1714] whitespace-nowrap">
+                  <td className="py-2.5 px-4 font-mono text-[#211811] whitespace-nowrap">
                     {entry.sku}
                   </td>
-                  <td className="py-2.5 px-4 font-mono text-[#7C2D12] whitespace-nowrap">
+                  <td className="py-2.5 px-4 font-mono text-[#211811] whitespace-nowrap">
                     {entry.kind}
                   </td>
                   <td className="py-2.5 px-4 font-mono tabular-nums whitespace-nowrap">
@@ -572,12 +572,12 @@ export function AdminInventoryWorkspace({ authToken }: AdminInventoryWorkspacePr
                       ? `+${entry.deltaBackordered}`
                       : entry.deltaBackordered}
                   </td>
-                  <td className="py-2.5 px-5 text-[#3E352F]">{entry.reason}</td>
+                  <td className="py-2.5 px-5 text-[#524334]">{entry.reason}</td>
                 </tr>
               ))}
               {(!overview || overview.recentLedger.length === 0) && (
                 <tr>
-                  <td colSpan={5} className="py-6 px-5 text-center text-[#5A4F47]">
+                  <td colSpan={5} className="py-6 px-5 text-center text-[#6E5F4E]">
                     No inventory ledger entries recorded yet.
                   </td>
                 </tr>

@@ -135,13 +135,13 @@ export function AdminOrdersWorkspace({ authToken }: AdminOrdersWorkspaceProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#DFD6C7] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3 border-b border-[#E3D8C8] pb-5">
         <div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-[#9A6B2F]">
+          <p className="text-[12.5px] font-normal text-[#8B5E2A]">
             Operations &middot; Orders
           </p>
-          <h1 className="mt-1.5 font-display text-3xl font-semibold text-[#1C1714]">
-            Orders &amp; Single-Parcel Fulfilment
+          <h1 className="mt-1.5 font-display text-[32px] font-normal leading-[1.1] tracking-[-0.02em] text-[#211811]">
+            Orders
           </h1>
         </div>
         <div className="flex items-center gap-2.5">
@@ -154,23 +154,23 @@ export function AdminOrdersWorkspace({ authToken }: AdminOrdersWorkspaceProps) {
       </div>
 
       {errorMsg && (
-        <div className="border border-[#DC2626] bg-[#FEF2F2] px-4 py-3 text-xs text-[#991B1B]">
+        <div className="border border-[#DC2626] bg-[#FBF1EE] px-4 py-3 text-xs text-[#8F3426]">
           {errorMsg}
         </div>
       )}
       {noticeMsg && (
-        <div className="border border-[#2D5A3D] bg-[#F4F8F5] px-4 py-3 text-xs text-[#2D5A3D]">
+        <div className="border border-[#2D5A3D] bg-[#F4F8F5] px-4 py-3 text-xs text-[#2D523A]">
           {noticeMsg}
         </div>
       )}
 
       {loading ? (
-        <p className="text-xs text-[#5A4F47]">Loading order ledger...</p>
+        <p className="text-xs text-[#6E5F4E]">Loading order ledger...</p>
       ) : orders.length === 0 ? (
-        <section className="border border-[#DFD6C7] bg-white p-8 text-center space-y-2">
-          <Package className="mx-auto h-7 w-7 text-[#9A6B2F]" />
-          <p className="text-sm font-semibold text-[#1C1714]">No orders placed yet.</p>
-          <p className="text-xs text-[#5A4F47]">
+        <section className="rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] p-8 text-center space-y-2">
+          <Package className="mx-auto h-7 w-7 text-[#8B5E2A]" />
+          <p className="text-sm font-semibold text-[#211811]">No orders placed yet.</p>
+          <p className="text-xs text-[#6E5F4E]">
             Complete a checkout flow on the storefront to inspect single-parcel fulfilment, optional
             tracking toggles, PDFs, and linked ₹0 replacements here.
           </p>
@@ -178,18 +178,18 @@ export function AdminOrdersWorkspace({ authToken }: AdminOrdersWorkspaceProps) {
       ) : (
         <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
           {/* Orders Table */}
-          <section className="xl:col-span-7 border border-[#DFD6C7] bg-white overflow-hidden">
+          <section className="xl:col-span-7 rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-[#DFD6C7] bg-[#FAF7F2] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5A4F47]">
+                  <tr className="border-b border-[#E3D8C8] bg-[#FAF4EC] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#6E5F4E]">
                     <th className="py-2.5 px-4">Order</th>
                     <th className="py-2.5 px-3">Recipient / PIN</th>
                     <th className="py-2.5 px-3">Status</th>
                     <th className="py-2.5 px-4 text-right">Total</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E6DDD0] text-xs">
+                <tbody className="divide-y divide-[#EAE0D3] text-xs">
                   {orders.map((ord) => {
                     const isSelected = selectedOrder?.orderNumber === ord.orderNumber;
                     return (
@@ -197,24 +197,24 @@ export function AdminOrdersWorkspace({ authToken }: AdminOrdersWorkspaceProps) {
                         key={ord.id}
                         onClick={() => setSelectedOrderNumber(ord.orderNumber)}
                         className={`cursor-pointer transition-colors ${
-                          isSelected ? 'bg-[#F9F0EC]' : 'hover:bg-[#FAF7F2]'
+                          isSelected ? 'bg-[#F9F0EC]' : 'hover:bg-[#FAF4EC]'
                         }`}
                       >
                         <td className="py-3 px-4">
-                          <p className="font-mono font-semibold text-[#1C1714]">
+                          <p className="font-mono font-semibold text-[#211811]">
                             {ord.orderNumber}
                           </p>
-                          <p className="text-[11px] text-[#5A4F47]">
+                          <p className="text-[11px] text-[#6E5F4E]">
                             {ord.paymentMethod.replace(/_/g, ' ')}
                             {ord.isGiftOrder ? ' · Gift' : ''}
                             {ord.parentOrderNumber ? ` · Repl. of ${ord.parentOrderNumber}` : ''}
                           </p>
                         </td>
                         <td className="py-3 px-3">
-                          <p className="font-medium text-[#1C1714]">
+                          <p className="font-medium text-[#211811]">
                             {ord.shippingAddress.recipientName}
                           </p>
-                          <p className="font-mono text-[11px] text-[#5A4F47]">
+                          <p className="font-mono text-[11px] text-[#6E5F4E]">
                             {ord.shippingAddress.city} {ord.shippingAddress.pinCode}
                           </p>
                         </td>
@@ -231,7 +231,7 @@ export function AdminOrdersWorkspace({ authToken }: AdminOrdersWorkspaceProps) {
                             label={ord.status.replace(/_/g, ' ')}
                           />
                         </td>
-                        <td className="py-3 px-4 text-right font-mono tabular-nums font-medium text-[#1C1714]">
+                        <td className="py-3 px-4 text-right font-mono tabular-nums font-medium text-[#211811]">
                           {formatInrMinor(ord.payableMinor)}
                         </td>
                       </tr>
@@ -244,12 +244,12 @@ export function AdminOrdersWorkspace({ authToken }: AdminOrdersWorkspaceProps) {
 
           {/* Selected Order Detail & Fulfilment Controls */}
           {selectedOrder && (
-            <section className="xl:col-span-5 border border-[#DFD6C7] bg-white p-5 space-y-5">
-              <div className="border-b border-[#E6DDD0] pb-3">
-                <p className="font-mono text-sm font-semibold text-[#1C1714]">
+            <section className="xl:col-span-5 rounded-[14px] border border-[#E3D8C8] bg-[#FFFDF9] p-5 space-y-5">
+              <div className="border-b border-[#EAE0D3] pb-3">
+                <p className="font-mono text-sm font-semibold text-[#211811]">
                   {selectedOrder.orderNumber}
                 </p>
-                <p className="text-xs text-[#5A4F47]">
+                <p className="text-xs text-[#6E5F4E]">
                   Est. Dispatch: {formatIstShortDate(selectedOrder.estimatedDispatchDateIst)}{' '}
                   &middot; Payment: {selectedOrder.paymentStatus}
                 </p>
@@ -292,15 +292,15 @@ export function AdminOrdersWorkspace({ authToken }: AdminOrdersWorkspaceProps) {
               {/* Single-Parcel Fulfilment & Optional Tracking Toggle */}
               <form
                 onSubmit={handleSaveFulfilment}
-                className="border-t border-[#E6DDD0] pt-4 space-y-3 text-xs"
+                className="border-t border-[#EAE0D3] pt-4 space-y-3 text-xs"
               >
-                <p className="flex items-center gap-1.5 font-semibold uppercase tracking-[0.14em] text-[#3E352F]">
-                  <Truck className="h-3.5 w-3.5 text-[#9A6B2F]" />
+                <p className="flex items-center gap-1.5 font-semibold uppercase tracking-[0.14em] text-[#524334]">
+                  <Truck className="h-3.5 w-3.5 text-[#8B5E2A]" />
                   <span>Fulfilment &amp; Optional Customer Tracking</span>
                 </p>
 
                 <label className="block space-y-1">
-                  <span className="font-medium text-[#5A4F47]">Whole-Order Stage</span>
+                  <span className="font-medium text-[#6E5F4E]">Whole-Order Stage</span>
                   <select
                     value={nextStatus}
                     onChange={(e) =>
@@ -308,7 +308,7 @@ export function AdminOrdersWorkspace({ authToken }: AdminOrdersWorkspaceProps) {
                         e.target.value as 'confirmed' | 'packed' | 'dispatched' | 'delivered',
                       )
                     }
-                    className="w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2 text-[#1C1714]"
+                    className="w-full rounded-[10px] border border-[#E3D8C8] bg-[#FAF4EC] px-3 py-2 text-[#211811]"
                   >
                     <option value="confirmed">Confirmed</option>
                     <option value="packed">Packed (Single Parcel)</option>
@@ -324,7 +324,7 @@ export function AdminOrdersWorkspace({ authToken }: AdminOrdersWorkspaceProps) {
                     onChange={(e) => setShareTrackingLink(e.target.checked)}
                     className="h-4 w-4 accent-[#7C2D12]"
                   />
-                  <span className="text-[#1C1714] font-medium">
+                  <span className="text-[#211811] font-medium">
                     Share Courier / AWB / Tracking Link with Customer
                   </span>
                 </label>
@@ -335,14 +335,14 @@ export function AdminOrdersWorkspace({ authToken }: AdminOrdersWorkspaceProps) {
                     value={courierName}
                     onChange={(e) => setCourierName(e.target.value)}
                     placeholder="Courier (e.g. BlueDart)"
-                    className="rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-1.5 text-[#1C1714]"
+                    className="rounded-[10px] border border-[#E3D8C8] bg-[#FAF4EC] px-3 py-1.5 text-[#211811]"
                   />
                   <input
                     type="text"
                     value={awbNumber}
                     onChange={(e) => setAwbNumber(e.target.value)}
                     placeholder="AWB Number"
-                    className="rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-1.5 font-mono text-[#1C1714]"
+                    className="rounded-[10px] border border-[#E3D8C8] bg-[#FAF4EC] px-3 py-1.5 font-mono text-[#211811]"
                   />
                 </div>
                 <input
@@ -350,7 +350,7 @@ export function AdminOrdersWorkspace({ authToken }: AdminOrdersWorkspaceProps) {
                   value={trackingUrl}
                   onChange={(e) => setTrackingUrl(e.target.value)}
                   placeholder="https://track.example.com/awb/..."
-                  className="w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-1.5 text-[#1C1714]"
+                  className="w-full rounded-[10px] border border-[#E3D8C8] bg-[#FAF4EC] px-3 py-1.5 text-[#211811]"
                 />
 
                 <Button type="submit" variant="primary" size="sm" disabled={savingFulfilment}>
@@ -362,9 +362,9 @@ export function AdminOrdersWorkspace({ authToken }: AdminOrdersWorkspaceProps) {
               {!selectedOrder.parentOrderId && (
                 <form
                   onSubmit={handleCreateReplacement}
-                  className="border-t border-[#E6DDD0] pt-4 space-y-2.5 text-xs"
+                  className="border-t border-[#EAE0D3] pt-4 space-y-2.5 text-xs"
                 >
-                  <p className="font-semibold uppercase tracking-[0.14em] text-[#7C2D12]">
+                  <p className="font-semibold uppercase tracking-[0.14em] text-[#211811]">
                     Create Audited Linked ₹0 Replacement Order
                   </p>
                   <input
@@ -374,7 +374,7 @@ export function AdminOrdersWorkspace({ authToken }: AdminOrdersWorkspaceProps) {
                     value={replacementReason}
                     onChange={(e) => setReplacementReason(e.target.value)}
                     placeholder="Verified transit damage reason (min 4 chars)..."
-                    className="w-full rounded-[2px] border border-[#DFD6C7] bg-[#FAF7F2] px-3 py-2 text-[#1C1714]"
+                    className="w-full rounded-[10px] border border-[#E3D8C8] bg-[#FAF4EC] px-3 py-2 text-[#211811]"
                   />
                   <Button
                     type="submit"

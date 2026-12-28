@@ -6,6 +6,8 @@ import { useGSAP } from '@gsap/react';
 import {
   ArrowDown,
   ArrowUpRight,
+  Check,
+  ChevronDown,
   Columns2,
   Eye,
   Heart,
@@ -14,7 +16,12 @@ import {
   Search,
   X,
 } from 'lucide-react';
-import type { SeedProduct, SeedVariant } from '../../data/seed-catalog-preview.ts';
+import { CURATED_COLLECTIONS_SEED } from '../../data/editorial-collections-journal.ts';
+import {
+  ATELIER_CRAFT_IMAGE,
+  type SeedProduct,
+  type SeedVariant,
+} from '../../data/seed-catalog-preview.ts';
 import { catalogApi, resolveCatalogImage } from '../../lib/catalog-client.ts';
 import {
   filterAndSortShopProducts,
@@ -24,6 +31,7 @@ import {
 } from '../../lib/editorial-choreography.ts';
 import { formatInrMinor } from '../../lib/format-inr.ts';
 import type { CatalogBundle } from '../../services/catalog-store.ts';
+import { PictureDevelopsFrame } from '../taste/TasteMoments.tsx';
 import { useSeoHead } from './JournalAndPolicyViews.tsx';
 import { formatWeightGrams } from './StorefrontMotifs.tsx';
 
@@ -75,9 +83,35 @@ export function ShopCatalogView({
   const [searchQuery, setSearchQuery] = useState('');
   const [inStockOnly, setInStockOnly] = useState(false);
   const [sortBy, setSortBy] = useState<ShopSortOption>('featured');
+  const [sortOpen, setSortOpen] = useState(false);
+  const sortRef = useRef<HTMLDivElement | null>(null);
   const [density, setDensity] = useState<ShopDensityMode>('editorial');
+  const initialPageCount = density === 'compact' ? 24 : 21;
+  const [visibleCount, setVisibleCount] = useState<number>(initialPageCount);
   const [selectedVariants, setSelectedVariants] = useState<Record<string, number>>({});
   const [bundles, setBundles] = useState<CatalogBundle[]>([]);
+
+  useEffect(() => {
+    setVisibleCount(density === 'compact' ? 24 : 21);
+  }, [activeCategory, searchQuery, inStockOnly, sortBy, density]);
+
+  useEffect(() => {
+    if (!sortOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (sortRef.current && !sortRef.current.contains(e.target as Node)) {
+        setSortOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSortOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [sortOpen]);
 
   useEffect(() => {
     setActiveCategory(selectedCategory ?? 'all');
@@ -217,138 +251,55 @@ export function ShopCatalogView({
     }
   }, [activeCategory, categories.length]);
 
-  // 2. GSAP Flip liquid layout morphing across lookbook plates when filtering, sorting, or toggling density
+  // 2. Crisp gentle settle when filtering, sorting, or toggling density (zero FLIP overlap/occlusion)
   useLayoutEffect(() => {
-    const state = cardFlipStateRef.current;
-    if (!state || !gridRef.current) return;
     cardFlipStateRef.current = null;
     didFlipThisRenderRef.current = true;
-
+    if (!gridRef.current) return;
     const prefersReduced =
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
-
     const targets = gridRef.current.querySelectorAll('.lb-card');
-    Flip.from(state, {
+    if (targets.length === 0) return;
+
+    if (prefersReduced) {
+      gsap.set(targets, { clearProps: 'transform,opacity' });
+      return;
+    }
+
+    gsap.killTweensOf(targets);
+    gsap.fromTo(
       targets,
-      duration: 0.62,
-      ease: 'power3.inOut',
-      stagger: 0.012,
-      prune: true,
-      nested: true,
-      onEnter: (elements) =>
-        gsap.fromTo(
-          elements,
-          { opacity: 0, y: 18 },
-          {
-            opacity: 1,
-            y: 0,
-            duration: 0.48,
-            stagger: 0.03,
-            ease: 'power3.out',
-            clearProps: 'transform,opacity',
-          },
-        ),
-      onComplete: () => {
-        gsap.set(targets, { clearProps: 'transform,opacity' });
-        ScrollTrigger.refresh();
+      { opacity: 0.9, y: 10 },
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.28,
+        stagger: 0.025,
+        ease: 'power2.out',
+        clearProps: 'transform,opacity',
+        overwrite: 'auto',
       },
-    });
+    );
+    ScrollTrigger.refresh();
   }, [activeCategory, density, sortBy, inStockOnly, filteredProducts.length]);
 
-  // 3A. Mount-only GSAP masked masthead reveal (never re-hides on catalog loads or filters)
+  // 3A. Mount-only masthead safety: keep headline & subtitle always crisp and unclipped at y = 0
   useGSAP(
     () => {
-      const mm = gsap.matchMedia();
-
-      mm.add('(prefers-reduced-motion: no-preference)', () => {
-        const tl = gsap.timeline({ defaults: { overwrite: 'auto' } });
-        tl.fromTo(
-          '.lb-masthead__eyebrow',
-          { y: 12, opacity: 0 },
-          { y: 0, opacity: 1, duration: 0.52, ease: 'power3.out', clearProps: 'transform,opacity' },
-        )
-          .fromTo(
-            '.lb-masthead__title-inner',
-            { yPercent: 106 },
-            {
-              yPercent: 0,
-              duration: 0.85,
-              stagger: 0.08,
-              ease: 'power4.out',
-              clearProps: 'transform',
-            },
-            '-=0.35',
-          )
-          .fromTo(
-            '.lb-masthead__aside',
-            { y: 14, opacity: 0 },
-            { y: 0, opacity: 1, duration: 0.6, ease: 'power3.out', clearProps: 'transform,opacity' },
-            '-=0.52',
-          );
+      gsap.set(['.lb-masthead__eyebrow', '.lb-masthead__title-inner', '.lb-masthead__aside'], {
+        clearProps: 'transform,opacity',
+        opacity: 1,
       });
-
-      return () => mm.revert();
     },
     { scope: pageRef, dependencies: [] },
   );
 
-  // 3B. Smooth-scroll scrubbed image sliding parallax + directional curtain wipe reveals (zero skew/tilt)
+  // 3B. Calm edge-to-edge card reveal — zero sliding clip-path letterboxing, zero stuck-dim cards
   useGSAP(
     () => {
       const mm = gsap.matchMedia();
 
-      // Scrubbed smooth-scroll inner image glide across every lookbook plate + subtle editorial column drift
-      mm.add('(prefers-reduced-motion: no-preference)', () => {
-        const cards = gsap.utils.toArray<HTMLElement>('.lb-card');
-
-        cards.forEach((card) => {
-          const track = card.querySelector<HTMLElement>('.lb-plate__track');
-          if (track) {
-            gsap.fromTo(
-              track,
-              { yPercent: -6 },
-              {
-                yPercent: 6,
-                ease: 'none',
-                scrollTrigger: {
-                  trigger: card,
-                  start: 'top bottom',
-                  end: 'bottom top',
-                  scrub: 0.9,
-                  invalidateOnRefresh: true,
-                },
-              },
-            );
-          }
-        });
-      });
-
-      // Gentle smooth-scroll offset column glide in Editorial mode (upright, zero tilt)
-      mm.add('(min-width: 1024px) and (prefers-reduced-motion: no-preference)', () => {
-        if (density !== 'editorial') return;
-        const offsetCards = gsap.utils.toArray<HTMLElement>('.lb-card[data-offset-col="true"]');
-        offsetCards.forEach((card) => {
-          gsap.fromTo(
-            card,
-            { y: 26 },
-            {
-              y: -14,
-              ease: 'none',
-              scrollTrigger: {
-                trigger: card,
-                start: 'top bottom',
-                end: 'bottom top',
-                scrub: 1.05,
-                invalidateOnRefresh: true,
-              },
-            },
-          );
-        });
-      });
-
-      // Directional sliding image curtain reveals (left, right, up) — skipped right after a Flip morph
       const skipRevealHide = didFlipThisRenderRef.current;
       didFlipThisRenderRef.current = false;
 
@@ -356,109 +307,22 @@ export function ShopCatalogView({
         if (skipRevealHide) return;
 
         const allCards = gsap.utils.toArray<HTMLElement>('.lb-card');
-        const inView: HTMLElement[] = [];
-        const belowFold: HTMLElement[] = [];
-
         allCards.forEach((card) => {
-          if (card.getBoundingClientRect().top > window.innerHeight * 0.96) {
-            belowFold.push(card);
-          } else {
-            inView.push(card);
-          }
-        });
-
-        const animatePlateSlide = (card: HTMLElement, delay = 0) => {
-          const dir = card.dataset.slideDir ?? 'up';
+          gsap.set(card, { clearProps: 'transform,opacity' });
           const curtain = card.querySelector<HTMLElement>('.lb-plate__curtain');
           const img = card.querySelector<HTMLElement>('.lb-plate__img');
           const ledger = card.querySelector<HTMLElement>('.lb-plate__ledger');
-
-          const fromClip =
-            dir === 'left'
-              ? 'inset(0% 100% 0% 0%)'
-              : dir === 'right'
-                ? 'inset(0% 0% 0% 100%)'
-                : 'inset(100% 0% 0% 0%)';
-          const fromX = dir === 'left' ? -7 : dir === 'right' ? 7 : 0;
-          const fromY = dir === 'up' ? 7 : 0;
-
-          if (curtain) {
-            gsap.fromTo(
-              curtain,
-              { clipPath: fromClip },
-              {
-                clipPath: 'inset(0% 0% 0% 0%)',
-                duration: 0.92,
-                delay,
-                ease: 'power3.out',
-                overwrite: 'auto',
-                clearProps: 'clipPath',
-              },
-            );
-          }
-          if (img) {
-            gsap.fromTo(
-              img,
-              { xPercent: fromX, yPercent: fromY, scale: 1.09 },
-              {
-                xPercent: 0,
-                yPercent: 0,
-                scale: 1,
-                duration: 1.05,
-                delay,
-                ease: 'power3.out',
-                overwrite: 'auto',
-                clearProps: 'transform',
-              },
-            );
-          }
-          if (ledger) {
-            gsap.fromTo(
-              ledger,
-              { y: 16, opacity: 0 },
-              {
-                y: 0,
-                opacity: 1,
-                duration: 0.62,
-                delay: delay + 0.14,
-                ease: 'power3.out',
-                overwrite: 'auto',
-                clearProps: 'transform,opacity',
-              },
-            );
-          }
-        };
-
-        // Immediately slide open plates visible above the fold on arrival
-        inView.forEach((card, i) => {
-          animatePlateSlide(card, i * 0.1);
+          if (curtain) gsap.set(curtain, { clipPath: 'none', clearProps: 'clipPath' });
+          if (img) gsap.set(img, { clearProps: 'transform' });
+          if (ledger) gsap.set(ledger, { clearProps: 'transform,opacity' });
         });
 
-        // Pre-arm below-fold curtains & slide open smoothly on scroll via ScrollTrigger.batch
-        if (belowFold.length > 0) {
-          belowFold.forEach((card) => {
-            const dir = card.dataset.slideDir ?? 'up';
-            const curtain = card.querySelector<HTMLElement>('.lb-plate__curtain');
-            const ledger = card.querySelector<HTMLElement>('.lb-plate__ledger');
-            const initialClip =
-              dir === 'left'
-                ? 'inset(0% 100% 0% 0%)'
-                : dir === 'right'
-                  ? 'inset(0% 0% 0% 100%)'
-                  : 'inset(100% 0% 0% 0%)';
-            if (curtain) gsap.set(curtain, { clipPath: initialClip });
-            if (ledger) gsap.set(ledger, { y: 16, opacity: 0.01 });
-          });
+        const belowFold = allCards.filter(
+          (card) => card.getBoundingClientRect().top > window.innerHeight * 0.98,
+        );
 
-          ScrollTrigger.batch(belowFold, {
-            start: 'top 93%',
-            once: true,
-            onEnter: (batch) => {
-              (batch as HTMLElement[]).forEach((card, i) => {
-                animatePlateSlide(card, i * 0.08);
-              });
-            },
-          });
+        if (belowFold.length > 0) {
+          gsap.set(belowFold, { clearProps: 'transform,opacity' });
         }
       });
 
@@ -552,6 +416,12 @@ export function ShopCatalogView({
     { scope: bundlesRef, dependencies: [bundles.length] },
   );
 
+  const visibleProducts = useMemo(
+    () => filteredProducts.slice(0, visibleCount),
+    [filteredProducts, visibleCount],
+  );
+  const remainingCount = Math.max(0, filteredProducts.length - visibleProducts.length);
+
   const hasActiveFilters = activeCategory !== 'all' || searchQuery.trim() !== '' || inStockOnly;
 
   const scrollToBundles = () => {
@@ -561,17 +431,17 @@ export function ShopCatalogView({
   return (
     <div ref={pageRef} data-testid="shop-lookbook-page" className="lb-page">
       {/* =====================================================================
-          BAND 1 — MONUMENTAL FOUNDRY LOOKBOOK MASTHEAD (SUNLIT PLASTER)
+          BAND 1 — SERENE SUNLIT FOUNDRY MASTHEAD (#FAF4EC)
           ===================================================================== */}
       <header className="lb-masthead">
         <div className="wrap">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-end">
-            <div className="lg:col-span-8 space-y-3">
-              <p className="lb-masthead__eyebrow ed-furniture text-[var(--gold-antique)]">
-                FOUNDRY EXHIBITION — {allProducts.length} WEIGHED WORKS · TAX-INCLUSIVE INR
+            <div className="lg:col-span-7 space-y-3">
+              <p className="lb-masthead__eyebrow text-[13px] font-normal tracking-[0.02em] text-[#8B5E2A]">
+                Weighed foundry editions · {allProducts.length} works · tax-inclusive INR
               </p>
 
-              <h1 className="font-display text-[clamp(2.8rem,5.4vw,4.75rem)] font-medium leading-[0.98] tracking-[-0.03em] text-[var(--ink)]">
+              <h1 className="font-display text-[clamp(2.6rem,5.2vw,4.5rem)] font-normal leading-[1.02] tracking-[-0.025em] text-[#211811]">
                 {activeCategoryMeta ? (
                   <span className="ed-atelier__title-mask">
                     <span className="lb-masthead__title-inner">{activeCategoryMeta.name}</span>
@@ -582,7 +452,7 @@ export function ShopCatalogView({
                       <span className="lb-masthead__title-inner">The Foundry</span>
                     </span>{' '}
                     <span className="ed-atelier__title-mask">
-                      <span className="lb-masthead__title-inner italic font-normal text-[var(--gold-antique)]">
+                      <span className="lb-masthead__title-inner italic font-normal text-[#8B5E2A]">
                         Lookbook
                       </span>
                     </span>
@@ -591,8 +461,8 @@ export function ShopCatalogView({
               </h1>
             </div>
 
-            <div className="lg:col-span-4 lb-masthead__aside flex flex-col lg:items-end justify-end gap-4 pb-1">
-              <p className="font-sans text-[14px] leading-[1.65] text-[var(--ink-soft)] lg:text-right max-w-sm">
+            <div className="lg:col-span-5 lb-masthead__aside flex flex-col lg:items-end justify-end gap-4 pb-1">
+              <p className="font-sans text-[15px] leading-[1.65] text-[#5C4C3D] lg:text-right max-w-md">
                 {activeCategoryMeta
                   ? activeCategoryMeta.description
                   : 'Unlacquered Moradabad sand-cast brass, hand-knotted Himalayan Rudraksha, and pure copper altar vessels — each weighed before dispatch.'}
@@ -602,10 +472,10 @@ export function ShopCatalogView({
                 <button
                   type="button"
                   onClick={scrollToBundles}
-                  className="inline-flex items-center gap-2 font-sans text-[11px] font-medium uppercase tracking-[0.16em] text-[var(--gold-antique)] hover:text-[var(--ink)] transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-2 rounded-full border border-[rgba(33,24,17,0.16)] bg-[#F2E6D3]/60 px-4 py-2 text-[12.5px] font-medium text-[#211811] hover:bg-[#211811] hover:text-[#F6EEE2] hover:border-[#211811] transition-colors cursor-pointer"
                 >
-                  <span>Paired Ritual Sets ({bundles.length})</span>
-                  <ArrowDown className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <span>Paired ritual sets ({bundles.length})</span>
+                  <ArrowDown className="h-3.5 w-3.5" strokeWidth={1.6} />
                 </button>
               )}
             </div>
@@ -614,7 +484,7 @@ export function ShopCatalogView({
       </header>
 
       {/* =====================================================================
-          STICKY ARCHITECTURAL FILTER & FLIP DENSITY DOCK (DESKTOP STICKY)
+          STICKY OPAQUE FILTER & DENSITY DOCK (PILL & UNDERLINE RESTRAINT)
           ===================================================================== */}
       <div className="lb-dock" role="region" aria-label="Catalogue filters and view controls">
         <div className="wrap">
@@ -623,7 +493,7 @@ export function ShopCatalogView({
             <div
               role="tablist"
               aria-label="Filter objects by category"
-              className="flex items-center gap-4 2xl:gap-5 overflow-x-auto max-w-full pb-1 xl:pb-0 shrink-0"
+              className="no-scrollbar flex items-center gap-5 2xl:gap-6 overflow-x-auto max-w-full pb-1 xl:pb-0 shrink-0"
             >
               {categoryTabs.map((tab) => {
                 const selected = activeCategory === tab.slug;
@@ -637,14 +507,14 @@ export function ShopCatalogView({
                     role="tab"
                     aria-selected={selected}
                     onClick={() => handleCategoryChange(tab.slug)}
-                    className={`relative pb-2 inline-flex items-baseline gap-1 font-sans text-[11px] font-medium uppercase tracking-[0.13em] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
+                    className={`relative pb-2 inline-flex items-baseline gap-1.5 font-sans text-[13.5px] whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                       selected
-                        ? 'text-[var(--ink)]'
-                        : 'text-[var(--muted)] hover:text-[var(--ink)]'
+                        ? 'font-medium text-[#211811]'
+                        : 'font-normal text-[#6E5F4E] hover:text-[#211811]'
                     }`}
                   >
                     <span>{tab.label}</span>
-                    <span className="font-mono text-[10px] tabular-nums text-[var(--gold-antique)]">
+                    <span className="font-mono text-[11px] tabular-nums text-[#8B5E2A]/85">
                       {tab.count}
                     </span>
                     {selected && (
@@ -660,88 +530,149 @@ export function ShopCatalogView({
               })}
             </div>
 
-            {/* Utility Controls: Search, Stock, Sort, GSAP Flip Density Switch */}
-            <div className="flex flex-wrap items-center gap-3.5 2xl:gap-4 border-t xl:border-t-0 border-[var(--line)] pt-3 xl:pt-0 shrink-0">
-              {/* Borderless Inline Search */}
-              <div className="flex items-center gap-2 border-b border-[var(--line-strong)] focus-within:border-[var(--gold-antique)] transition-colors w-[155px] 2xl:w-[190px]">
-                <Search className="h-3.5 w-3.5 text-[var(--muted)] shrink-0" strokeWidth={1.5} />
+            {/* Utility Controls: Soft Pill Search, Stock Toggle, Sort, Density Switch */}
+            <div className="flex flex-wrap items-center gap-2.5 2xl:gap-3 border-t xl:border-t-0 border-[rgba(33,24,17,0.08)] pt-3 xl:pt-0 shrink-0">
+              {/* Soft Pill Search */}
+              <div className="flex items-center gap-2 rounded-full bg-[#F2E6D3]/75 px-3.5 h-9 border border-transparent focus-within:border-[rgba(33,24,17,0.28)] focus-within:bg-[#FFFDF9] transition-colors w-[170px] 2xl:w-[205px]">
+                <Search className="h-3.5 w-3.5 text-[#766756] shrink-0" strokeWidth={1.6} />
                 <input
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search works…"
+                  placeholder="Search works..."
                   aria-label="Filter catalogue"
-                  className="w-full h-8 bg-transparent font-sans text-[13px] text-[var(--ink)] placeholder:text-[var(--muted)] focus:outline-none"
+                  className="w-full h-full bg-transparent font-sans text-[13px] text-[#211811] placeholder:text-[#766756] focus:outline-none"
                 />
                 {searchQuery && (
                   <button
                     type="button"
                     aria-label="Clear filter search"
                     onClick={() => setSearchQuery('')}
-                    className="h-6 w-6 inline-flex items-center justify-center text-[var(--muted)] hover:text-[var(--ink)] cursor-pointer shrink-0"
+                    className="h-5 w-5 rounded-full inline-flex items-center justify-center text-[#766756] hover:text-[#211811] cursor-pointer shrink-0"
                   >
-                    <X className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <X className="h-3 w-3" strokeWidth={1.7} />
                   </button>
                 )}
               </div>
 
-              <label className="inline-flex items-center gap-2 min-h-[32px] font-sans text-[12px] font-medium text-[var(--ink-soft)] hover:text-[var(--ink)] cursor-pointer select-none whitespace-nowrap">
-                <input
-                  type="checkbox"
-                  checked={inStockOnly}
-                  onChange={(e) => handleInStockChange(e.target.checked)}
-                  className="h-3.5 w-3.5 accent-[var(--gold-antique)] cursor-pointer"
-                />
-                <span>In stock</span>
-              </label>
-
-              <select
-                value={sortBy}
-                onChange={(e) => handleSortChange(e.target.value as ShopSortOption)}
-                aria-label="Sort objects"
-                className="h-8 bg-transparent border-b border-[var(--line-strong)] pr-1.5 font-sans text-[12px] font-medium text-[var(--ink)] focus:outline-none focus:border-[var(--gold-antique)] cursor-pointer"
+              {/* Tactile Pill Stock Filter Toggle */}
+              <button
+                type="button"
+                role="switch"
+                aria-checked={inStockOnly}
+                onClick={() => handleInStockChange(!inStockOnly)}
+                className={`h-9 px-3.5 rounded-full inline-flex items-center gap-1.5 text-[12.5px] font-medium border transition-colors cursor-pointer whitespace-nowrap ${
+                  inStockOnly
+                    ? 'bg-[#211811] border-[#211811] text-[#F6EEE2]'
+                    : 'bg-transparent border-[rgba(33,24,17,0.16)] text-[#524334] hover:border-[#211811] hover:text-[#211811]'
+                }`}
               >
-                <option value="featured">Featured order</option>
-                <option value="price_asc">Price: low to high</option>
-                <option value="price_desc">Price: high to low</option>
-                <option value="weight_desc">Weight: heavy to light</option>
-              </select>
+                {inStockOnly && <Check className="h-3.5 w-3.5" strokeWidth={2} />}
+                <span>In stock</span>
+              </button>
 
-              {/* GSAP Flip Density Morph Switch (Editorial Asymmetric <-> Compact 4-Col Wall) */}
+              {/* Custom Accessible Sort Pill Dropdown (zero OS native arrow) */}
+              <div ref={sortRef} className="relative shrink-0">
+                <button
+                  type="button"
+                  aria-haspopup="listbox"
+                  aria-expanded={sortOpen}
+                  aria-label="Sort objects"
+                  onClick={() => setSortOpen((open) => !open)}
+                  className="h-9 px-3.5 rounded-full inline-flex items-center gap-2 bg-transparent border border-[rgba(33,24,17,0.16)] font-sans text-[12.5px] font-medium text-[#2A2118] hover:border-[rgba(33,24,17,0.38)] focus:outline-none focus-visible:border-[#211811] cursor-pointer transition-colors whitespace-nowrap"
+                >
+                  <span>
+                    {sortBy === 'featured'
+                      ? 'Featured'
+                      : sortBy === 'price_asc'
+                        ? 'Price: low to high'
+                        : sortBy === 'price_desc'
+                          ? 'Price: high to low'
+                          : 'Weight: heaviest'}
+                  </span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={`h-3.5 w-3.5 text-[#524334] transition-transform duration-200 ${
+                      sortOpen ? 'rotate-180' : ''
+                    }`}
+                    strokeWidth={1.7}
+                  />
+                </button>
+
+                {sortOpen && (
+                  <ul
+                    role="listbox"
+                    aria-label="Sort order"
+                    className="absolute right-0 mt-2 min-w-[188px] rounded-[14px] bg-[#FFFDF9] border border-[rgba(33,24,17,0.12)] shadow-[0_14px_36px_-12px_rgba(33,24,17,0.24)] p-1.5 z-40"
+                  >
+                    {(
+                      [
+                        { value: 'featured', label: 'Featured' },
+                        { value: 'price_asc', label: 'Price: low to high' },
+                        { value: 'price_desc', label: 'Price: high to low' },
+                        { value: 'weight_desc', label: 'Weight: heaviest' },
+                      ] as const
+                    ).map((opt) => {
+                      const active = sortBy === opt.value;
+                      return (
+                        <li key={opt.value} role="option" aria-selected={active}>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              handleSortChange(opt.value);
+                              setSortOpen(false);
+                            }}
+                            className={`w-full px-3 py-2 rounded-[10px] flex items-center justify-between gap-3 text-left text-[13px] transition-colors cursor-pointer ${
+                              active
+                                ? 'bg-[#F2E6D3] font-medium text-[#211811]'
+                                : 'text-[#524334] hover:bg-[#FAF4EC] hover:text-[#211811]'
+                            }`}
+                          >
+                            <span>{opt.label}</span>
+                            {active && <Check className="h-3.5 w-3.5 text-[#8B5E2A]" strokeWidth={2} />}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </div>
+
+              {/* Pill Density Morph Switch (Editorial <-> Compact) */}
               <div
                 role="group"
                 aria-label="Lookbook grid density"
-                className="hidden lg:inline-flex items-center border border-[var(--line-strong)]"
+                className="hidden lg:inline-flex items-center rounded-full bg-[#F2E6D3]/80 p-1"
               >
                 <button
                   type="button"
                   aria-pressed={density === 'editorial'}
                   onClick={() => handleDensityChange('editorial')}
-                  className={`h-8 px-2.5 inline-flex items-center gap-1.5 font-sans text-[10.5px] font-medium uppercase tracking-[0.14em] transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`h-7 px-3 rounded-full inline-flex items-center gap-1.5 font-sans text-[12px] font-medium transition-all cursor-pointer whitespace-nowrap ${
                     density === 'editorial'
-                      ? 'bg-[var(--ink)] text-[var(--plaster)]'
-                      : 'bg-transparent text-[var(--muted)] hover:text-[var(--ink)]'
+                      ? 'bg-[#211811] text-[#F6EEE2] shadow-sm'
+                      : 'bg-transparent text-[#5C4C3D] hover:text-[#211811]'
                   }`}
                 >
-                  <Columns2 className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <Columns2 className="h-3.5 w-3.5" strokeWidth={1.6} />
                   <span>Editorial</span>
                 </button>
                 <button
                   type="button"
                   aria-pressed={density === 'compact'}
                   onClick={() => handleDensityChange('compact')}
-                  className={`h-8 px-2.5 inline-flex items-center gap-1.5 font-sans text-[10.5px] font-medium uppercase tracking-[0.14em] transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`h-7 px-3 rounded-full inline-flex items-center gap-1.5 font-sans text-[12px] font-medium transition-all cursor-pointer whitespace-nowrap ${
                     density === 'compact'
-                      ? 'bg-[var(--ink)] text-[var(--plaster)]'
-                      : 'bg-transparent text-[var(--muted)] hover:text-[var(--ink)]'
+                      ? 'bg-[#211811] text-[#F6EEE2] shadow-sm'
+                      : 'bg-transparent text-[#5C4C3D] hover:text-[#211811]'
                   }`}
                 >
-                  <LayoutGrid className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <LayoutGrid className="h-3.5 w-3.5" strokeWidth={1.6} />
                   <span>Compact</span>
                 </button>
               </div>
 
-              <span className="font-mono text-[11px] tabular-nums uppercase tracking-[0.12em] text-[var(--muted)] whitespace-nowrap">
+              <span className="font-mono text-[12px] tabular-nums text-[#766756] whitespace-nowrap pl-1">
                 {String(filteredProducts.length).padStart(2, '0')}
               </span>
 
@@ -749,7 +680,7 @@ export function ShopCatalogView({
                 <button
                   type="button"
                   onClick={resetFilters}
-                  className="font-sans text-[11px] font-medium uppercase tracking-[0.14em] text-[var(--gold-antique)] hover:text-[var(--ink)] transition-colors cursor-pointer whitespace-nowrap"
+                  className="text-[12.5px] font-medium text-[#8B5E2A] hover:text-[#211811] underline underline-offset-4 transition-colors cursor-pointer whitespace-nowrap"
                 >
                   Reset
                 </button>
@@ -760,17 +691,17 @@ export function ShopCatalogView({
       </div>
 
       {/* =====================================================================
-          BAND 2 — GSAP ASYMMETRIC EDITORIAL LOOKBOOK (FLIP + VELOCITY SKEW)
+          BAND 2 — MUSEUM LOOKBOOK PLATES (12-COL ASYMMETRIC / 4-COL COMPACT)
           ===================================================================== */}
       <section className="lb-canvas" aria-label="Product lookbook">
         <div className="wrap">
           {filteredProducts.length === 0 ? (
             <div className="py-24 text-center space-y-4">
-              <p className="ed-furniture text-[var(--gold-antique)]">NO ARCHIVE MATCH</p>
-              <h2 className="font-display text-[34px] font-medium text-[var(--ink)]">
-                No objects match your current selection
+              <p className="text-[13px] font-medium text-[#8B5E2A]">No archive match</p>
+              <h2 className="font-display text-[32px] font-normal text-[#211811]">
+                No objects match your selection
               </h2>
-              <p className="font-sans text-[14.5px] text-[var(--muted)] max-w-md mx-auto">
+              <p className="font-sans text-[15px] text-[#6E5F4E] max-w-md mx-auto">
                 Clear your search term or include prepaid backorder editions to view all{' '}
                 {allProducts.length} weighed foundry works.
               </p>
@@ -788,11 +719,11 @@ export function ShopCatalogView({
               aria-label="Weighed foundry editions"
               className={`grid grid-cols-1 sm:grid-cols-12 ${
                 density === 'editorial'
-                  ? 'items-start gap-x-8 lg:gap-x-10 gap-y-12 lg:gap-y-16'
-                  : 'items-stretch gap-x-6 gap-y-10'
+                  ? 'items-start gap-x-8 lg:gap-x-10 gap-y-14 lg:gap-y-20'
+                  : 'items-stretch gap-x-6 gap-y-12'
               }`}
             >
-              {filteredProducts.map((product, idx) => {
+              {visibleProducts.map((product, idx) => {
                 const layout = getLookbookPlateLayout(idx, density);
                 const vIdx = selectedVariants[product.id] ?? 0;
                 const variant = product.variants[vIdx] ?? product.variants[0];
@@ -825,73 +756,118 @@ export function ShopCatalogView({
                       density === 'compact' ? 'h-full' : ''
                     }`}
                   >
-                    {/* Pure Borderless Studio Photography Plate with Sliding Curtain & Scrubbed Parallax */}
-                    <button
-                      type="button"
-                      onClick={() => onNavigate(`/product/${product.slug}`)}
-                      aria-label={`Inspect ${product.title}`}
-                      className={`lb-plate__media block w-full overflow-hidden bg-[var(--paper-2)] border border-[var(--line)] cursor-pointer ${layout.aspectClass}`}
+                    {/* Pure Rounded Photography Plate with Floating Frosted Action Pills */}
+                    <div
+                      className={`lb-plate__media relative w-full overflow-hidden bg-[#F2E6D3] ${layout.aspectClass}`}
                     >
-                      <div className="lb-plate__curtain h-full w-full overflow-hidden">
-                        <div className="lb-plate__track">
-                          <img
-                            src={product.image}
-                            alt={product.imageAlt}
-                            loading={idx < 4 ? 'eager' : 'lazy'}
-                            referrerPolicy="no-referrer"
-                            className="lb-plate__img h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                          />
+                      <button
+                        type="button"
+                        onClick={() => onNavigate(`/product/${product.slug}`)}
+                        aria-label={`Inspect ${product.title}`}
+                        className="block h-full w-full cursor-pointer"
+                      >
+                        <div className="lb-plate__curtain h-full w-full overflow-hidden">
+                          <div className="lb-plate__track">
+                            <img
+                              src={product.image}
+                              alt={product.imageAlt}
+                              loading={idx < 4 ? 'eager' : 'lazy'}
+                              referrerPolicy="no-referrer"
+                              className="lb-plate__img h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.035]"
+                            />
+                          </div>
                         </div>
-                      </div>
-                    </button>
+                      </button>
 
-                    {/* Architectural Plate Ledger Below Photography */}
-                    <div className="lb-plate__ledger pt-4 pb-5 border-b border-[var(--line)] flex flex-col gap-3 flex-1">
-                      {/* Unboxed Metadata Row: Index · Category | Verified Weight */}
-                      <div className="flex items-baseline justify-between gap-3">
-                        <span className="font-mono text-[10.5px] uppercase tracking-[0.14em] text-[var(--muted)] truncate">
-                          {String(idx + 1).padStart(2, '0')} · {product.categoryName}
+                      {/* Floating Top-Right Quick Actions — keeps bottom ledger whisper-clean */}
+                      <div className="absolute top-3.5 right-3.5 z-10 flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onQuickView(product);
+                          }}
+                          aria-label={`Quick view ${product.title}`}
+                          className="lb-plate__action-pill h-9 w-9 rounded-full inline-flex items-center justify-center cursor-pointer"
+                        >
+                          <Eye className="h-3.5 w-3.5" strokeWidth={1.6} />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onToggleWishlist(product.slug, product.title);
+                          }}
+                          aria-label={
+                            isWishlisted
+                              ? `Remove ${product.title} from wishlist`
+                              : `Save ${product.title} to wishlist`
+                          }
+                          aria-pressed={isWishlisted}
+                          className="lb-plate__action-pill h-9 w-9 rounded-full inline-flex items-center justify-center cursor-pointer"
+                        >
+                          <Heart
+                            strokeWidth={1.6}
+                            className={`h-3.5 w-3.5 ${
+                              isWishlisted ? 'fill-[#8B5E2A] text-[#8B5E2A]' : 'text-current'
+                            }`}
+                          />
+                        </button>
+                      </div>
+
+                      {isBackorder && (
+                        <span className="absolute left-3.5 bottom-3.5 z-10 rounded-full bg-[#211811]/82 px-3 py-1 text-[11px] font-medium text-[#F6EEE2] backdrop-blur-sm pointer-events-none">
+                          Next batch open
                         </span>
-                        <span className="font-mono text-[10.5px] tabular-nums text-[var(--muted)] shrink-0">
+                      )}
+                    </div>
+
+                    {/* Airy Unboxed Typography Ledger Below Photography */}
+                    <div className="lb-plate__ledger pt-4 flex flex-col gap-2.5 flex-1 px-0.5">
+                      <div className="flex items-baseline justify-between gap-3">
+                        <span className="text-[12.5px] font-normal text-[#766756] truncate">
+                          {product.categoryName}
+                        </span>
+                        <span className="font-mono text-[11.5px] tabular-nums text-[#766756] shrink-0">
                           {formatWeightGrams(variant.weightGrams)}
                         </span>
                       </div>
 
-                      {/* Title & Concise Descriptor */}
                       <div className="space-y-1">
                         <button
                           type="button"
                           onClick={() => onNavigate(`/product/${product.slug}`)}
-                          className="text-left inline-flex items-baseline gap-2 group/title cursor-pointer"
+                          className="text-left inline-flex items-baseline gap-1.5 group/title cursor-pointer"
                         >
                           <h2
-                            className={`font-display font-medium leading-[1.12] tracking-[-0.02em] text-[var(--ink)] group-hover/title:text-[var(--gold-antique)] transition-colors ${
+                            className={`font-display font-medium leading-[1.15] tracking-[-0.015em] text-[#211811] group-hover/title:text-[#8B5E2A] transition-colors ${
                               layout.isFeatured
-                                ? 'text-[27px] sm:text-[31px]'
+                                ? 'text-[26px] sm:text-[30px]'
                                 : density === 'compact'
-                                  ? 'text-[20px]'
-                                  : 'text-[23px] sm:text-[25px]'
+                                  ? 'text-[19px]'
+                                  : 'text-[22px] sm:text-[24px]'
                             }`}
                           >
                             {product.title}
                           </h2>
                           <ArrowUpRight
-                            className="h-3.5 w-3.5 shrink-0 text-[var(--muted)] opacity-0 -translate-x-1 transition-all duration-300 group-hover/title:opacity-100 group-hover/title:translate-x-0 group-hover/title:text-[var(--gold-antique)]"
-                            strokeWidth={1.5}
+                            className="h-3.5 w-3.5 shrink-0 text-[#8B5E2A] opacity-0 -translate-x-1 transition-all duration-300 group-hover/title:opacity-100 group-hover/title:translate-x-0"
+                            strokeWidth={1.6}
                           />
                         </button>
 
                         {density === 'editorial' && (
-                          <p className="font-sans text-[13.5px] leading-[1.55] text-[var(--muted)] line-clamp-1">
+                          <p className="font-sans text-[14px] leading-[1.58] text-[#5C4C3D] line-clamp-2 max-w-[46ch]">
                             {product.subtitle.replace(/\.$/, '')}
                           </p>
                         )}
                       </div>
 
-                      {/* Inline Variant Selector in Editorial Mode (when >1 variant) */}
+                      {/* Subtle Variant Pills in Editorial Mode */}
                       {density === 'editorial' && product.variants.length > 1 && (
                         <div
-                          className="flex flex-wrap items-center gap-1.5 pt-0.5"
+                          className="flex flex-wrap items-center gap-1.5 pt-1"
                           role="group"
                           aria-label={`Select edition size for ${product.title}`}
                         >
@@ -909,10 +885,10 @@ export function ShopCatalogView({
                                     [product.id]: optionIdx,
                                   }))
                                 }
-                                className={`h-7 px-2 font-mono text-[10px] uppercase tracking-[0.05em] border transition-colors cursor-pointer ${
+                                className={`h-7 px-3 rounded-full text-[11.5px] font-medium border transition-colors cursor-pointer ${
                                   selected
-                                    ? 'border-[var(--ink)] bg-[var(--ink)] text-[var(--plaster)]'
-                                    : 'border-[var(--line-strong)] bg-transparent text-[var(--ink-soft)] hover:border-[var(--ink)] hover:text-[var(--ink)]'
+                                    ? 'border-[#211811] bg-[#211811] text-[#F6EEE2]'
+                                    : 'border-[rgba(33,24,17,0.16)] bg-transparent text-[#524334] hover:border-[#211811] hover:text-[#211811]'
                                 }`}
                               >
                                 {shortLabel}
@@ -922,65 +898,43 @@ export function ShopCatalogView({
                         </div>
                       )}
 
-                      {/* Contiguous Price & Purchase Controls */}
-                      <div className="flex items-center justify-between gap-3 pt-2 mt-auto">
-                        <div className="flex items-baseline gap-2">
+                      {/* Clean Price & Espresso Pill CTA */}
+                      <div className="flex items-center justify-between gap-3 pt-3 mt-auto border-t border-[rgba(33,24,17,0.08)] min-w-0">
+                        <div className="flex items-baseline gap-2 min-w-0">
                           <span
-                            className={`font-mono tabular-nums font-medium leading-none text-[var(--gold-antique)] ${
-                              layout.isFeatured ? 'text-[20px]' : 'text-[17px]'
+                            className={`font-mono tabular-nums font-medium leading-none text-[#211811] whitespace-nowrap ${
+                              layout.isFeatured
+                                ? 'text-[19px]'
+                                : density === 'compact'
+                                  ? 'text-[15px]'
+                                  : 'text-[17px]'
                             }`}
                           >
                             {formatInrMinor(variant.mrpMinor)}
                           </span>
-                          {layout.isFeatured && (
-                            <span className="ed-furniture text-[var(--muted)]">INCL. GST</span>
+                          {density === 'editorial' && (
+                            <span className="text-[11.5px] text-[#766756] whitespace-nowrap">
+                              incl. GST
+                            </span>
                           )}
                         </div>
 
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => onQuickView(product)}
-                            aria-label={`Quick view ${product.title}`}
-                            className="h-9 w-9 inline-flex items-center justify-center border border-[var(--line-strong)] bg-[var(--plaster)] text-[var(--ink)] hover:bg-[var(--ink)] hover:text-[var(--plaster)] transition-colors cursor-pointer"
-                          >
-                            <Eye className="h-3.5 w-3.5" strokeWidth={1.35} />
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => onToggleWishlist(product.slug, product.title)}
-                            aria-label={
-                              isWishlisted
-                                ? `Remove ${product.title} from wishlist`
-                                : `Save ${product.title} to wishlist`
-                            }
-                            aria-pressed={isWishlisted}
-                            className="h-9 w-9 inline-flex items-center justify-center border border-[var(--line-strong)] bg-[var(--plaster)] text-[var(--ink)] hover:border-[var(--gold-antique)] transition-colors cursor-pointer"
-                          >
-                            <Heart
-                              strokeWidth={1.35}
-                              className={`h-3.5 w-3.5 ${
-                                isWishlisted
-                                  ? 'fill-[var(--gold-antique)] text-[var(--gold-antique)]'
-                                  : 'text-current'
-                              }`}
-                            />
-                          </button>
-
-                          <button
-                            type="button"
-                            disabled={isOut}
-                            onClick={() => onQuickAdd(product, variant)}
-                            aria-label={`${isBackorder ? 'Reserve' : 'Add'} ${product.title} to bag`}
-                            className="btn btn--primary btn--sm"
-                          >
-                            <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
-                            <span>
-                              {isBackorder ? 'Reserve' : layout.isFeatured ? 'Add to Bag' : 'Add'}
-                            </span>
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          disabled={isOut}
+                          onClick={() => onQuickAdd(product, variant)}
+                          aria-label={`${isBackorder ? 'Reserve' : 'Add'} ${product.title} to bag`}
+                          className={`btn btn--primary btn--sm ${
+                            density === 'compact' ? '!px-3.5 !min-h-[32px] !text-[11.5px]' : ''
+                          }`}
+                        >
+                          {density !== 'compact' && (
+                            <Plus className="h-3.5 w-3.5" strokeWidth={1.6} />
+                          )}
+                          <span>
+                            {isBackorder ? 'Reserve' : layout.isFeatured ? 'Add to bag' : 'Add'}
+                          </span>
+                        </button>
                       </div>
                     </div>
                   </article>
@@ -988,11 +942,148 @@ export function ShopCatalogView({
               })}
             </div>
           )}
+
+          {remainingCount > 0 && (
+            <div className="pt-14 flex flex-col items-center gap-3">
+              <p className="font-mono text-[12px] tabular-nums text-[#766756]">
+                Showing {visibleProducts.length} of {filteredProducts.length} weighed works
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((prev) => prev + (density === 'compact' ? 24 : 21))}
+                  className="btn btn--primary"
+                >
+                  Load {Math.min(density === 'compact' ? 24 : 21, remainingCount)} more works
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount(filteredProducts.length)}
+                  className="btn btn--secondary"
+                >
+                  View all {filteredProducts.length}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </section>
 
       {/* =====================================================================
-          BAND 3 — OBSIDIAN BRONZE PAIRED RITUAL SETS EXHIBITION
+          BAND 2.5 — WARM SAND ATELIER MATERIAL INTERLUDE (#F2E6D3)
+          Echoes Homepage Scene 2 palette & gives /shop true editorial pacing
+          ===================================================================== */}
+      <section className="lb-atelier-band" aria-labelledby="atelier-standard-heading">
+        <div className="wrap space-y-14">
+          <div className="flex flex-col gap-5 pb-10 border-b border-[rgba(33,24,17,0.12)]">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+              <div>
+                <p className="text-[13px] font-normal text-[#8B5E2A]">Curated edits</p>
+                <h2 className="font-display text-[clamp(1.75rem,3vw,2.4rem)] font-normal leading-[1.12] tracking-[-0.02em] text-[#211811]">
+                  Browse by <em className="italic">collection</em>
+                </h2>
+              </div>
+              <p className="text-[13.5px] text-[#5C4C3D]">
+                {CURATED_COLLECTIONS_SEED.length} themed groupings across {allProducts.length} editions
+              </p>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              {CURATED_COLLECTIONS_SEED.map((col) => (
+                <button
+                  key={col.id}
+                  type="button"
+                  onClick={() => onNavigate(`/collections/${col.slug}`)}
+                  className="h-12 px-5 rounded-full flex items-center justify-between gap-3 bg-[#FAF4EC] border border-[rgba(33,24,17,0.14)] text-[13.5px] font-medium text-[#2A2118] hover:bg-[#211811] hover:text-[#F6EEE2] hover:border-[#211811] transition-colors cursor-pointer"
+                >
+                  <span className="truncate">{col.title}</span>
+                  <span className="font-mono text-[11.5px] opacity-65 shrink-0">
+                    {col.productSlugs.length}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+            <div className="lg:col-span-6">
+              <PictureDevelopsFrame
+                src={ATELIER_CRAFT_IMAGE}
+                alt="Hand-cast solid brass oil lamps and ritual objects on a sunlit wooden workbench"
+                fallbackTitle="Chintamani Foundry Workbench"
+                className="aspect-[4/3] w-full !rounded-[16px] !border-[rgba(33,24,17,0.08)]"
+              />
+            </div>
+
+            <div className="lg:col-span-6 space-y-7 max-w-xl">
+              <div className="space-y-3">
+                <p className="text-[13px] font-normal text-[#8B5E2A]">
+                  The workshop standard
+                </p>
+                <h2
+                  id="atelier-standard-heading"
+                  className="font-display text-[clamp(2rem,3.4vw,2.9rem)] font-normal leading-[1.1] tracking-[-0.02em] text-[#211811]"
+                >
+                  Unlacquered metal, <em className="italic">weighed honestly</em>
+                </h2>
+                <p className="text-[15.5px] leading-[1.68] text-[#524334]">
+                  Every Chintamani edition leaves our foundry without synthetic yellow lacquer —
+                  so brass darkens into a warm antique bronze over years of lighting, and every
+                  parcel ships with its exact net gram weight declared.
+                </p>
+              </div>
+
+              <dl className="divide-y divide-[rgba(33,24,17,0.12)] border-y border-[rgba(33,24,17,0.12)]">
+                {[
+                  {
+                    title: 'Moradabad sand-cast brass',
+                    detail: 'Thick-walled pours finished by hand with natural burnishing oils.',
+                  },
+                  {
+                    title: 'Natural five-mukhi Rudraksha',
+                    detail: 'Each bead individually inspected and double-knotted on cotton cord.',
+                  },
+                  {
+                    title: 'Plastic-free kraft dispatch',
+                    detail: 'Double-walled corrugated cartons leaving Mumbai Mon–Sat before 2 PM.',
+                  },
+                ].map((item) => (
+                  <div
+                    key={item.title}
+                    className="py-4 flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-1 sm:gap-6"
+                  >
+                    <dt className="font-display text-[19px] font-medium text-[#211811] shrink-0">
+                      {item.title}
+                    </dt>
+                    <dd className="text-[14px] leading-[1.55] text-[#5C4C3D] sm:text-right">
+                      {item.detail}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/journal')}
+                  className="btn btn--primary"
+                >
+                  Read care notes
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('/collections/daily-sandhya-essentials')}
+                  className="btn btn--secondary"
+                >
+                  Daily Sandhya edit
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* =====================================================================
+          BAND 3 — EVENING ALTAR PAIRED RITUAL SETS (#211811)
           ===================================================================== */}
       {bundles.length > 0 && (
         <section
@@ -1002,21 +1093,21 @@ export function ShopCatalogView({
           className="lb-bundles"
         >
           <div className="wrap space-y-12">
-            <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[var(--line-dark)]">
+            <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-[rgba(246,238,226,0.14)]">
               <div className="space-y-2.5">
-                <p className="ed-furniture text-[var(--gold-light)]">
-                  CURATED PAIRINGS — PACKED PLASTIC-FREE
+                <p className="text-[13px] font-normal text-[#D6B07A]">
+                  Curated pairings · packed plastic-free
                 </p>
                 <h2
                   id="shop-bundles-heading"
-                  className="font-display text-[clamp(2.1rem,3.8vw,3.35rem)] font-normal leading-[1.04] tracking-[-0.025em] text-[#FBF8F1]"
+                  className="font-display text-[clamp(2.1rem,3.8vw,3.3rem)] font-normal leading-[1.06] tracking-[-0.02em] text-[#F6EEE2]"
                 >
                   Paired{' '}
-                  <span className="italic text-[var(--gold-light)]">ritual sets</span>
+                  <span className="italic text-[#E4CFAF]">ritual sets</span>
                 </h2>
               </div>
 
-              <p className="font-sans text-[14.5px] leading-[1.65] text-[#CBC3B5] max-w-md">
+              <p className="font-sans text-[15px] leading-[1.65] text-[#CBBCAE] max-w-md">
                 Cast brass lamps and knotted Rudraksha malas weighed together in double-walled
                 kraft cartons with automatic set pricing.
               </p>
@@ -1026,9 +1117,9 @@ export function ShopCatalogView({
               {bundles.map((bundle, idx) => (
                 <article
                   key={bundle.id}
-                  className="flex flex-col gap-6 pb-8 border-b border-[var(--line-dark)]"
+                  className="flex flex-col gap-6 pb-8 border-b border-[rgba(246,238,226,0.14)]"
                 >
-                  <div className="lb-bundle__frame aspect-[16/10] overflow-hidden border border-[var(--line-dark)] bg-[#191612]">
+                  <div className="lb-bundle__frame aspect-[16/10] overflow-hidden border border-[rgba(246,238,226,0.12)] bg-[#2B2017]">
                     <div className="lb-bundle__track">
                       <img
                         src={resolveCatalogImage(bundle.imageKey, null)}
@@ -1042,15 +1133,15 @@ export function ShopCatalogView({
 
                   <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
                     <div className="space-y-2 max-w-md">
-                      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-[var(--gold-light)]">
+                      <p className="text-[12.5px] font-normal text-[#D6B07A]">
                         {String(idx + 1).padStart(2, '0')} ·{' '}
                         {bundle.bundleType === 'custom_kit' ? 'Custom kit' : 'Paired set'} ·{' '}
                         {bundle.components.length} pieces
                       </p>
-                      <h3 className="font-display text-[28px] font-normal leading-[1.12] tracking-[-0.02em] text-[#FBF8F1]">
+                      <h3 className="font-display text-[28px] font-normal leading-[1.14] tracking-[-0.015em] text-[#F6EEE2]">
                         {bundle.title}
                       </h3>
-                      <p className="font-sans text-[14px] leading-[1.6] text-[#CBC3B5]">
+                      <p className="font-sans text-[14.5px] leading-[1.6] text-[#CBBCAE]">
                         {bundle.subtitle}
                       </p>
                     </div>
@@ -1058,16 +1149,16 @@ export function ShopCatalogView({
                     <div className="flex sm:flex-col items-center sm:items-end justify-between gap-3 shrink-0">
                       <div className="sm:text-right">
                         <div className="flex items-baseline gap-2.5 sm:justify-end">
-                          <span className="font-mono tabular-nums text-[22px] font-medium text-[var(--gold-light)]">
+                          <span className="font-mono tabular-nums text-[22px] font-medium text-[#E4CFAF]">
                             {formatInrMinor(bundle.priceMinor)}
                           </span>
                           {bundle.compareAtMinor > bundle.priceMinor && (
-                            <span className="font-mono text-[13px] tabular-nums text-[#8E8679] line-through">
+                            <span className="font-mono text-[13px] tabular-nums text-[#9D8F7E] line-through">
                               {formatInrMinor(bundle.compareAtMinor)}
                             </span>
                           )}
                         </div>
-                        <p className="ed-furniture text-[#8E8679] mt-0.5">INCL. GST</p>
+                        <p className="text-[11.5px] text-[#9D8F7E] mt-0.5">incl. GST</p>
                       </div>
 
                       <button
@@ -1075,8 +1166,8 @@ export function ShopCatalogView({
                         onClick={() => onAddBundleToBag(bundle.id)}
                         className="btn btn--gold btn--sm shrink-0"
                       >
-                        <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
-                        <span>Add Set</span>
+                        <Plus className="h-3.5 w-3.5" strokeWidth={1.6} />
+                        <span>Add set</span>
                       </button>
                     </div>
                   </div>
